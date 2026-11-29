@@ -6,11 +6,11 @@
 // Usage:
 //   node scripts/strip-premium.js
 //
-// The companion migration (functions/scripts/migrate-premium-to-firestore.js)
-// has to run FIRST — it copies the same fields into /propertiesPremium
-// so the unlockProperty callable can serve them. Running this script
-// before the migration would delete the fields with no server-side
-// backup, breaking histórico unlocks.
+// The premium fields must already be in /propertiesPremium (the one-time
+// migration that copied them there already ran; its script was removed and
+// remains in git history) so the unlockProperty callable can serve them.
+// For NEW records, write their premium fields to /propertiesPremium BEFORE
+// running this script, or they are deleted with no server-side backup.
 //
 // Fields stripped from each property doc:
 //   - owner              (contact info; never displayed anyway).
