@@ -16,7 +16,7 @@
 | Paso de validación/edición fila por fila + fotos por fila | `_pubBulkValidateHTML`, `_pubBulkPhotosHTML` | ✅ |
 | Publicación server-side con moderación (`status: 'pending'`) | `functions/index.js` `publishProperty` | ✅ |
 | IA ya integrada (redacción de títulos/descripciones) con rate limit | `functions/index.js` `generateListingCopy` | ✅ |
-| Geocodificación (Google Places + HERE) | `index.html` | ✅ |
+| Geocodificación (HERE, con respaldo de Photon) | `index.html` | ✅ |
 
 **Conclusión:** ReCo ya tiene el 60 % de la tubería. Lo que falta no es otra pantalla de carga
 por cada canal, sino **un único motor de extracción** que convierta *cualquier* entrada en
