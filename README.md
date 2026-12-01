@@ -2,6 +2,12 @@
 
 Plataforma inmobiliaria para publicar y gestionar propiedades en Peru.
 
+## Antes de abrir un PR
+
+Partir siempre del `main` más reciente y traer lo nuevo de `main` antes de fusionar. El check
+**Guardián de PRs** falla si la rama está desactualizada o si el PR borra código que está en `main`.
+Detalles en [`CLAUDE.md`](CLAUDE.md).
+
 ## Tests
 
 El proyecto usa [Playwright](https://playwright.dev/) como suite de pruebas E2E.
