@@ -266,6 +266,9 @@ Only for local dev. Never commit those lines.
 
 ## 6. Premium data migration (one-time)
 
+> **Ya ejecutada.** `data/properties.json` ya no tiene los campos premium. El script se retiró del
+> repo (PR #160); si alguna vez hace falta, está en el historial de git (`git show 1e07599:functions/scripts/migrate-premium-to-firestore.js`).
+
 `functions/scripts/migrate-premium-to-firestore.js` extracts the
 premium fields from `data/properties.json` and writes them to the
 `/propertiesPremium/{id}` collection so `unlockProperty` has something

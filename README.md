@@ -40,8 +40,8 @@ El catálogo de valores estándar (`functions/shared/catalogo.js`), los normaliz
 `cd functions && npm test`.
 
 Los tests de documentos sirven pdf.js y JSZip desde `node_modules` (devDependencies `pdfjs-dist@3.11.174`,
-`jszip@3.10.1` y `xlsx@0.18.5`, las mismas versiones que `index.html` carga desde cdnjs). `heic2any@0.0.4` es la misma
-versión que la página carga desde jsDelivr para convertir fotos de iPhone. Los archivos de prueba se regeneran con
+`jszip@3.10.1` y `xlsx@0.18.5`, las mismas versiones que `index.html` carga desde cdnjs). La página carga `heic2any@0.0.4`
+desde jsDelivr para convertir fotos de iPhone; en las pruebas se simula. Los archivos de prueba se regeneran con
 `tests/fixtures/import/make_fixtures.py` y `make_pdf.js`.
 
 Documentación de integraciones: `docs/API.md` (API pública), `docs/INTEGRACIONES.md` (puesta en marcha) y `docs/REDES-SOCIALES.md` (captar desde Facebook, Instagram y TikTok).
