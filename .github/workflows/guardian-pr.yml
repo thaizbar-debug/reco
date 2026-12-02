@@ -1,0 +1,35 @@
+name: Guardián de PRs
+
+# Falla si el PR está desactualizado respecto de main o si, al fusionarlo,
+# desaparecen archivos, funciones o constantes que hoy están en main.
+# Ver scripts/guardian-pr.js. Para borrados intencionales: etiqueta
+# "borrado-intencional" en el PR.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  guardian:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Por defecto se obtiene el commit de prueba de fusión (PR + main).
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Revisar el PR
+        env:
+          GUARD_BASE: origin/${{ github.event.pull_request.base.ref }}
+          GUARD_HEAD: HEAD
+          GUARD_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GUARD_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          git fetch --no-tags origin "${{ github.event.pull_request.base.ref }}"
+          node scripts/guardian-pr.js
