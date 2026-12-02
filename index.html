@@ -91,7 +91,6 @@ if(window.GA_MEASUREMENT_ID){
 // funcione desde el dominio principal (CNAME actual: recosac.com).
 // Mientras tanto, el fallback a Photon (Komoot) se activa automáticamente.
 const HERE_API_KEY='dInOXAAJVAKb3WAEZO1-gajllipt9cmi0MvXSje89no';
-const GOOGLE_MAPS_KEY='';
 </script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -4965,47 +4964,6 @@ async function _fetchHere(q){
   }catch(e){ console.warn('[reco] HERE autosuggest error:',e.message); return []; }
 }
 
-// Google Places Autocomplete (carga dinámica si hay key)
-let _gAutoService=null, _gGeocoder=null, _gReady=false;
-(function _loadGooglePlaces(){
-  if(typeof GOOGLE_MAPS_KEY==='undefined'||!GOOGLE_MAPS_KEY) return;
-  const s=document.createElement('script');
-  s.src=`https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_KEY}&libraries=places&language=es&callback=_gPlacesInit`;
-  s.async=true; s.defer=true;
-  document.head.appendChild(s);
-})();
-function _gPlacesInit(){
-  _gAutoService=new google.maps.places.AutocompleteService();
-  _gGeocoder=new google.maps.Geocoder();
-  _gReady=true;
-}
-function _fetchGooglePlaces(q){
-  return new Promise((resolve)=>{
-    if(!_gReady||!_gAutoService){ resolve([]); return; }
-    _gAutoService.getPlacePredictions({
-      input:q, componentRestrictions:{country:'pe'}, types:['geocode','establishment']
-    },(preds,status)=>{
-      if(status!==google.maps.places.PlacesServiceStatus.OK||!preds){ resolve([]); return; }
-      resolve(preds.slice(0,5).map(p=>({
-        label:p.structured_formatting.main_text,
-        sub:p.structured_formatting.secondary_text||'Perú',
-        placeId:p.place_id,
-        src:'google'
-      })));
-    });
-  });
-}
-function _geocodePlaceId(placeId){
-  return new Promise((resolve)=>{
-    if(!_gGeocoder){ resolve(null); return; }
-    _gGeocoder.geocode({placeId},(results,status)=>{
-      if(status!=='OK'||!results||!results[0]){ resolve(null); return; }
-      const loc=results[0].geometry.location;
-      resolve({lat:loc.lat(),lng:loc.lng()});
-    });
-  });
-}
-
 // Photon (Komoot) — fallback gratuito sin key
 async function _fetchPhoton(q){
   try{
@@ -5023,7 +4981,7 @@ async function _fetchPhoton(q){
   }catch(e){ console.warn('[reco] Photon error:',e.message); return []; }
 }
 
-// Cadena de búsqueda: HERE → Google → Photon
+// Cadena de búsqueda: HERE → Photon
 async function _fetchGeoResults(q){
   // 1. HERE (principal — datos propietarios, 250K gratis/mes)
   try{
@@ -5032,14 +4990,7 @@ async function _fetchGeoResults(q){
       if(hereResults.length) return hereResults;
     }
   }catch(e){ console.warn('[reco] HERE chain error:',e.message); }
-  // 2. Google Places (si está configurado)
-  try{
-    if(_gReady){
-      const googleResults=await _fetchGooglePlaces(q);
-      if(googleResults.length) return googleResults;
-    }
-  }catch(e){ console.warn('[reco] Google chain error:',e.message); }
-  // 3. Photon (fallback gratuito sin key)
+  // 2. Photon (fallback gratuito sin key)
   try{
     return await _fetchPhoton(q);
   }catch(e){ console.warn('[reco] Photon chain error:',e.message); return []; }
@@ -5063,12 +5014,6 @@ async function _fetchGeo(q){
       +items.map(r=>{
         if(r.src==='here'){
           return `<div class="sg-item sg-geo" ${_tapAttrs(`pickGeoResult(${r.lat},${r.lng},'${r.label.replace(/'/g,"\\'")}')`)}>
-            <span class="sg-ico">📍</span>
-            <span class="sg-txt"><span class="sg-main">${r.label}</span><span class="sg-sub">${r.sub}</span></span>
-          </div>`;
-        }
-        if(r.src==='google'){
-          return `<div class="sg-item sg-geo" ${_tapAttrs(`pickGoogleResult('${r.placeId}','${r.label.replace(/'/g,"\\'")}')`)}>
             <span class="sg-ico">📍</span>
             <span class="sg-txt"><span class="sg-main">${r.label}</span><span class="sg-sub">${r.sub}</span></span>
           </div>`;
@@ -5109,13 +5054,6 @@ function _flyToLocation(lat,lng,label){
   if(input){ input.value=''; input.placeholder='📍 '+(label||''); }
   if(leafletMap) leafletMap.setView([lat,lng],14,{animate:true,duration:.6});
   applyFilters();
-}
-async function pickGoogleResult(placeId,label){
-  document.getElementById('searchQ').value='';
-  document.getElementById('sgDrop').style.display='none';
-  const loc=await _geocodePlaceId(placeId);
-  if(!loc){ toast('No se pudo obtener la ubicación'); return; }
-  _flyToLocation(loc.lat,loc.lng,label);
 }
 function pickSuggestion(val){
   document.getElementById('searchQ').value=val;
@@ -5159,7 +5097,6 @@ function pickPropertySuggestion(lat,lng,label,id){
       const r=results[0];
       const go=(la,ln)=>{ _programmaticMove=true; leafletMap.setView([la,ln],16,{animate:true,duration:.6}); };
       if(r.lat!=null&&r.lng!=null) go(r.lat,r.lng);
-      else if(r.placeId) _geocodePlaceId(r.placeId).then(loc=>{ if(loc) go(loc.lat,loc.lng); });
     }).catch(()=>{});
   }
 }
@@ -8528,7 +8465,7 @@ function _pubGeoInput(val){
         return;
       }
       d.innerHTML=items.map(it=>{
-        const payload=encodeURIComponent(JSON.stringify({lat:it.lat,lng:it.lng,label:it.label,sub:it.sub,placeId:it.placeId||'',src:it.src||''}));
+        const payload=encodeURIComponent(JSON.stringify({lat:it.lat,lng:it.lng,label:it.label,sub:it.sub,src:it.src||''}));
         return `<div class="pub-geo-item" ${_tapAttrs(`_pubGeoPick('${payload}')`)}>📍 <strong>${it.label}</strong>${it.sub?`<div style="font-size:11px;color:var(--muted);margin-top:2px">${it.sub}</div>`:''}</div>`;
       }).join('');
     } catch(e){
@@ -8539,10 +8476,6 @@ function _pubGeoInput(val){
 }
 async function _pubGeoPick(payload){
   let p; try { p = JSON.parse(decodeURIComponent(payload)); } catch(e){ return; }
-  if((p.lat==null||p.lng==null)&&p.placeId){
-    const g=await _geocodePlaceId(p.placeId).catch(()=>null);
-    if(g){ p.lat=g.lat; p.lng=g.lng; }
-  }
   if(p.lat==null||p.lng==null){
     const drop0=document.getElementById('pubGeoDrop');
     if(drop0) drop0.innerHTML='<div class="pub-geo-empty">No pudimos ubicar esa dirección. Ajusta el marcador en el mapa.</div>';
@@ -12143,9 +12076,6 @@ function toggleMobileMap(){
           if(r.src==='here'){
             return `<div class="sg-item sg-geo" ${_tapAttrs(`pickGeoLanding(${r.lat},${r.lng},'${r.label.replace(/'/g,"\\'")}')`)}><span class="sg-ico">📍</span><span class="sg-txt"><span class="sg-main">${r.label}</span><span class="sg-sub">${r.sub}</span></span></div>`;
           }
-          if(r.src==='google'){
-            return `<div class="sg-item sg-geo" ${_tapAttrs(`pickGoogleLanding('${r.placeId}','${r.label.replace(/'/g,"\\'")}')`)}><span class="sg-ico">📍</span><span class="sg-txt"><span class="sg-main">${r.label}</span><span class="sg-sub">${r.sub}</span></span></div>`;
-          }
           return `<div class="sg-item sg-geo" ${_tapAttrs(`pickGeoLanding(${r.lat},${r.lng},'${r.label.replace(/'/g,"\\'")}')`)}><span class="sg-ico">🗺️</span><span class="sg-txt"><span class="sg-main">${r.label}</span><span class="sg-sub">${r.sub}</span></span></div>`;
         }).join('');
       if(el) el.outerHTML=secHtml; else drop.insertAdjacentHTML('beforeend',secHtml);
@@ -12155,12 +12085,6 @@ function toggleMobileMap(){
       if(el) el.innerHTML='<div class="sg-geo-loading">Error al buscar ubicaciones</div>';
       setTimeout(()=>{const e=document.getElementById('sgGeoL');if(e)e.innerHTML='';},2000);
     }
-  }
-  async function pickGoogleLanding(placeId,label){
-    document.getElementById('heroQ').value=label;
-    document.getElementById('sgDropLanding').style.display='none';
-    const loc=await _geocodePlaceId(placeId);
-    if(loc) _lastGeoL={lat:loc.lat,lng:loc.lng,label};
   }
   function pickLanding(val){
     document.getElementById('heroQ').value=val;
@@ -12192,7 +12116,7 @@ function toggleMobileMap(){
   function closeAnun(){document.getElementById('anunOverlay').classList.remove('open');_unlockScroll();}
   document.addEventListener('click',e=>{if(e.target.id==='anunOverlay')closeAnun();});
   Object.assign(window,{onSearchLanding:onSearchLanding,goSearch:goSearch,
-    pickLanding:pickLanding,pickGeoLanding:pickGeoLanding,pickGoogleLanding:pickGoogleLanding,
+    pickLanding:pickLanding,pickGeoLanding:pickGeoLanding,
     setTab:setTab,goTab:goTab,openAnun:openAnun,closeAnun:closeAnun,
     scrollCarousel:scrollCarousel,slideImg:slideImg});
 })();

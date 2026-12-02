@@ -7,7 +7,7 @@ demanda** por el mapa (capa "📐 Catastro", al acercar a zoom ≥ 14).
 - Un archivo por distrito: `<slug>.geojson.gz` (FeatureCollection de Polygon/LineString).
 - Optimización: sin altura (z), coordenadas a 5 decimales (~1 m), minificado y gzip.
 - Descompresión en el navegador con `DecompressionStream` (nativo).
-- Registro de slugs en `CATASTRO_FILES` dentro de `Versión final Thaiz.html`.
+- Registro de slugs en `CATASTRO_FILES` dentro de `index.html`.
 
 ## Generar un distrito
 Fuente: KML de catastro (carpeta de Drive de RECO). Conversor:
