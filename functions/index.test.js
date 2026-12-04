@@ -275,6 +275,19 @@ assert.ok(true, 'Firestore profile self-healing via _pullUserDataFromFirestore (
   // 2026-10-03 03:00 UTC = 2026-10-02 22:00 en Lima
   assert.strictEqual(tc.bcrpUrl(new Date('2026-10-03T03:00:00Z')),
     'https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PD04640PD/json/2026-09-12/2026-10-02');
+
+  console.log('  tipoCambio: describeResponse resume una respuesta que no es el JSON esperado');
+  const html = '<!DOCTYPE html>\n<html>\n  <head><title>Mantenimiento</title></head>' + 'x'.repeat(500) + '</html>';
+  const fakeRes = { status: 200, headers: { get: (h) => (h === 'content-type' ? 'text/html; charset=utf-8' : null) } };
+  const d = tc.describeResponse(fakeRes, html, 'https://bcrp/x');
+  assert.strictEqual(d.status, 200);
+  assert.strictEqual(d.contentType, 'text/html; charset=utf-8');
+  assert.strictEqual(d.largo, html.length);
+  assert.strictEqual(d.inicio.length, 300);
+  assert.ok(d.inicio.startsWith('<!DOCTYPE html> <html> <head><title>Mantenimiento'));
+  assert.strictEqual(tc.latestFromBcrp(html), null);
+  assert.deepStrictEqual(tc.describeResponse(null, null, 'u'), { url: 'u', status: null, contentType: '', largo: 0, inicio: '' });
+  assert.ok(/Mozilla/.test(tc.BCRP_HEADERS['User-Agent']));
 }
 
 console.log('\n  All tests passed.\n');

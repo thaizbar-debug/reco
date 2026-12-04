@@ -996,16 +996,24 @@ exports.updateTipoCambio = onSchedule(
   { region: REGION, schedule: '30 18 * * *', timeZone: 'America/Lima', memory: '256MiB', retryCount: 2 },
   async () => {
     const url = tipoCambio.bcrpUrl(new Date());
-    const res = await fetch(url, { headers: { 'User-Agent': 'reco-tipo-cambio' }, signal: AbortSignal.timeout(20000) });
+    // Encabezados de navegador: el sitio del BCRP rechaza o responde con una
+    // página HTML a algunos pedidos sin identificar.
+    const res = await fetch(url, { headers: tipoCambio.BCRP_HEADERS, signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`BCRP HTTP ${res.status}`);
-    const nuevo = tipoCambio.latestFromBcrp(await res.text());
+    const texto = await res.text();
+    const nuevo = tipoCambio.latestFromBcrp(texto);
 
     const ref = db.collection('publicData').doc('tipoCambio');
     const prevSnap = await ref.get();
     const previo = prevSnap.exists ? prevSnap.data() : null;
 
     if (!tipoCambio.isSaneRate(nuevo, previo)) {
-      logger.warn('[updateTipoCambio] valor descartado', { nuevo, previo: previo && { fecha: previo.fecha, valor: previo.valor } });
+      logger.warn('[updateTipoCambio] valor descartado', {
+        nuevo,
+        previo: previo && { fecha: previo.fecha, valor: previo.valor },
+        // Si `nuevo` es null, esto dice qué respondió el BCRP en lugar del JSON.
+        ...(nuevo ? {} : tipoCambio.describeResponse(res, texto, url)),
+      });
       return;
     }
     if (previo && previo.fecha === nuevo.fecha && previo.valor === nuevo.valor) {

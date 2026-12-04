@@ -65,4 +65,25 @@ function bcrpUrl(now) {
   return `${BCRP_API}/${TC_SERIE}/json/${limaDate(from)}/${limaDate(now)}`;
 }
 
-module.exports = { TC_SERIE, parseBcrpDay, limaDate, latestFromBcrp, isSaneRate, bcrpUrl };
+// Encabezados de un navegador común: algunos servidores públicos responden
+// con una página HTML (o un desafío anti-bots) a pedidos sin identificar.
+const BCRP_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 ReCo-TipoCambio',
+  'Accept': 'application/json,text/plain,*/*',
+  'Accept-Language': 'es-PE,es;q=0.9',
+};
+
+// Resumen para el registro cuando la respuesta no trae un valor: estado,
+// tipo de contenido, tamaño y el comienzo del texto (sin saltos de línea).
+function describeResponse(res, text, url) {
+  const t = String(text || '');
+  return {
+    url,
+    status: res ? res.status : null,
+    contentType: (res && res.headers && res.headers.get && res.headers.get('content-type')) || '',
+    largo: t.length,
+    inicio: t.replace(/\s+/g, ' ').trim().slice(0, 300),
+  };
+}
+
+module.exports = { TC_SERIE, BCRP_HEADERS, parseBcrpDay, limaDate, latestFromBcrp, isSaneRate, bcrpUrl, describeResponse };
