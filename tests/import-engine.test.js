@@ -172,6 +172,14 @@ function aiItem(over) {
   return Object.assign(it, { campos_inferidos: [] }, over);
 }
 
+// Campos con uniones (anyOf o type en lista) en un esquema: Claude acepta máx. 16.
+function contarUniones(s) {
+  if (Array.isArray(s)) return s.reduce((n, x) => n + contarUniones(x), 0);
+  if (!s || typeof s !== 'object') return 0;
+  const propia = (Array.isArray(s.type) || Array.isArray(s.anyOf)) ? 1 : 0;
+  return propia + Object.entries(s).reduce((n, [k, v]) => n + (k === 'enum' || k === 'required' ? 0 : contarUniones(v)), 0);
+}
+
 const SOURCE_TEXT = `Vendo depa en Surco, 3 dormitorios, 2 baños, 90 m2, US$ 185 mil. Cel 987654321
 Alquilo casa en La Molina 250m2 a S/ 6,500 mensual`;
 
@@ -199,6 +207,12 @@ test.describe('Fase 0: extractListings + publishProperty (handlers reales)', () 
     expect(calls[0].output_config.format.schema.properties.inmuebles.type).toBe('array');
     expect(calls[0].output_config.effort).toBe('low');
     expect(calls[0].system).toContain('inmuebles');
+    // Claude rechaza (400) esquemas con más de 16 campos con uniones: los
+    // campos "texto o null" van como texto y la IA responde "" si no hay dato.
+    expect(contarUniones(calls[0].output_config.format.schema)).toBeLessThanOrEqual(16);
+    expect(calls[0].output_config.format.schema.properties.inmuebles.items.properties.distrito).toEqual({ type: 'string' });
+    expect(calls[0].system).toContain('cadena vacía');
+    expect(contarUniones(require('../functions/shared/import-core').EXTRACTION_SCHEMA)).toBeGreaterThan(16); // el original sí las tiene
 
     expect(res.drafts).toHaveLength(2);
     const [a, b] = res.drafts;
@@ -230,6 +244,24 @@ test.describe('Fase 0: extractListings + publishProperty (handlers reales)', () 
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ uid: 'u1', kind: 'text', channel: 'whatsapp', listings: 2 });
     expect(db.store['importUsage/u1'].count).toBe(1);
+  });
+
+  test('campos vacíos de la IA ("" o "null") quedan igual que null', async () => {
+    const R = require('../functions/shared/import-core');
+    const base = { distrito: 'Surco', tipo_publicacion: 'Venta', tipo_propiedad: 'depa', area_techada: '90 m2',
+      precio: 'US$ 185 mil', titulo: 'Depa en Surco', descripcion: 'Vendo depa en Surco' };
+    const conNull = loadHandlers();
+    mockAI({ inmuebles: [aiItem(base)] });
+    const a = await conNull.extract(req('u1', { kind: 'text', text: SOURCE_TEXT }));
+
+    const vacios = {};
+    R.AI_FIELDS.forEach((k, i) => { vacios[k] = i % 2 ? '' : 'null'; });
+    const conVacio = loadHandlers();
+    mockAI({ inmuebles: [Object.assign({ campos_inferidos: [] }, vacios, base, { evidencia: '' })] });
+    const b = await conVacio.extract(req('u1', { kind: 'text', text: SOURCE_TEXT }));
+
+    expect(b.drafts).toHaveLength(1);
+    expect(b.drafts[0].row).toEqual(a.drafts[0].row);
   });
 
   test('valida entrada: tipo no soportado, texto vacío y texto demasiado largo', async () => {
@@ -509,7 +541,9 @@ test.describe('mapImportColumns', () => {
     expect(res.mapeo).toEqual({ area_techada: 'Mts2 const.', descripcion: 'Comentario' });
     const schema = seen.ai.output_config.format;
     expect(schema.type).toBe('json_schema');
-    expect(schema.schema.properties.mapeo.properties.precio.anyOf[0].enum).toEqual(['Ubicación', 'Mts2 const.', 'Comentario']);
+    // "columna o ninguna" va como texto con "" en la lista (Claude acepta máx. 16 uniones).
+    expect(schema.schema.properties.mapeo.properties.precio).toEqual({ type: 'string', enum: ['Ubicación', 'Mts2 const.', 'Comentario', ''] });
+    expect(contarUniones(schema.schema)).toBeLessThanOrEqual(16);
     expect(seen.ai.messages[0].content).toContain('["Av. 1","85","ok"]');
     expect(Object.values(db.store).find((v) => v.kind === 'columns')).toMatchObject({ headers: 3, mapped: 2 });
   });
