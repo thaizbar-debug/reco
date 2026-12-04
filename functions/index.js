@@ -1647,11 +1647,35 @@ function _aiModels(only) {
   if (only === 'fallback') return [fallback];
   return primary === fallback ? [primary] : [primary, fallback];
 }
-// Esquemas en el formato que acepta la salida estructurada de Claude:
-// { type: ['string', 'null'] } → anyOf.
+// Esquemas en el formato que acepta la salida estructurada de Claude.
+//
+// Claude acepta como máximo 16 campos con uniones (anyOf o tipos en lista);
+// los esquemas de ReCo tienen ~30 campos "texto o null" (extracción y mapeo de
+// columnas). Por eso "X o null" se envía como X y la IA responde "" cuando no
+// hay dato; _aiNulls devuelve null en esos campos (el resto del código recibe
+// lo mismo que antes). Las demás uniones se envían como anyOf.
+const _aiIsNull = (s) => !!s && typeof s === 'object' && s.type === 'null';
+function _aiNullable(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (Array.isArray(s.type) && s.type.includes('null')) {
+    const otros = s.type.filter((t) => t !== 'null');
+    if (otros.length === 1 && otros[0] === 'string') { const out = { ...s, type: 'string' }; return out; }
+  }
+  if (Array.isArray(s.anyOf) && s.anyOf.some(_aiIsNull)) {
+    const otros = s.anyOf.filter((x) => !_aiIsNull(x));
+    if (otros.length === 1 && otros[0] && otros[0].type === 'string') {
+      const out = { ...otros[0] };
+      if (Array.isArray(out.enum)) out.enum = [...out.enum.filter((v) => v !== ''), ''];
+      return out;
+    }
+  }
+  return null;
+}
 function _aiSchema(s) {
   if (Array.isArray(s)) return s.map(_aiSchema);
   if (!s || typeof s !== 'object') return s;
+  const simple = _aiNullable(s);
+  if (simple) return _aiSchema(simple);
   const out = {};
   Object.entries(s).forEach(([k, v]) => { out[k] = k === 'enum' || k === 'required' ? v : _aiSchema(v); });
   if (Array.isArray(out.type)) {
@@ -1661,6 +1685,30 @@ function _aiSchema(s) {
   }
   return out;
 }
+// ¿El esquema tiene algún campo "texto o null"? (para avisar a la IA que use "").
+function _aiHasNullable(s) {
+  if (Array.isArray(s)) return s.some(_aiHasNullable);
+  if (!s || typeof s !== 'object') return false;
+  if (_aiNullable(s)) return true;
+  return Object.entries(s).some(([k, v]) => k !== 'enum' && k !== 'required' && _aiHasNullable(v));
+}
+// Respuesta de la IA → "" (o "null" escrito) a null donde el esquema original
+// admitía null. Sigue properties e items; lo demás queda igual.
+function _aiNulls(s, v) {
+  if (!s || typeof s !== 'object') return v;
+  if (_aiNullable(s)) {
+    if (typeof v === 'string' && (v.trim() === '' || v.trim().toLowerCase() === 'null')) return null;
+    return v;
+  }
+  if (Array.isArray(v) && s.items) return v.map((x) => _aiNulls(s.items, x));
+  if (v && typeof v === 'object' && !Array.isArray(v) && s.properties) {
+    const out = { ...v };
+    Object.keys(s.properties).forEach((k) => { if (k in out) out[k] = _aiNulls(s.properties[k], out[k]); });
+    return out;
+  }
+  return v;
+}
+const AI_EMPTY_HINT = '\n\nSi un dato no aparece en la fuente, responde con una cadena vacía "" en ese campo. No inventes datos.';
 function _aiContent(content) {
   if (typeof content === 'string') return content;
   return content.map((p) => {
@@ -1682,7 +1730,7 @@ async function _aiCall(model, o, ultimo) {
   const res = await client.messages.create({
     model,
     max_tokens: o.maxTokens || AI_MAX_TOKENS,
-    system: o.system,
+    system: o.schema && _aiHasNullable(o.schema) ? o.system + AI_EMPTY_HINT : o.system,
     messages: [{ role: 'user', content: _aiContent(o.content) }],
     output_config: { effort: 'low', ...(o.schema && { format: { type: 'json_schema', schema: _aiSchema(o.schema) } }) },
   });
@@ -1693,6 +1741,7 @@ async function _aiCall(model, o, ultimo) {
   let data = text;
   if (o.schema) {
     try { data = JSON.parse(text); } catch (_) { throw _aiFail('Respuesta de la IA con JSON inválido'); }
+    data = _aiNulls(o.schema, data);
   }
   const ok = o.validate ? o.validate(data) : true;
   if (ok !== true) throw _aiFail(typeof ok === 'string' ? ok : 'Resultado de la IA no válido', { invalid: true, data });
@@ -1957,7 +2006,7 @@ async function _aiMapColumns(headers, sample) {
     },
   };
   const prompt = `Eres un asistente que ordena inventarios inmobiliarios de Perú. Te doy las columnas de un Excel o feed de un corredor y algunas filas de ejemplo.
-Para cada campo de ReCo, indica el nombre EXACTO de la columna que lo contiene, o null si ninguna lo contiene. No uses la misma columna para dos campos salvo que de verdad contenga ambos datos. Interpreta abreviaturas (Dpto., Dorm., Hab., Bñs, Cochera, m2, Vta./Alq., S/, US$) y nombres en inglés.
+Para cada campo de ReCo, indica el nombre EXACTO de la columna que lo contiene, o una cadena vacía "" si ninguna lo contiene. No uses la misma columna para dos campos salvo que de verdad contenga ambos datos. Interpreta abreviaturas (Dpto., Dorm., Hab., Bñs, Cochera, m2, Vta./Alq., S/, US$) y nombres en inglés.
 Campos de ReCo:
 ${RecoImport.COLS.map((k) => `- ${k}: ${IMPORT_COLUMN_HINTS[k]}`).join('\n')}`;
   const user = `Columnas: ${JSON.stringify(headers)}\nFilas de ejemplo:\n${sample.map((r) => JSON.stringify(r)).join('\n')}`;
