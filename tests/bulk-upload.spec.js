@@ -337,7 +337,7 @@ test.describe('PR A: Carga masiva — esquema de 30 columnas', () => {
   // ── Wizard steps ─────────────────────────────────────────────────
   test('_PUB_BULK_STEPS has 2 steps', async ({ page }) => {
     const steps = await page.evaluate(() => _PUB_BULK_STEPS);
-    expect(steps).toEqual(['Trae tus inmuebles', 'Revisa y publica']);
+    expect(steps).toEqual(['Importar inmuebles', 'Revisa y publica']);
   });
 
   test('_pubBulkStepNum returns 1 for map step', async ({ page }) => {

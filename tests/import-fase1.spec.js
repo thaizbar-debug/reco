@@ -47,7 +47,7 @@ test.describe('Fase 1: pegar texto', () => {
       ] });
     });
     await page.fill('#pubPasteText', 'Vendo dpto. en Surco, 3 dorm, 90 m2, US$ 185 mil.\n\nAlquilo casa en La Molina 250 m2, S/ 6,500');
-    await page.locator('#pubPasteText').locator('xpath=..').locator('button', { hasText: /^Armar fichas$/ }).click();
+    await page.locator('#pubPasteText').locator('xpath=..').locator('button', { hasText: /^Armar ficha$/ }).click();
     await page.waitForFunction(() => _pubBulkStep === 2);
     const [d] = await calls(page, 'extractListings');
     expect(d).toMatchObject({ kind: 'text', channel: 'text', sourceName: 'Texto pegado' });
@@ -60,7 +60,7 @@ test.describe('Fase 1: pegar texto', () => {
   test('un chat pegado se reconoce como WhatsApp y sin nombres', async ({ page }) => {
     await page.evaluate(() => { __fn.extractListings = () => ({ batchId: 'T2', drafts: [] }); });
     await page.fill('#pubPasteText', '24/10/26, 09:15 - Juan Pérez: Vendo depa en Lince 70 m2\n24/10/26, 09:16 - +51 987 654 321: precio?\n24/10/26, 09:17 - Juan Pérez: US$ 120 mil');
-    await page.locator('#pubPasteText').locator('xpath=..').locator('button', { hasText: /^Armar fichas$/ }).click();
+    await page.locator('#pubPasteText').locator('xpath=..').locator('button', { hasText: /^Armar ficha$/ }).click();
     await page.waitForFunction(() => __calls.length > 0);
     const [d] = await calls(page, 'extractListings');
     expect(d.channel).toBe('whatsapp');

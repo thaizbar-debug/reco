@@ -19,7 +19,7 @@ ReCo usa dos servicios de IA, sin OpenAI:
 | Bot de WhatsApp | `whatsappProcessMessage` | ✅ | ✅ notas de voz |
 | Correo de ingesta (PDF adjuntos leídos completos por Claude) | `emailProcess` | ✅ | |
 | ✨ Ordena tus fotos con IA (portada, ambientes, marcas de agua) | `analyzePhotos` | ✅ | |
-| ✨ Escribe tu aviso con IA | `generateListingCopy` | ✅ | |
+| ✨ Escribe tu descripción con IA | `generateListingCopy` | ✅ | |
 
 ## Claude: Haiku primero; si falla, Sonnet en la misma llamada
 
@@ -33,7 +33,7 @@ Cuenta como falla:
 - Respuesta cortada por larga. Si se corta en los dos modelos, Sonnet la arma de nuevo más corta: máximo 12 inmuebles,
   uno por tipología.
 - JSON que no se puede leer.
-- Resultado que no sirve: ningún inmueble en un texto con datos o en un documento, texto vacío en "Escribe tu aviso con IA", sin
+- Resultado que no sirve: ningún inmueble en un texto con datos o en un documento, texto vacío en "Escribe tu descripción con IA", sin
   fotos en "Ordena tus fotos con IA".
 
 Detalles:

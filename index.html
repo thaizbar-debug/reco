@@ -8311,7 +8311,7 @@ function _rps(){
         <div id="pubPhotoCount" style="font-size:11px;color:var(--muted);margin-top:6px">${_pubPhotoCountHTML()}</div>
         <h3 style="margin-top:22px">📝 Descripción</h3>
         ${_AI_COPY_ENABLED ? `<div style="margin-bottom:14px">
-          <button id="pubAiBtn" onclick="_pubAiCopy()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">✨ Escribe tu aviso con IA</button>
+          <button id="pubAiBtn" onclick="_pubAiCopy()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">✨ Escribe tu descripción con IA</button>
           <div style="font-size:11px;color:var(--muted);margin-top:4px">Te proponemos el título y la descripción con los datos que ya llenaste. Puedes editarlos antes de publicar.</div>
           <div id="pubAiOut" style="display:none;margin-top:12px;background:var(--light);border:1px solid var(--border);border-radius:10px;padding:16px">
             <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">✨ Texto sugerido</div>
@@ -8324,7 +8324,7 @@ function _rps(){
             </div>
             <div style="font-size:10px;color:var(--muted);margin-top:8px">Revisa el texto antes de publicar: la IA puede describir algo que no corresponde al inmueble.</div>
           </div>
-          <div id="pubAiLoading" style="display:none;margin-top:8px;font-size:12px;color:var(--muted)">✨ Escribiendo tu aviso…</div>
+          <div id="pubAiLoading" style="display:none;margin-top:8px;font-size:12px;color:var(--muted)">✨ Escribiendo tu descripción…</div>
           <div id="pubAiError" style="display:none;margin-top:8px;font-size:12px;color:var(--red)"></div>
         </div>` : ''}
         <div class="pub-field"><label>Título del aviso <span style="color:var(--red)">*</span></label><input id="pubTitleInput" value="${esc(_pd.title)}" oninput="_pd.title=this.value" placeholder="Ej: Departamento moderno con vista al parque en Miraflores"></div>
@@ -9497,7 +9497,7 @@ function _pubShowSentScreen(){
 // (una tarjeta por inmueble con sus datos y sus fotos).
 let _pubBulkStep = 1;
 let _pubBulkFileName = '';
-const _PUB_BULK_STEPS = ['Trae tus inmuebles','Revisa y publica'];
+const _PUB_BULK_STEPS = ['Importar inmuebles','Revisa y publica'];
 
 let _pubBulkTrackedStep=0;
 function _pubBulkGo(step){
@@ -9533,7 +9533,7 @@ function _pubBulkStepperHTML(){
 function _pubBulkHTML(){
   return `<div class="pub-card" style="max-width:900px;margin:0 auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <h3 style="margin:0">${_pubBulkStep===2?'✅ Revisa y publica':'Elige cómo traer tus inmuebles'}</h3>
+      <h3 style="margin:0">${_pubBulkStep===2?'✅ Revisa y publica':'Elige cómo quieres publicar tus inmuebles'}</h3>
       ${_pubBulkStep===1?`<button class="pub-btn ghost" style="font-size:12px;padding:7px 14px" onclick="_pubDownloadTemplate()">⬇ Descargar plantilla Excel</button>`:`<button class="pub-btn ghost" style="font-size:12px;padding:7px 14px" onclick="_pubBulkReset()">↺ Empezar de nuevo</button>`}
     </div>
     ${_pubBulkStepperHTML()}
@@ -9555,7 +9555,7 @@ function _pubInfoBoxHTML(id,texto){
 }
 const _PUB_ARCHIVO_AYUDA='Excel o CSV (con la plantilla o tu propio formato), PDF, Word, PowerPoint, chat de WhatsApp exportado (.zip o .txt), flyers o capturas (varias a la vez) y videos de reels o TikTok. La IA arma las fichas con sus fotos; tú revisas y publicas.';
 const _PUB_TEXTO_AYUDA='Notas del celular, mensajes de WhatsApp o el texto de un aviso. Uno o muchos inmuebles.';
-const _PUB_FOTOS_AYUDA='Elige las fotos de un inmueble y, si quieres, escribe o dicta lo que sabes (precio, distrito, metros). La IA arma la ficha; si no escribes nada, completas los datos tú.';
+const _PUB_FOTOS_AYUDA='Elige las fotos de un inmueble y, si quieres, escribe lo que sabes (precio, distrito, metros). La IA arma la ficha; si no escribes nada, completas los datos tú.';
 const _PUB_WABOT_AYUDA='Envía tus inmuebles a nuestro WhatsApp como texto, fotos o notas de voz y escribe LISTO. Aquí los revisas y publicas.';
 function _pubBulkUploadHTML(){
   // Recuadros iguales: título (con ⓘ), contenido y botones del mismo ancho al pie.
@@ -9591,14 +9591,13 @@ function _pubBulkUploadHTML(){
         ${head('✍️ Pegar texto','pubTextoAyuda',_PUB_TEXTO_AYUDA)}
         <textarea id="pubPasteText" rows="5" placeholder="Ej: Vendo dpto. en Surco, 3 dorm, 90 m2, US$ 185 mil" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit;font-size:12px;resize:vertical"></textarea>
         ${_pubDictarHTML('pubPasteText')}
-        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubTextImport()">Armar fichas</button></div>
+        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubTextImport()">Armar ficha</button></div>
       </div>
       <div style="${box}" id="pubStartCard" ondragover="event.preventDefault()" ondrop="_pubDropPhotos(event,f=>_pubDriveAdd('start',f))">
         ${head('📷 Fotos del inmueble','pubFotosAyuda',_PUB_FOTOS_AYUDA)}
         <div id="pubStartFotos">${_pubStartFotosHTML()}</div>
         <div style="margin-top:-4px">${_pubPhotoSourcesHTML('start',true)}</div>
         <textarea id="pubStartNota" rows="2" placeholder="Cuéntanos del inmueble (opcional): precio, distrito, metros…" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit;font-size:12px;resize:vertical;margin-top:8px"></textarea>
-        ${_pubDictarHTML('pubStartNota')}
         <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubStartImport()">Armar ficha</button></div>
       </div>
       ${_PUB_WA_BOT_NUMBER?`<div style="${box}">
@@ -11326,7 +11325,7 @@ async function _pubStartAdd(files){
 function _pubStartRemove(i){ _pubStartPhotos.splice(i,1); _pubStartRefresh(); }
 function _pubStartRefresh(){ const el=document.getElementById('pubStartFotos'); if(el) el.innerHTML=_pubStartFotosHTML(); }
 function _pubStartFotosHTML(){
-  if(!_pubStartPhotos.length) return `<div style="font-size:12px;color:var(--muted)">Desde tu computadora, celular o Google Drive.</div>`;
+  if(!_pubStartPhotos.length) return '';
   const n=_pubStartPhotos.length;
   return `<div style="display:flex;gap:4px;flex-wrap:wrap">${_pubStartPhotos.slice(0,8).map((u,i)=>`<div style="position:relative;width:44px;height:44px;border-radius:6px;overflow:hidden"><img src="${u}" style="width:100%;height:100%;object-fit:cover"><button type="button" onclick="_pubStartRemove(${i})" title="Quitar" style="position:absolute;top:0;right:0;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:10px;line-height:14px;width:14px;height:14px;padding:0;cursor:pointer">✕</button></div>`).join('')}${n>8?`<div style="width:44px;height:44px;border-radius:6px;background:var(--light);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)">+${n-8}</div>`:''}</div>
     <div style="font-size:11px;color:var(--muted);margin-top:4px">${n} foto${n!==1?'s':''} lista${n!==1?'s':''}</div>`;

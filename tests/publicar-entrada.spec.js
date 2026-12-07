@@ -15,13 +15,13 @@ test.describe('Publicar: una sola entrada', () => {
     await page.evaluate(() => { _pubTab = 'single'; openPublish(); });
     const modal = page.locator('#pubModal');
     await expect(modal).toContainText('Publicar inmuebles');
-    await expect(modal).toContainText('Elige cómo traer tus inmuebles');
+    await expect(modal).toContainText('Elige cómo quieres publicar tus inmuebles');
     await expect(modal).toContainText('📷 Fotos del inmueble');
     expect(await page.locator('#pubModal .pub-tab').count()).toBe(0);
     await page.locator('#pubModal button', { hasText: 'Prefiero llenarlo a mano' }).click();
     await expect(modal).toContainText('Ubicación y datos');
     await page.locator('#pubModal button', { hasText: 'Otras formas de publicar' }).click();
-    await expect(modal).toContainText('Elige cómo traer tus inmuebles');
+    await expect(modal).toContainText('Elige cómo quieres publicar tus inmuebles');
   });
 
   test('fotos sin nota: una ficha con las fotos para completar', async ({ page }) => {
@@ -70,11 +70,16 @@ test.describe('Publicar: una sola entrada', () => {
       const sin = document.getElementById('pubModal').innerHTML.includes('🎤 Dictar');
       window.webkitSpeechRecognition = function () { this.start = () => {}; this.stop = () => {}; };
       renderPublish();
-      return { toasts: __toasts, sin, con: document.getElementById('pubModal').innerHTML.includes('🎤 Dictar') };
+      return { toasts: __toasts, sin, con: document.getElementById('pubModal').innerHTML.includes('🎤 Dictar'),
+        enFotos: document.getElementById('pubStartCard').innerHTML.includes('Dictar'),
+        ayudaFotos: document.getElementById('pubStartCard').innerHTML.includes('Desde tu computadora') };
     });
     expect(r.toasts[0]).toContain('elige las fotos');
     expect(r.sin).toBe(false);
     expect(r.con).toBe(true);
+    // En la tarjeta de fotos no hay dictado ni la línea de ayuda.
+    expect(r.enFotos).toBe(false);
+    expect(r.ayudaFotos).toBe(false);
   });
 
   test('a mano: al pasar a fotos y descripción, la IA redacta sola si están vacíos', async ({ page }) => {
