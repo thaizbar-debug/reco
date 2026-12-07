@@ -6014,7 +6014,7 @@ function openDetail(id){
 
       ${p.op==='Histórico'?buildSunarpPanel(p, _premiumPdfsToPartidas((_premiumCache.get(p.id)||{}).pdfs), (_premiumCache.get(p.id)||{}).sun):''}
 
-      <button style="display:block;width:100%;margin-top:14px;padding:14px;border:none;border-radius:10px;background:#0891b2;color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;text-align:center;letter-spacing:.02em" onclick="openFullReport('${esc(p.id)}')">Ver Más Detalles</button>
+      <button style="display:block;width:100%;margin-top:14px;padding:14px;border:none;border-radius:10px;background:#0891b2;color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;text-align:center;letter-spacing:.02em" onclick="openFullReport('${esc(p.id)}')">Ver más detalles</button>
 
       ${p.op==='Histórico'
         ?`<button style="display:block;width:100%;margin-top:10px;padding:13px;border:none;border-radius:10px;background:#0d9488;color:#fff;font-size:.88rem;font-weight:700;cursor:pointer;text-align:center;letter-spacing:.02em" onclick="openContactModal('${esc(p.id)}','asesor_reco','preview_panel')">📋 Solicitar asesoría</button>`
@@ -8311,20 +8311,20 @@ function _rps(){
         <div id="pubPhotoCount" style="font-size:11px;color:var(--muted);margin-top:6px">${_pubPhotoCountHTML()}</div>
         <h3 style="margin-top:22px">📝 Descripción</h3>
         ${_AI_COPY_ENABLED ? `<div style="margin-bottom:14px">
-          <button id="pubAiBtn" onclick="_pubAiCopy()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">✨ Redactar con IA</button>
-          <div style="font-size:11px;color:var(--muted);margin-top:4px">Usamos los datos que ya cargaste (ubicación, área, ambientes y etiquetas) para proponerte un texto. Puedes editarlo antes de publicar.</div>
+          <button id="pubAiBtn" onclick="_pubAiCopy()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">✨ Escribe tu aviso con IA</button>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">Te proponemos el título y la descripción con los datos que ya llenaste. Puedes editarlos antes de publicar.</div>
           <div id="pubAiOut" style="display:none;margin-top:12px;background:var(--light);border:1px solid var(--border);border-radius:10px;padding:16px">
-            <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">Propuesta de la IA:</div>
+            <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">✨ Texto sugerido</div>
             <div id="pubAiOutTitle" style="font-weight:600;margin-bottom:6px"></div>
             <div id="pubAiOutDesc" style="font-size:13px;white-space:pre-wrap"></div>
             <div style="margin-top:12px;display:flex;gap:8px">
               <button onclick="_pubAiApply()" style="background:var(--green);color:#fff;border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:12px;font-weight:600">Usar este texto</button>
-              <button onclick="_pubAiCopy()" style="background:var(--border);color:var(--text);border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:12px">Probar otra versión</button>
+              <button onclick="_pubAiCopy()" style="background:var(--border);color:var(--text);border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:12px">Otra versión</button>
               <button onclick="document.getElementById('pubAiOut').style.display='none'" style="background:none;color:var(--muted);border:none;cursor:pointer;font-size:12px">Descartar</button>
             </div>
             <div style="font-size:10px;color:var(--muted);margin-top:8px">Revisa el texto antes de publicar: la IA puede describir algo que no corresponde al inmueble.</div>
           </div>
-          <div id="pubAiLoading" style="display:none;margin-top:8px;font-size:12px;color:var(--muted)">⏳ Generando texto…</div>
+          <div id="pubAiLoading" style="display:none;margin-top:8px;font-size:12px;color:var(--muted)">✨ Escribiendo tu aviso…</div>
           <div id="pubAiError" style="display:none;margin-top:8px;font-size:12px;color:var(--red)"></div>
         </div>` : ''}
         <div class="pub-field"><label>Título del anuncio <span style="color:var(--red)">*</span></label><input id="pubTitleInput" value="${esc(_pd.title)}" oninput="_pd.title=this.value" placeholder="Ej: Departamento moderno con vista al parque en Miraflores"></div>
@@ -8869,10 +8869,10 @@ async function _pubPhotoAiRun(ns,opts){
     if(igual && nuevo.length===orig.length && nuevo.every(Boolean) && new Set(nuevo).size===orig.length) actual.splice(0,actual.length,...nuevo);
     const port=_PUB_AMBIENTE_LBL[(_pubPhotoAi.get(actual[0])||{}).ambiente]||'';
     const marcas=actual.filter(u=>(_pubPhotoAi.get(u)||{}).marcaAgua).length;
-    toast(`✨ Fotos ordenadas${port?` · portada: ${port.toLowerCase()}`:''}${marcas?` · ${marcas} con marca de agua`:''}. Puedes cambiar lo que quieras.`);
+    toast(`✨ Listo: ordenamos tus fotos${port?` y pusimos de portada la de ${port.toLowerCase()}`:''}.${marcas?` ${marcas} ${marcas===1?'tiene':'tienen'} marca de agua: mejor cámbiala${marcas===1?'':'s'}.`:''} Puedes moverlas como quieras.`);
   }catch(e){
     console.warn('[reco] analyzePhotos:', e);
-    if(!(opts&&opts.auto)) toast('⚠️ '+((e&&e.message)||'No pudimos revisar las fotos.'));
+    if(!(opts&&opts.auto)) toast('⚠️ '+((e&&e.message)||'No pudimos ordenar tus fotos. Intenta de nuevo.'));
   }finally{
     _pubPhotoAiBusy=null; _pubPhotoRefresh(ns);
   }
@@ -8895,7 +8895,8 @@ function _pubPhotoToolsHTML(ns){
   const n=_pubPhotoListOf(ns).length;
   if(!_AI_COPY_ENABLED || n<2) return '';
   return `<div class="pub-photo-tools" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-    <button type="button" class="pub-btn ghost" style="font-size:11px;padding:5px 10px" ${_pubPhotoAiBusy?'disabled':''} onclick="_pubPhotoAiRun('${ns}')" title="Elige la portada, ordena por ambientes y avisa de marcas de agua">${_pubPhotoAiBusy===ns?'✨ Revisando fotos…':'✨ Ordenar con IA'}</button>
+    <button type="button" class="pub-btn ghost" style="font-size:11px;padding:5px 10px" ${_pubPhotoAiBusy?'disabled':''} onclick="_pubPhotoAiRun('${ns}')" title="Elegimos la portada, ordenamos por ambiente y te avisamos si alguna tiene marca de agua">${_pubPhotoAiBusy===ns?'✨ Ordenando tus fotos…':'✨ Ordena tus fotos con IA'}</button>
+    <span class="pub-photo-tools-hint" style="font-size:11px;color:var(--muted);align-self:center">Elegimos la portada y las ordenamos por ambiente.</span>
   </div>`;
 }
 
@@ -9219,13 +9220,13 @@ async function _pubAiCopy(auto){
     _aiCopyLastResult = res.data;
     // Automático: si siguen vacíos, se rellenan directo (editables).
     if(auto===true && !String(_pd.title||'').trim() && !String(_pd.desc||'').trim()){
-      _pubAiApply(); toast('✨ La IA redactó el título y la descripción: revísalos.'); return;
+      _pubAiApply(); toast('✨ Te escribimos el título y la descripción con IA. Revísalos antes de publicar.'); return;
     }
     document.getElementById('pubAiOutTitle').textContent = res.data.titulo;
     document.getElementById('pubAiOutDesc').textContent = res.data.descripcion;
     if(outEl) outEl.style.display = '';
   } catch(e) {
-    if(errEl && auto!==true){ errEl.textContent = e.message || 'Error al generar texto'; errEl.style.display = ''; }
+    if(errEl && auto!==true){ errEl.textContent = e.message || 'No pudimos escribir el texto. Intenta de nuevo.'; errEl.style.display = ''; }
   } finally {
     btn.disabled = false;
     if(loading) loading.style.display = 'none';

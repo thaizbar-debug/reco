@@ -89,7 +89,7 @@ test.describe('Publicar: una sola entrada', () => {
     expect(r.ps).toBe(2);
     expect(r.title).toBe('Depa luminoso en Miraflores');
     expect(r.input).toBe('Depa luminoso en Miraflores');
-    expect(r.toasts).toContain('La IA redactó');
+    expect(r.toasts).toContain('Te escribimos el título y la descripción con IA');
   });
 
   test('si una importación falla, ofrece seguir de otra forma y lo registra', async ({ page }) => {

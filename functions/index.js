@@ -4415,7 +4415,7 @@ exports.analyzePhotos = onCall(
     } catch (e) {
       if (e instanceof HttpsError) throw e;
       logger.error('[analyzePhotos] IA error', { err: e && e.message });
-      throw new HttpsError('internal', 'No pudimos revisar las fotos. Intenta de nuevo.');
+      throw new HttpsError('internal', 'No pudimos ordenar tus fotos. Intenta de nuevo.');
     }
     const r = RecoPhotos.normalizar(parsed, dataUrls.length);
     await db.collection('importEvents').doc().set({
