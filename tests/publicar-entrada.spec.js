@@ -15,13 +15,13 @@ test.describe('Publicar: una sola entrada', () => {
     await page.evaluate(() => { _pubTab = 'single'; openPublish(); });
     const modal = page.locator('#pubModal');
     await expect(modal).toContainText('Publicar inmuebles');
-    await expect(modal).toContainText('¿Qué tienes de tus inmuebles?');
+    await expect(modal).toContainText('Elige cómo traer tus inmuebles');
     await expect(modal).toContainText('📷 Fotos del inmueble');
     expect(await page.locator('#pubModal .pub-tab').count()).toBe(0);
     await page.locator('#pubModal button', { hasText: 'Prefiero llenarlo a mano' }).click();
     await expect(modal).toContainText('Ubicación y datos');
     await page.locator('#pubModal button', { hasText: 'Otras formas de publicar' }).click();
-    await expect(modal).toContainText('¿Qué tienes de tus inmuebles?');
+    await expect(modal).toContainText('Elige cómo traer tus inmuebles');
   });
 
   test('fotos sin nota: una ficha con las fotos para completar', async ({ page }) => {

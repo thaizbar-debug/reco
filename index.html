@@ -7320,7 +7320,7 @@ function _featGroups(features){
     { title: 'Áreas comunes del edificio',  icon: '🏢', list: _PUB_FEATS_AMB },
     { title: 'Vistas',                       icon: '👁️', list: _PUB_FEATS_VISTA },
     { title: 'Tipo de vía de acceso',        icon: '🛣️', list: _PUB_FEATS_ACCESO },
-    { title: 'Carácter de la zona',          icon: '📍', list: _PUB_FEATS_ZONA }
+    { title: 'Tipo de zona',                 icon: '📍', list: _PUB_FEATS_ZONA }
   ].map(g => Object.assign({}, g, { items: [] }));
   const otros = { title: 'Otros atributos', icon: '✨', items: [] };
   // Etiquetas frecuentes del inventario que no están en el formulario.
@@ -8182,7 +8182,7 @@ function _rps(){
         </div>
         <label class="pub-check" style="margin-bottom:12px"><input type="checkbox" ${_pd.hideExact?'checked':''} onchange="_pd.hideExact=this.checked"> No mostrar la dirección exacta</label>
         <div id="pubMapEl" style="height:260px;border-radius:10px;overflow:hidden;border:1px solid var(--border);margin-top:4px"></div>
-        <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center">Busca la dirección arriba, o haz clic en el mapa para mover el marcador</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center">Busca la dirección o toca el mapa para mover el punto.</div>
         <h3 style="margin-top:22px">🏠 Tipo de inmueble</h3>
         <div class="pub-field">
           <label>Operación <span style="color:var(--red)">*</span></label>
@@ -8279,7 +8279,7 @@ function _rps(){
         <div class="pub-feat-grid">
           ${_pubFeatGrid(_PUB_FEATS_ACCESO)}
         </div>
-        <h3 style="margin-top:14px">📍 Carácter de la zona</h3>
+        <h3 style="margin-top:14px">📍 Tipo de zona</h3>
         ${_pubFeatGroupHelp('zona')}
         <div class="pub-feat-grid">
           ${_pubFeatGrid(_PUB_FEATS_ZONA)}
@@ -8302,7 +8302,7 @@ function _rps(){
           ondragleave="this.classList.remove('drag')"
           ondrop="_pubDropPhotos(event,_pubHandleFiles)">
           <div class="dz-icon">📷</div>
-          <div class="dz-lbl">Arrastra aquí las fotos</div>
+          <div class="dz-lbl">Sube las fotos: arrástralas aquí o toca para elegirlas</div>
           <div class="dz-sub">mínimo 3, máximo ${_PUB_MAX_PHOTOS} · la primera es la portada</div>
           ${_pubPhotoSourcesHTML('pd')}
         </label>
@@ -8327,15 +8327,15 @@ function _rps(){
           <div id="pubAiLoading" style="display:none;margin-top:8px;font-size:12px;color:var(--muted)">✨ Escribiendo tu aviso…</div>
           <div id="pubAiError" style="display:none;margin-top:8px;font-size:12px;color:var(--red)"></div>
         </div>` : ''}
-        <div class="pub-field"><label>Título del anuncio <span style="color:var(--red)">*</span></label><input id="pubTitleInput" value="${esc(_pd.title)}" oninput="_pd.title=this.value" placeholder="Ej: Departamento moderno con vista al parque en Miraflores"></div>
+        <div class="pub-field"><label>Título del aviso <span style="color:var(--red)">*</span></label><input id="pubTitleInput" value="${esc(_pd.title)}" oninput="_pd.title=this.value" placeholder="Ej: Departamento moderno con vista al parque en Miraflores"></div>
         <div class="pub-field"><label>Descripción <span style="color:var(--red)">*</span></label><textarea id="pubDescInput" rows="5" placeholder="Describe lo que hace especial tu propiedad…" oninput="_pd.desc=this.value">${esc(_pd.desc)}</textarea></div>
       </div>
       <div class="pub-card">
-        <h3>📊 Valorización Reco IA</h3>
+        <h3>📊 Precio sugerido</h3>
         ${_VALUATION_ENABLED ? '' : `<div style="background:var(--light);border:1px solid var(--border);border-radius:10px;padding:18px;text-align:center">
           <div style="font-size:1.5rem;margin-bottom:6px">🚧</div>
-          <div style="font-size:13px;font-weight:600;color:var(--muted)">Motor de valorización en construcción</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:4px">Próximamente: valorización automática con comparables reales de SUNARP.</div>
+          <div style="font-size:13px;font-weight:600;color:var(--muted)">Muy pronto</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Te sugeriremos un precio con ventas reales registradas en SUNARP.</div>
         </div>`}
         <h3 style="margin-top:18px">📋 Resumen</h3>
         <div style="background:var(--light);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:13px">
@@ -9497,7 +9497,7 @@ function _pubShowSentScreen(){
 // (una tarjeta por inmueble con sus datos y sus fotos).
 let _pubBulkStep = 1;
 let _pubBulkFileName = '';
-const _PUB_BULK_STEPS = ['Importar','Revisar y publicar'];
+const _PUB_BULK_STEPS = ['Trae tus inmuebles','Revisa y publica'];
 
 let _pubBulkTrackedStep=0;
 function _pubBulkGo(step){
@@ -9533,7 +9533,7 @@ function _pubBulkStepperHTML(){
 function _pubBulkHTML(){
   return `<div class="pub-card" style="max-width:900px;margin:0 auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <h3 style="margin:0">${_pubBulkStep===2?'✅ Revisa y publica':'¿Qué tienes de tus inmuebles?'}</h3>
+      <h3 style="margin:0">${_pubBulkStep===2?'✅ Revisa y publica':'Elige cómo traer tus inmuebles'}</h3>
       ${_pubBulkStep===1?`<button class="pub-btn ghost" style="font-size:12px;padding:7px 14px" onclick="_pubDownloadTemplate()">⬇ Descargar plantilla Excel</button>`:`<button class="pub-btn ghost" style="font-size:12px;padding:7px 14px" onclick="_pubBulkReset()">↺ Empezar de nuevo</button>`}
     </div>
     ${_pubBulkStepperHTML()}
@@ -9570,7 +9570,7 @@ function _pubBulkUploadHTML(){
       ondragleave="this.classList.remove('drag')"
       ondrop="event.preventDefault();this.classList.remove('drag');_pubBulkFiles(event.dataTransfer.files)">
       <div class="dz-icon">📁</div>
-      <div class="dz-lbl">Arrastra tu archivo o haz clic</div>
+      <div class="dz-lbl">Sube un archivo: arrástralo aquí o toca para elegirlo</div>
       <div class="dz-sub" style="display:flex;align-items:center;justify-content:center;gap:6px">Excel, PDF, Word, PowerPoint, WhatsApp, imágenes o video ${_pubInfoHTML('pubArchivoAyuda',_PUB_ARCHIVO_AYUDA)}</div>
       ${_pubInfoBoxHTML('pubArchivoAyuda',_PUB_ARCHIVO_AYUDA)}
     </label>
@@ -9580,18 +9580,18 @@ function _pubBulkUploadHTML(){
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px">
       <div style="${box};border:2px solid var(--blue)">
         ${head('🔗 Desde un enlace','pubUrlAyuda',_PUB_URL_AYUDA,'<span style="font-size:10px;font-weight:700;color:#fff;background:var(--blue);border-radius:99px;padding:1px 7px">Lo más rápido</span>')}
-        <input id="pubUrlInput" type="url" placeholder="Pega tu enlace (URL)" onkeydown="if(event.key==='Enter')_pubUrlImport()" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:13px">
+        <input id="pubUrlInput" type="url" placeholder="Pega el enlace de tu aviso" onkeydown="if(event.key==='Enter')_pubUrlImport()" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:13px">
         <label style="display:flex;gap:6px;align-items:center;font-size:11px;margin-top:8px"><input type="checkbox" id="pubUrlAuth"> Soy el anunciante o tengo autorización</label>
         <div style="${pie}">
-          <button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubUrlImport()">Importar</button>
-          <button class="pub-btn ghost" style="${btn}" onclick="_pubProfileList()" title="Pega el enlace de tu perfil en un portal o de la página de proyectos de tu web">Importar perfil</button>
+          <button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubUrlImport()">Traer aviso</button>
+          <button class="pub-btn ghost" style="${btn}" onclick="_pubProfileList()" title="Pega el enlace de tu perfil en un portal o de la página de proyectos de tu web">Traer todos mis avisos</button>
         </div>
       </div>
       <div style="${box}">
         ${head('✍️ Pegar texto','pubTextoAyuda',_PUB_TEXTO_AYUDA)}
         <textarea id="pubPasteText" rows="5" placeholder="Ej: Vendo dpto. en Surco, 3 dorm, 90 m2, US$ 185 mil" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit;font-size:12px;resize:vertical"></textarea>
         ${_pubDictarHTML('pubPasteText')}
-        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubTextImport()">Importar</button></div>
+        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubTextImport()">Armar fichas</button></div>
       </div>
       <div style="${box}" id="pubStartCard" ondragover="event.preventDefault()" ondrop="_pubDropPhotos(event,f=>_pubDriveAdd('start',f))">
         ${head('📷 Fotos del inmueble','pubFotosAyuda',_PUB_FOTOS_AYUDA)}
@@ -9599,12 +9599,12 @@ function _pubBulkUploadHTML(){
         <div style="margin-top:-4px">${_pubPhotoSourcesHTML('start',true)}</div>
         <textarea id="pubStartNota" rows="2" placeholder="Cuéntanos del inmueble (opcional): precio, distrito, metros…" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit;font-size:12px;resize:vertical;margin-top:8px"></textarea>
         ${_pubDictarHTML('pubStartNota')}
-        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubStartImport()">Continuar</button></div>
+        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubStartImport()">Armar ficha</button></div>
       </div>
       ${_PUB_WA_BOT_NUMBER?`<div style="${box}">
         ${head('🤖 ReCo en tu WhatsApp','pubWaBotAyuda',_PUB_WABOT_AYUDA)}
         <div style="font-size:12px;color:var(--muted)">Texto, fotos o notas de voz</div>
-        <div id="pubWaBotBox" style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubWaBotConnect()">Importar</button></div>
+        <div id="pubWaBotBox" style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubWaBotConnect()">Conectar mi WhatsApp</button></div>
       </div>`:''}
     </div>
     <div id="pubBulkPreview"></div>
@@ -9634,7 +9634,7 @@ async function _pubWaBotUnlink(){
     await _getFunctions().httpsCallable('whatsappLink')({ action:'unlink' });
     toast('✅ WhatsApp desconectado.');
     const box=document.getElementById('pubWaBotBox');
-    if(box) box.innerHTML=`<button class="pub-btn primary pub-import-btn" style="width:100%;font-size:13px;padding:9px 14px" onclick="_pubWaBotConnect()">Importar</button>`;
+    if(box) box.innerHTML=`<button class="pub-btn primary pub-import-btn" style="width:100%;font-size:13px;padding:9px 14px" onclick="_pubWaBotConnect()">Conectar mi WhatsApp</button>`;
   }catch(e){ _pubImportFail(e,'No se pudo desconectar.'); }
 }
 // Ruta de Storage de una foto guardada por el bot (imports/…), o ''.
@@ -9775,17 +9775,17 @@ function _pubBulkReviewHTML(){
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="pub-btn ghost" onclick="_pubBulkGo(1)">← Volver</button>
         ${_pubBulkFromMap&&_pubBulkRaw.length?`<button class="pub-btn ghost" onclick="_pubBulkGo('map')">🔀 Revisar columnas</button>`:''}
-        ${c.invalid&&c.valid?`<button class="pub-btn ghost" onclick="_pubBulkDropInvalid()">Quitar ${c.invalid} por corregir</button>`:''}
+        ${c.invalid&&c.valid?`<button class="pub-btn ghost" onclick="_pubBulkDropInvalid()">Quitar ${c.invalid} incompleto${c.invalid!==1?'s':''}</button>`:''}
       </div>
       <button class="pub-btn primary" id="pubBulkSubmitBtn" ${(!c.valid||c.invalid||shortKeys)?'disabled':''} onclick="_pubBulkSubmit()">
-        ${c.invalid?`Corrige ${c.invalid} para publicar`:shortKeys?`⚠️ Faltan ${cost-S.keysLeft} llaves`:`🚀 Publicar ${c.valid} inmueble${c.valid!==1?'s':''}`}
+        ${c.invalid?`Corrige ${c.invalid} inmueble${c.invalid!==1?'s':''} para publicar`:shortKeys?`⚠️ Faltan ${cost-S.keysLeft} llaves`:`🚀 Publicar ${c.valid} inmueble${c.valid!==1?'s':''}`}
       </button>
     </div>`;
 }
 // El único cargador de fotos. a = inmueble de la tarjeta abierta (o null).
 function _pubBulkUploaderHTML(a){
   const varios=_pubBulkRows.length>=2;
-  const lbl=a?'Arrastra aquí las fotos de este inmueble':varios?'Arrastra aquí las fotos de tus inmuebles':'Arrastra aquí las fotos';
+  const lbl=a?'Sube las fotos de este inmueble: arrástralas aquí o toca para elegirlas':varios?'Sube las fotos de tus inmuebles: arrástralas aquí o toca para elegirlas':'Sube las fotos: arrástralas aquí o toca para elegirlas';
   const sub=a?`hasta ${_PUB_BULK_PHOTO_MAX} · también una carpeta o un ZIP`:'Con una subcarpeta por inmueble se reparten solas · también un ZIP';
   return `<div class="pub-drop-zone" style="margin-top:12px;padding:16px 12px;cursor:default"
       ondragover="event.preventDefault();this.classList.add('drag')"
@@ -9801,7 +9801,7 @@ function _pubBulkCardHTML(a,i){
   const r=a.row, fotos=a.photos||[];
   const precio=r.precio?`${r.tipo_moneda||''} ${Number(r.precio).toLocaleString('es-PE')}`.trim():'';
   const resumen=[r.distrito,r.tipo_propiedad,r.tipo_publicacion,precio,r.area_techada?`${r.area_techada} m²`:(r.area_terreno?`${r.area_terreno} m²`:'')].filter(Boolean).join(' · ');
-  const estado=a.valid?'<span style="color:var(--green);font-weight:600">✓ Lista</span>':`<span style="color:var(--red);font-weight:600">✗ ${a.errors.length} por corregir</span>`;
+  const estado=a.valid?'<span style="color:var(--green);font-weight:600">✓ Lista para publicar</span>':`<span style="color:var(--red);font-weight:600">✗ ${a.errors.length} dato${a.errors.length!==1?'s':''} por corregir</span>`;
   const portada=fotos[0]?`<img src="${fotos[0]}" style="width:100%;height:100%;object-fit:cover">`:'<span style="font-size:22px">📷</span>';
   const head=`<div style="display:flex;gap:10px;align-items:center;cursor:pointer" onclick="_pubBulkToggle(${i})">
       <div class="pub-card-thumb" style="width:64px;height:64px;flex:0 0 64px;border-radius:8px;overflow:hidden;background:var(--light);display:flex;align-items:center;justify-content:center">${portada}</div>
@@ -10081,7 +10081,7 @@ const _PUB_TPL_HELP=[
   ['etiquetas_vista','Opcional','Texto','Etiquetas separadas por punto y coma. Valores válidos: '+_PUB_FEATS_VISTA.join(', ')+'.'],
   ['etiquetas_acceso','Opcional','Texto','Etiquetas separadas por punto y coma. Valores válidos: '+_PUB_FEATS_ACCESO.join(', ')+'.'],
   ['etiquetas_zonas','Opcional','Texto','Etiquetas separadas por punto y coma. Valores válidos: '+_PUB_FEATS_ZONA.join(', ')+'.'],
-  ['titulo','Obligatorio','Texto (máx. 200)','Título del anuncio.'],
+  ['titulo','Obligatorio','Texto (máx. 200)','Título del aviso.'],
   ['descripcion','Obligatorio','Texto','Descripción del inmueble.'],
 ];
 function _pubLoadXLSX(cb){
