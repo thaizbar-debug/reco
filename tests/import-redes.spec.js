@@ -76,7 +76,7 @@ test.describe('Enlace de un post', () => {
   test.beforeEach(async ({ page }) => { await setupImportPage(page); });
 
   test('la tarjeta invita a pegar posts; post privado → subir captura o pegar texto; perfil → conectar', async ({ page }) => {
-    await expect(page.locator('#pubUrlAyuda')).toHaveText(/Facebook, Instagram o TikTok/); // en la ayuda ⓘ, no a la vista
+    await expect(page.locator('#pubUrlAyuda')).toHaveText(/redes sociales \(Facebook, Instagram, TikTok\)/); // en la ayuda ⓘ, no a la vista
     const fail = (reason, msg) => page.evaluate(([r, m]) => {
       __fn.importListingPage = () => { const e = new Error(m); e.details = { reason: r }; throw e; };
     }, [reason, msg]);

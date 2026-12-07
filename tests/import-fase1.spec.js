@@ -177,7 +177,7 @@ test.describe('Fase 1: desde un enlace y marcador', () => {
     await page.evaluate(() => {
       __fn.importListingPage = () => { throw Object.assign(new Error('urbania.pe no dejó que ReCo leyera la página. Copia el texto del aviso y pégalo en "Pegar texto".'), { code: 'functions/failed-precondition', details: { reason: 'blocked' } }); };
     });
-    await expect(page.locator('#pubUrlInput')).toHaveAttribute('placeholder', 'Pega el enlace de tu aviso');
+    await expect(page.locator('#pubUrlInput')).toHaveAttribute('placeholder', 'Pega tu enlace, ej: urbania.pe/…');
     await expect(page.locator('#pubUrlAyuda')).toBeHidden();
     await page.locator('#pubUrlAyuda').locator('xpath=..').locator('.pub-info').click();
     await expect(page.locator('#pubUrlAyuda')).toContainText('Urbania, Adondevivir');

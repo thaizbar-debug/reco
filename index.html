@@ -9554,8 +9554,8 @@ function _pubInfoBoxHTML(id,texto){
   return `<div id="${id}" hidden style="font-size:11px;color:var(--muted);background:var(--light);border-radius:8px;padding:6px 8px;margin-bottom:8px;line-height:1.5">${esc(texto)}</div>`;
 }
 const _PUB_ARCHIVO_AYUDA='Excel o CSV (con la plantilla o tu propio formato), PDF, Word, PowerPoint, chat de WhatsApp exportado (.zip o .txt), flyers o capturas (varias a la vez) y videos de reels o TikTok. La IA arma las fichas con sus fotos; tú revisas y publicas.';
-const _PUB_TEXTO_AYUDA='Notas del celular, mensajes de WhatsApp o el texto de un aviso. Uno o muchos inmuebles.';
-const _PUB_FOTOS_AYUDA='Elige las fotos de un inmueble: armamos la ficha con tus fotos y tú completas los datos.';
+const _PUB_TEXTO_AYUDA='Usa tus notas del celular, mensajes de WhatsApp o el texto completo de un aviso. Puede ser uno o varios inmuebles.';
+const _PUB_FOTOS_AYUDA='Sube las fotos del inmueble desde tu equipo (Fotos o Carpeta) o desde Google Drive. Luego completas los datos de la ficha.';
 const _PUB_WABOT_AYUDA='Envía tus inmuebles a nuestro WhatsApp como texto, fotos o notas de voz y escribe LISTO. Aquí los revisas y publicas.';
 function _pubBulkUploadHTML(){
   // Recuadros iguales: título (con ⓘ), contenido y botones del mismo ancho al pie.
@@ -9580,7 +9580,7 @@ function _pubBulkUploadHTML(){
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px">
       <div style="${box};border:2px solid var(--blue)">
         ${head('🔗 Desde un enlace','pubUrlAyuda',_PUB_URL_AYUDA,'<span style="font-size:10px;font-weight:700;color:#fff;background:var(--blue);border-radius:99px;padding:1px 7px">Lo más rápido</span>')}
-        <input id="pubUrlInput" type="url" placeholder="Pega el enlace de tu aviso" onkeydown="if(event.key==='Enter')_pubUrlImport()" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:13px">
+        <input id="pubUrlInput" type="url" placeholder="Pega tu enlace, ej: urbania.pe/…" onkeydown="if(event.key==='Enter')_pubUrlImport()" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:13px">
         <label style="display:flex;gap:6px;align-items:center;font-size:11px;margin-top:8px"><input type="checkbox" id="pubUrlAuth"> Soy el anunciante o tengo autorización</label>
         <div style="${pie}">
           <button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubUrlImport()">Traer aviso</button>
@@ -9597,7 +9597,7 @@ function _pubBulkUploadHTML(){
         ${head('📷 Fotos del inmueble','pubFotosAyuda',_PUB_FOTOS_AYUDA)}
         <div id="pubStartFotos">${_pubStartFotosHTML()}</div>
         <div style="margin-top:-4px">${_pubPhotoSourcesHTML('start',true)}</div>
-        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubStartImport()">Armar ficha</button></div>
+        <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubStartImport()">Subir fotos</button></div>
       </div>
       ${_PUB_WA_BOT_NUMBER?`<div style="${box}">
         ${head('🤖 ReCo en tu WhatsApp','pubWaBotAyuda',_PUB_WABOT_AYUDA)}
@@ -11466,7 +11466,7 @@ async function _pubWaImport(file){
 }
 
 // ── Desde un enlace (roadmap 1.4) ──
-const _PUB_URL_AYUDA='El enlace de tu post en Facebook, Instagram o TikTok, de la página del proyecto en tu web o de tu aviso en Urbania, Adondevivir, Properati, Babilonia y otros portales. Leemos el texto, las fotos y lo que se dice en el video.';
+const _PUB_URL_AYUDA='El enlace de tu aviso en redes sociales (Facebook, Instagram, TikTok) o en portales inmobiliarios (Urbania, Adondevivir, Properati, Babilonia y otros). Leemos el texto, las fotos y lo que se dice en el video.';
 // Las llamadas con IA pueden tardar más que el minuto por defecto de los
 // callables: portal protegido, documento largo o el modelo de respaldo (si el
 // rápido falla, el servidor reintenta con otro en la misma llamada).
