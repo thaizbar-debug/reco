@@ -37,30 +37,19 @@ test.describe('Publicar: una sola entrada', () => {
     expect(r).toMatchObject({ step: 2, rows: 1, photos: 2, abierta: 0, source: 'single', ia: 0, quedan: 0 });
   });
 
-  test('fotos con nota: la IA arma la ficha y las fotos son suyas', async ({ page }) => {
+  test('Fotos del inmueble: sin cuadro de texto; la ficha lleva exactamente las fotos del usuario', async ({ page }) => {
     const r = await page.evaluate(async () => {
-      __fn.extractListings = () => ({ batchId: 'B', drafts: [__draft('a', { direccion: 'Av. Pardo 340', distrito: 'Miraflores',
-        tipo_propiedad: 'Departamento', tipo_publicacion: 'Venta', precio: '185000', area_techada: '90', titulo: 't', descripcion: 'd' })] });
-      await _pubDriveAdd('start', [await __foto(10), await __foto(120), await __foto(240)]);
-      document.getElementById('pubStartNota').value = 'Depa en Av. Pardo 340 Miraflores, 90 m2, US$ 185 mil';
+      const card = document.getElementById('pubStartCard');
+      const fotos = [await __foto(10), await __foto(120), await __foto(240)];
+      await _pubDriveAdd('start', fotos);
+      const elegidas = _pubStartPhotos.slice();
       await _pubStartImport();
-      const call = __calls.find((c) => c.name === 'extractListings').data;
-      return { text: call.text, distrito: _pubBulkRows[0].row.distrito, photos: _pubBulkRows[0].photos.length, abierta: _pubBulkPhotoIdx };
+      return { textarea: card.querySelectorAll('textarea').length, nota: !!document.getElementById('pubStartNota'),
+        cuentanos: card.innerHTML.includes('Cuéntanos'), ia: __calls.filter((c) => c.name === 'extractListings').length,
+        iguales: JSON.stringify(_pubBulkRows[0].photos.slice().sort()) === JSON.stringify(elegidas.slice().sort()),
+        desc: _pubBulkRows[0].row.descripcion || '' };
     });
-    expect(r.text).toContain('Av. Pardo 340');
-    expect(r).toMatchObject({ distrito: 'Miraflores', photos: 3, abierta: 0 });
-  });
-
-  test('si la IA no encuentra datos en la nota, no hay callejón: queda la ficha con fotos y la nota', async ({ page }) => {
-    const r = await page.evaluate(async () => {
-      __fn.extractListings = () => ({ batchId: 'B', drafts: [] });
-      await _pubDriveAdd('start', [await __foto(10)]);
-      document.getElementById('pubStartNota').value = 'Bonito, con mucha luz y buena vista';
-      await _pubStartImport();
-      return { step: _pubBulkStep, desc: _pubBulkRows[0].row.descripcion, photos: _pubBulkRows[0].photos.length, toasts: __toasts.join(' ') };
-    });
-    expect(r).toMatchObject({ step: 2, desc: 'Bonito, con mucha luz y buena vista', photos: 1 });
-    expect(r.toasts).toContain('complétalos en la ficha');
+    expect(r).toMatchObject({ textarea: 0, nota: false, cuentanos: false, ia: 0, iguales: true, desc: '' });
   });
 
   test('sin fotos pide elegirlas; el dictado aparece solo si el navegador lo permite', async ({ page }) => {

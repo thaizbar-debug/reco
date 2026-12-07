@@ -9555,7 +9555,7 @@ function _pubInfoBoxHTML(id,texto){
 }
 const _PUB_ARCHIVO_AYUDA='Excel o CSV (con la plantilla o tu propio formato), PDF, Word, PowerPoint, chat de WhatsApp exportado (.zip o .txt), flyers o capturas (varias a la vez) y videos de reels o TikTok. La IA arma las fichas con sus fotos; tú revisas y publicas.';
 const _PUB_TEXTO_AYUDA='Notas del celular, mensajes de WhatsApp o el texto de un aviso. Uno o muchos inmuebles.';
-const _PUB_FOTOS_AYUDA='Elige las fotos de un inmueble y, si quieres, escribe lo que sabes (precio, distrito, metros). La IA arma la ficha; si no escribes nada, completas los datos tú.';
+const _PUB_FOTOS_AYUDA='Elige las fotos de un inmueble: armamos la ficha con tus fotos y tú completas los datos.';
 const _PUB_WABOT_AYUDA='Envía tus inmuebles a nuestro WhatsApp como texto, fotos o notas de voz y escribe LISTO. Aquí los revisas y publicas.';
 function _pubBulkUploadHTML(){
   // Recuadros iguales: título (con ⓘ), contenido y botones del mismo ancho al pie.
@@ -9597,7 +9597,6 @@ function _pubBulkUploadHTML(){
         ${head('📷 Fotos del inmueble','pubFotosAyuda',_PUB_FOTOS_AYUDA)}
         <div id="pubStartFotos">${_pubStartFotosHTML()}</div>
         <div style="margin-top:-4px">${_pubPhotoSourcesHTML('start',true)}</div>
-        <textarea id="pubStartNota" rows="2" placeholder="Cuéntanos del inmueble (opcional): precio, distrito, metros…" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit;font-size:12px;resize:vertical;margin-top:8px"></textarea>
         <div style="${pie}"><button class="pub-btn primary pub-import-btn" style="${btn}" onclick="_pubStartImport()">Armar ficha</button></div>
       </div>
       ${_PUB_WA_BOT_NUMBER?`<div style="${box}">
@@ -11331,31 +11330,19 @@ function _pubStartFotosHTML(){
     <div style="font-size:11px;color:var(--muted);margin-top:4px">${n} foto${n!==1?'s':''} lista${n!==1?'s':''}</div>`;
 }
 async function _pubStartImport(){
+  // Solo fotos del usuario: se arma una ficha con ellas y los datos se
+  // completan a mano (las fotos nunca se generan ni se cambian con IA; la IA
+  // solo puede ordenarlas). Para que la IA lea datos, están "Pegar texto",
+  // "Desde un enlace" y "Sube un archivo".
   if(!_pubStartPhotos.length){ toast('⚠️ Primero elige las fotos del inmueble.'); return; }
-  const ta=document.getElementById('pubStartNota');
-  const nota=String(ta && ta.value || '').trim();
   const photos=_pubStartPhotos.slice();
-  _pubTrack('fotos',{ conNota:nota.length>=15, n:photos.length });
-  const vacia=()=>{
-    _pubBulkFileName='Fotos';
-    _pubBulkLoadRows([nota?{ descripcion:nota }:{}]);
-    _pubBulkSource='single'; _pubBulkRows[0].source='single';
-    _pubBulkRows[0].photos=photos; _pubDocPhotoPool=[]; _pubStartPhotos=[];
-    _pubBulkPhotoIdx=0; _pubBulkRefresh();
-    if(photos.length>=2) _pubPhotoAutoOrden('bulk',_pubBulkRows[0]);
-  };
-  if(nota.length<15) return vacia();
-  if(!_pubImportReady('leer tu nota')) return;
-  try{
-    _pubBulkFileName='Fotos y nota';
-    const n=await _pubExtractParts([{ text:nota }],{ kind:'text', channel:'text', sourceName:'Fotos y nota' },
-      { source:'text', sourceName:'Fotos y nota', icon:'📷', assignAllIfSingle:true, empty:'' },
-      photos.map((dataUrl,i)=>({ id:`f-${i+1}`, dataUrl })));
-    if(!n){ toast('📷 No encontramos todos los datos en tu nota: complétalos en la ficha.'); return vacia(); }
-    _pubStartPhotos=[];
-    const a=_pubBulkRows.length===1?_pubBulkRows[0]:null;
-    if(a){ _pubBulkPhotoIdx=0; _pubBulkRefresh(); if(a.photos.length>=2) _pubPhotoAutoOrden('bulk',a); }
-  }catch(e){ _pubImportFail(e,'No se pudo leer tu nota.'); }
+  _pubTrack('fotos',{ n:photos.length });
+  _pubBulkFileName='Fotos';
+  _pubBulkLoadRows([{}]);
+  _pubBulkSource='single'; _pubBulkRows[0].source='single';
+  _pubBulkRows[0].photos=photos; _pubDocPhotoPool=[]; _pubStartPhotos=[];
+  _pubBulkPhotoIdx=0; _pubBulkRefresh();
+  if(photos.length>=2) _pubPhotoAutoOrden('bulk',_pubBulkRows[0]);
 }
 
 // Dictado con el micrófono (Web Speech API del navegador; no envía audio a ReCo).
