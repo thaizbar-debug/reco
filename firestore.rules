@@ -444,6 +444,11 @@ service cloud.firestore {
     match /metaTokens/{uid} {
       allow read, write: if false;
     }
+    // /photoLabels/{huella}: etiquetas de fotos que guarda analyzePhotos
+    // (ambiente, calidad, avisos; nunca la foto). Solo el servidor.
+    match /photoLabels/{hash} {
+      allow read, write: if false;
+    }
     // Default deny for any other path
     match /{document=**} {
       allow read, write: if false;

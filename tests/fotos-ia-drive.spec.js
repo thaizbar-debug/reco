@@ -104,12 +104,12 @@ test.describe('Fotos con IA', () => {
     const r = await page.evaluate(async () => {
       __fn.analyzePhotos = () => ({ fotos: [{ ambiente: 'cocina' }, { ambiente: 'sala' }], portada: 1, orden: [1, 0] });
       closePublish();
-      _pubPhotoEditor({ id: 'P1', status: 'approved', photoUrls: ['https://f/0.jpg', 'https://f/1.jpg'], thumbUrls: ['https://f/t0.jpg', ''] });
+      _pubPhotoEditor({ id: 'P1', status: 'approved', type: 'Casa', photoUrls: ['https://f/0.jpg', 'https://f/1.jpg'], thumbUrls: ['https://f/t0.jpg', ''] });
       await _pubPhotoAiRun('pe');
       const [call] = __calls.filter((c) => c.name === 'analyzePhotos').map((c) => c.data);
       return { call, photos: _pe.photos };
     });
-    expect(r.call).toEqual({ pubId: 'P1', photos: [{ url: 'https://f/t0.jpg' }, { url: 'https://f/1.jpg' }] });
+    expect(r.call).toEqual({ pubId: 'P1', tipo: 'Casa', photos: [{ url: 'https://f/t0.jpg' }, { url: 'https://f/1.jpg' }] }); // el tipo decide portada y orden
     expect(r.photos).toEqual(['https://f/1.jpg', 'https://f/0.jpg']);
     await expect(page.locator('#pubPeOverlay')).toContainText('✨ Ordena tus fotos con IA');
   });

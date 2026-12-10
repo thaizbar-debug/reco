@@ -86,10 +86,43 @@ test.describe('Fotos con IA (analyzePhotos)', () => {
     const imgs = chats[0].messages[0].content.filter((x) => x.type === 'image');
     expect(imgs).toHaveLength(4);
     expect(imgs[0].source).toMatchObject({ type: 'base64', media_type: 'image/jpeg' });
-    expect(chats[0].output_config.format.schema.required).toEqual(['fotos', 'portada']);
+    expect(chats[0].output_config.format.schema.required).toEqual(['fotos']); // la IA solo etiqueta
     expect(chats).toHaveLength(1);
     expect(F.db.store['importUsage/u1'].count).toBe(1);
     expect(Object.values(F.db.store).some((x) => x.kind === 'fotos' && x.marcaAgua === 1)).toBe(true);
+  });
+
+  test('mismas fotos en otro orden: misma propuesta y sin volver a preguntar a la IA (caché por huella)', async () => {
+    const F = loadFunctions();
+    const img = (n) => 'data:image/jpeg;base64,' + Buffer.alloc(300, n).toString('base64');
+    const [a, b, c, d] = [img(1), img(2), img(3), img(4)]; // a: dormitorio · b: sala · c: fachada · d: cocina
+    const amb = new Map([[a, 'dormitorio'], [b, 'sala'], [c, 'fachada'], [d, 'cocina']]);
+    let enviadas = [];
+    mockFetch([[CLAUDE_URL, (u, init) => {
+      const body = JSON.parse(init.body);
+      const imgs = body.messages[0].content.filter((x) => x.type === 'image').map((x) => `data:image/jpeg;base64,${x.source.data}`);
+      enviadas.push(imgs.length);
+      return respuesta(imgs.map((x, i) => f(i, amb.get(x))));
+    }]]);
+    const an = F.exports.analyzePhotos.__handler;
+    const orden = (fotos, r) => r.orden.map((i) => amb.get(fotos[i]));
+
+    const r1 = await an(req('u1', { photos: [a, b, c, d], tipo: 'Departamento' }));
+    expect(orden([a, b, c, d], r1)).toEqual(['sala', 'cocina', 'dormitorio', 'fachada']);
+    expect(enviadas).toEqual([4]);
+    expect(Object.keys(F.db.store).filter((k) => k.startsWith('photoLabels/'))).toHaveLength(4);
+
+    // El usuario las movió: misma propuesta y la IA no se vuelve a llamar.
+    const r2 = await an(req('u1', { photos: [d, c, a, b], tipo: 'Departamento' }));
+    expect(orden([d, c, a, b], r2)).toEqual(['sala', 'cocina', 'dormitorio', 'fachada']);
+    expect(enviadas).toEqual([4]);
+    expect(F.db.store['importUsage/u1'].count).toBe(1); // sin IA no cuenta en el límite
+
+    // Casa: la fachada es la portada. Una foto nueva: solo esa va a la IA.
+    const e = img(5); amb.set(e, 'bano');
+    const r3 = await an(req('u1', { photos: [e, a, b, c, d], tipo: 'Casa' }));
+    expect(orden([e, a, b, c, d], r3)).toEqual(['fachada', 'sala', 'cocina', 'dormitorio', 'bano']);
+    expect(enviadas).toEqual([4, 1]);
   });
 
   test('valida las fotos: tamaño, formato, mínimo 2 y solo fotos de publicaciones propias', async () => {
