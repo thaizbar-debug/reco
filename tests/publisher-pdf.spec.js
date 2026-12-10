@@ -98,8 +98,30 @@ test.describe('Perfil del anunciante y ficha PDF', () => {
     ]);
     await popup.waitForLoadState('domcontentloaded');
     expect(await popup.title()).toMatch(/^Reco - /);
+    // El enlace lleva al detalle completo (#ficha=) en otra pestaña, y el logo existe.
+    const enlace = popup.locator('a.btn', { hasText: 'Ver esta propiedad en Reco' });
+    await expect(enlace).toHaveAttribute('href', `https://recosac.com/#ficha=${encodeURIComponent(id)}`);
+    await expect(enlace).toHaveAttribute('target', '_blank');
+    await expect(popup.locator('header img')).toHaveAttribute('src', 'https://recosac.com/icons/reco-192.png');
     await expect(popup.locator('h1')).toBeVisible();
     await expect(popup.getByRole('heading', { name: 'Características', exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Enlace de la ficha PDF', () => {
+  test('#ficha=ID abre el detalle completo; #prop=ID sigue abriendo la vista previa', async ({ page }) => {
+    await page.goto('http://localhost:3123/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__recoDataReady === true, null, { timeout: 20000 });
+    const id = await page.evaluate(() => properties.find(p => p.op === 'Venta').id);
+
+    await page.goto(`http://localhost:3123/#ficha=${encodeURIComponent(id)}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__recoDataReady === true, null, { timeout: 20000 });
+    await expect(page.locator('#frOverlay')).toHaveClass(/open/);
+    await expect(page.locator('#frOverlay button', { hasText: '↗ Exportar PDF' })).toHaveCount(1);
+
+    await page.evaluate(() => { document.getElementById('frOverlay').classList.remove('open'); });
+    await page.evaluate((i) => goToApp('#prop=' + encodeURIComponent(i)), id);
+    await expect(page.locator('#frOverlay')).not.toHaveClass(/open/);
   });
 });
 

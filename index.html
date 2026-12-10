@@ -7345,8 +7345,8 @@ function exportPropertyPdf(id){
   const sqm = sqmPriceNet(p);
   const photos = driveAssets(p).photos.slice(0,3); // 1 grande + 2: llena la grilla sin huecos
   const pub = _publisherOf(p);
-  const listingUrl = RECO_PUBLIC_URL + '#prop=' + encodeURIComponent(p.id);
-  const listingLabel = 'recosac.com/#prop=' + p.id;
+  const listingUrl = RECO_PUBLIC_URL + '#ficha=' + encodeURIComponent(p.id);
+  const listingLabel = 'recosac.com/#ficha=' + p.id;
   const today = new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'});
   const money = v => `${esc(cur)} ${fmtNum(Math.round(v))}`;
   const levels = p.unitFloors > 1 ? (p.unitFloors === 2 ? 'Dúplex' : p.unitFloors === 3 ? 'Tríplex' : `${p.unitFloors} niveles`) : '';
@@ -7433,7 +7433,7 @@ function exportPropertyPdf(id){
 <div class="bar"><button onclick="window.print()">⬇ Descargar / Guardar como PDF</button><span>En el diálogo elige «Guardar como PDF» como destino.</span></div>
 <div class="sheet">
   <header>
-    <img src="${esc(RECO_PUBLIC_URL + 'data/reco_logo.jpg')}" alt="Reco">
+    <img src="${esc(RECO_PUBLIC_URL + 'icons/reco-192.png')}" alt="Reco">
     <div class="meta">Ficha de propiedad · Ref. ${esc(p.id)}<br>Generada el ${esc(today)}</div>
   </header>
 
@@ -7458,7 +7458,7 @@ function exportPropertyPdf(id){
       <h2>Valores</h2>
       <table>${values.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td></tr>`).join('')}</table>
       <h2>Contacto</h2>
-      <div class="box"><strong>${esc(pub.name)}</strong><br>Escríbele desde la publicación en Reco:<br><a href="${esc(listingUrl)}">${esc(listingLabel)}</a></div>
+      <div class="box"><strong>${esc(pub.name)}</strong><br>Escríbele desde la publicación en Reco:<br><a href="${esc(listingUrl)}" target="_blank" rel="noopener">${esc(listingLabel)}</a></div>
     </div>
   </div>
 
@@ -7471,7 +7471,7 @@ function exportPropertyPdf(id){
     <strong class="t">¿Quieres ver el análisis completo de esta propiedad?</strong>
     <p>Esta ficha resume la publicación. En <strong>Reco</strong> encuentras además:</p>
     <ul>${enReco.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-    <a class="btn" href="${esc(listingUrl)}">Ver esta propiedad en Reco →</a>
+    <a class="btn" href="${esc(listingUrl)}" target="_blank" rel="noopener">Ver esta propiedad en Reco →</a>
     <span class="url">${esc(listingLabel)}</span>
   </div>
 
@@ -12114,6 +12114,13 @@ function applyHashNav(){
   if(h.startsWith('#prop=')){
     const id = decodeURIComponent(h.slice(6));
     if(id) openDetail(id);
+    return;
+  }
+  // Detalle completo (enlace de la ficha PDF). Si el inmueble no está en la
+  // lista cargada, queda la vista previa, que sabe avisarlo.
+  if(h.startsWith('#ficha=')){
+    const id = decodeURIComponent(h.slice(7));
+    if(id){ if(properties.some(x=>x.id===id)) openFullReport(id); else openDetail(id); }
     return;
   }
   if(h.startsWith('#anunciante=')){
