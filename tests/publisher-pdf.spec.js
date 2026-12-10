@@ -89,6 +89,9 @@ test.describe('Perfil del anunciante y ficha PDF', () => {
   test('Exportar PDF abre una ficha imprimible en una pestaña nueva', async ({ page, context }) => {
     const id = await page.evaluate(() => properties.find(p => p.op === 'Venta').id);
     await page.evaluate(id => openFullReport(id), id);
+    // Un solo botón (antes quedaba una copia falsa que solo decía "PDF generado").
+    await expect(page.locator('button', { hasText: '↗ Exportar PDF' })).toHaveCount(1);
+    await expect(page.locator('.fr-sidebar-actions button', { hasText: /Guardar/ })).toHaveCount(1);
     const [popup] = await Promise.all([
       context.waitForEvent('page'),
       page.click('text=↗ Exportar PDF')

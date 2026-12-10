@@ -7019,10 +7019,6 @@ function openFullReport(id){
             <button class="fr-btn-ghost" onclick="toggleFavorite('${esc(p.id)}');this.textContent=isFavorite('${esc(p.id)}')?'❤️ Guardado':'♡ Guardar'">${isFavorite(p.id)?'❤️ Guardado':'♡ Guardar'}</button>
             ${!isHist?`<button class="fr-btn-ghost" onclick="exportPropertyPdf('${esc(p.id)}')">↗ Exportar PDF</button>`:''}
           </div>
-          <div class="fr-sidebar-actions">
-            <button class="fr-btn-ghost" onclick="toggleFavorite('${esc(p.id)}');this.textContent=isFavorite('${esc(p.id)}')?'❤️ Guardado':'♡ Guardar'">${isFavorite(p.id)?'❤️ Guardado':'♡ Guardar'}</button>
-            <button class="fr-btn-ghost" onclick="toast('PDF generado')">↗ Exportar PDF</button>
-          </div>
         </div>
 
         ${simHTML}
