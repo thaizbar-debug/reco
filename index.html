@@ -8710,11 +8710,11 @@ function _pubPhotoRefresh(ns){ if(ns==='bulk') _pubBulkRefresh(); else if(ns==='
 // Quitar, ordenar, elegir portada y agregar (también las que no se subieron).
 // Las nuevas se suben a Storage y updatePublicationPhotos guarda el orden;
 // si la publicación estaba aprobada y hay fotos nuevas, vuelve a revisión.
-let _pe=null; // { pubId, status, photos:[url|dataUrl], thumbs:Map(url→thumb) }
+let _pe=null; // { pubId, status, type, photos:[url|dataUrl], thumbs:Map(url→thumb) }
 function _pubPhotoEditor(pub){
   const thumbs=new Map();
   (pub.photoUrls||[]).forEach((u,i)=>thumbs.set(u,(pub.thumbUrls||[])[i]||''));
-  _pe={ pubId:pub.id, status:pub.status, photos:(pub.photoUrls||[]).slice(), thumbs, guardando:false };
+  _pe={ pubId:pub.id, status:pub.status, type:pub.type||'', photos:(pub.photoUrls||[]).slice(), thumbs, guardando:false };
   let ov=document.getElementById('pubPeOverlay');
   if(!ov){
     ov=document.createElement('div'); ov.id='pubPeOverlay';
@@ -8859,7 +8859,9 @@ async function _pubPhotoAiRun(ns,opts){
     // Las fotos ya subidas (editor) se mandan por URL: el servidor las lee.
     const photos=[];
     for(const u of orig) photos.push(u.indexOf('data:')===0?await _pubPhotoSmall(u):{ url:(ns==='pe'&&_pe&&_pe.thumbs.get(u))||u });
-    const res=await _getFunctions().httpsCallable('analyzePhotos',{ timeout:_PUB_IA_TIMEOUT_MS })({ photos, ...(ns==='pe'&&_pe&&{ pubId:_pe.pubId }) });
+    // El tipo de inmueble decide la portada y el orden (depa: sala; casa: fachada…).
+    const tipo=ns==='bulk'?(((_pubBulkCurrentRow()||{}).row||{}).tipo_propiedad||''):ns==='pe'?((_pe&&_pe.type)||''):(_pd.type||'');
+    const res=await _getFunctions().httpsCallable('analyzePhotos',{ timeout:_PUB_IA_TIMEOUT_MS })({ photos, tipo, ...(ns==='pe'&&_pe&&{ pubId:_pe.pubId }) });
     const r=(res&&res.data)||{};
     (r.fotos||[]).forEach((f,i)=>{ if(orig[i]) _pubPhotoAi.set(orig[i],f); });
     // El orden se aplica solo si la lista no cambió mientras tanto.

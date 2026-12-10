@@ -4346,16 +4346,22 @@ exports.updatePublicationPhotos = onCall(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// analyzePhotos — fotos con IA: ambiente de cada foto, calidad, marcas de
-// agua, texto encima y personas; propone la portada y el orden
-// (functions/photo-core.js). Cuenta en el límite por hora de la IA.
+// analyzePhotos — fotos con IA: la IA solo etiqueta cada foto (ambiente,
+// calidad, marca de agua, texto encima, personas); la portada y el orden los
+// deciden reglas fijas por tipo de inmueble (functions/photo-core.js), así
+// las mismas fotos dan siempre la misma propuesta. Cuenta en el límite por
+// hora de la IA solo si hay fotos que la IA no vio antes.
 //   photos  [dataUrl JPEG chico (~512 px)] o [{ url }] de una publicación
 //           propia (pubId): las URLs se leen de Storage en el servidor.
-// No guarda nada: el navegador aplica el orden y muestra los avisos.
+//   tipo    tipo de inmueble ("Departamento", "Casa", "Terreno"…)
+// Guarda solo las etiquetas por huella de la foto (photoLabels, 180 días),
+// nunca la foto; el navegador aplica el orden y muestra los avisos.
 // ─────────────────────────────────────────────────────────────────────────────
 const RecoPhotos = require('./photo-core');
 const PHOTO_AI_MAX_CHARS = 400 * 1024;
 const PHOTO_AI_MAX_BYTES = 3 * 1024 * 1024;
+// Etiquetas de fotos guardadas por huella (photoLabels): 180 días (TTL en firestore.indexes.json).
+const PHOTO_LABEL_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 exports.analyzePhotos = onCall(
   {
     region: REGION, maxInstances: 10, timeoutSeconds: 300, memory: '512MiB',
@@ -4394,7 +4400,6 @@ exports.analyzePhotos = onCall(
       leer.push(path);
     }
 
-    await _importRateLimit(uid);
     const { getStorage } = require('firebase-admin/storage');
     const bucket = getStorage().bucket();
     const dataUrls = [];
@@ -4406,21 +4411,45 @@ exports.analyzePhotos = onCall(
       dataUrls.push(`data:image/jpeg;base64,${buf.toString('base64')}`);
     }
 
-    let parsed;
-    try {
-      ({ data: parsed } = await _aiStructured({
-        fn: 'analyzePhotos', system: RecoPhotos.PROMPT, content: RecoPhotos.content(dataUrls), schema: RecoPhotos.SCHEMA, maxTokens: 4000,
-        validate: (r) => (r && Array.isArray(r.fotos) && r.fotos.length ? true : 'Respuesta sin fotos'),
-      }));
-    } catch (e) {
-      if (e instanceof HttpsError) throw e;
-      logger.error('[analyzePhotos] IA error', { err: e && e.message });
-      throw new HttpsError('internal', 'No pudimos ordenar tus fotos. Intenta de nuevo.');
+    // Huella de cada foto: desempata el orden sin depender de cómo estaban y
+    // es la clave de la caché de etiquetas (las mismas fotos → la misma
+    // propuesta, y no se vuelve a preguntar a la IA por fotos ya vistas).
+    const crypto = require('crypto');
+    const claves = dataUrls.map((u) => crypto.createHash('sha256').update(String(u).replace(/^data:[^,]*,/, '')).digest('hex'));
+    const cache = db.collection('photoLabels');
+    const guardadas = await Promise.all(claves.map((k) => cache.doc(k).get().catch(() => null)));
+    const fotos = guardadas.map((snap) => (snap && snap.exists ? RecoPhotos.etiqueta(snap.data()) : null));
+    const faltan = fotos.map((f, i) => (f ? -1 : i)).filter((i) => i >= 0);
+
+    if (faltan.length) {
+      await _importRateLimit(uid);
+      let parsed;
+      try {
+        ({ data: parsed } = await _aiStructured({
+          fn: 'analyzePhotos', system: RecoPhotos.PROMPT, content: RecoPhotos.content(faltan.map((i) => dataUrls[i])),
+          schema: RecoPhotos.SCHEMA, maxTokens: 4000,
+          validate: (r) => (r && Array.isArray(r.fotos) && r.fotos.length ? true : 'Respuesta sin fotos'),
+        }));
+      } catch (e) {
+        if (e instanceof HttpsError) throw e;
+        logger.error('[analyzePhotos] IA error', { err: e && e.message });
+        throw new HttpsError('internal', 'No pudimos ordenar tus fotos. Intenta de nuevo.');
+      }
+      const nuevas = RecoPhotos.etiquetas(parsed, faltan.length);
+      const batch = db.batch();
+      const expiresAt = Timestamp.fromMillis(Date.now() + PHOTO_LABEL_TTL_MS);
+      faltan.forEach((i, k) => {
+        fotos[i] = nuevas[k];
+        batch.set(cache.doc(claves[i]), { ...nuevas[k], createdAt: FieldValue.serverTimestamp(), expiresAt });
+      });
+      try { await batch.commit(); } catch (e) { logger.warn('[analyzePhotos] caché no guardada', { err: e && e.message }); }
     }
-    const r = RecoPhotos.normalizar(parsed, dataUrls.length);
+
+    const tipo = String(d.tipo || '').slice(0, 40);
+    const r = { fotos, ...RecoPhotos.proponer(fotos, { tipo, claves }) };
     await db.collection('importEvents').doc().set({
-      uid, kind: 'fotos', channel: 'fotos', photos: dataUrls.length,
-      marcaAgua: r.fotos.filter((f) => f.marcaAgua).length, createdAt: FieldValue.serverTimestamp(),
+      uid, kind: 'fotos', channel: 'fotos', photos: dataUrls.length, enCache: dataUrls.length - faltan.length,
+      marcaAgua: fotos.filter((f) => f.marcaAgua).length, createdAt: FieldValue.serverTimestamp(),
     });
     return r;
   }
