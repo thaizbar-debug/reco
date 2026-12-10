@@ -37,7 +37,7 @@ test.describe('Fotos desde la computadora', () => {
       return { n: _pubBulkCurrentRow().photos.length, html: document.getElementById('pubBulkStepBody').innerHTML };
     });
     expect(r.n).toBe(2);
-    expect(r.html).toContain('Arrastra aquí las fotos de este inmueble');
+    expect(r.html).toContain('Sube las fotos de este inmueble');
     expect(r.html).toContain('🖼️ Elegir fotos');
     expect(r.html).toContain('📂 Elegir carpeta');
     expect(r.html).toContain('☁️ Google Drive');
@@ -66,7 +66,7 @@ test.describe('Fotos desde la computadora', () => {
       await _pubPhotoBatchFiles([zip]);
       return { html, grupos: _pubPhotoGroups.map((g) => ({ nombre: g.nombre, n: g.photos.length, row: g.row })) };
     });
-    expect(r.html).toContain('Arrastra aquí las fotos de tus inmuebles');
+    expect(r.html).toContain('Sube las fotos de tus inmuebles');
     expect(r.grupos).toEqual([
       { nombre: 'Huiracocha 1200', n: 2, row: 1 },
       { nombre: 'Pardo 340 Miraflores', n: 1, row: 0 },
@@ -81,7 +81,7 @@ test.describe('Fotos desde la computadora', () => {
       _pubBulkRefresh();
       return document.getElementById('pubBulkStepBody').innerHTML;
     });
-    expect(r).not.toContain('Arrastra aquí las fotos de tus inmuebles');
+    expect(r).not.toContain('Sube las fotos de tus inmuebles');
     expect(r.match(/pub-pool-slot/g) || []).toHaveLength(2);
     expect(r).toContain('Las fotos con ＋');
   });

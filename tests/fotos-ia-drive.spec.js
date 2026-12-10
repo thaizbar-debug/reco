@@ -57,7 +57,7 @@ test.describe('Fotos con IA', () => {
       return { tools, orden: _pd.photos.map((u) => antes.indexOf(u)), dims, issues: _pd.photos.map(_pubPhotoIssues),
         strip: _pubPhotoStripHTML('pd', _pd.photos), advice: _pubPhotoAdviceHTML(_pd.photos), toasts: __toasts.join(' | ') };
     });
-    expect(r.tools).toContain('✨ Ordenar con IA');
+    expect(r.tools).toContain('✨ Ordena tus fotos con IA');
     const fuentes = await page.evaluate(() => _pubPhotoSourcesHTML('pd'));
     expect(fuentes).toContain('☁️ Google Drive');
     expect(fuentes).toContain('📂 Elegir carpeta');
@@ -67,8 +67,8 @@ test.describe('Fotos con IA', () => {
     expect(r.strip).toContain('>Sala<');
     expect(r.strip).toContain('>Baño<');
     expect(r.advice).toContain('marca de agua de otro portal');
-    expect(r.toasts).toContain('portada: sala');
-    expect(r.toasts).toContain('1 con marca de agua');
+    expect(r.toasts).toContain('pusimos de portada la de sala');
+    expect(r.toasts).toContain('1 tiene marca de agua');
   });
 
   test('a mano: con 3 fotos la IA las ordena sola, una vez y sin avisos de error', async ({ page }) => {
@@ -96,7 +96,7 @@ test.describe('Fotos con IA', () => {
       return { despues, uno: _pubPhotoToolsHTML('pd'), amb: _pubPhotoStripHTML('pd', antes) };
     });
     expect(r.despues).toEqual([1, 0]); // el cambio del usuario, no el de la IA
-    expect(r.uno).not.toContain('Ordenar con IA');
+    expect(r.uno).not.toContain('Ordena tus fotos con IA');
     expect(r.amb).toContain('>Cocina<'); // los ambientes sí se guardan
   });
 
@@ -111,7 +111,7 @@ test.describe('Fotos con IA', () => {
     });
     expect(r.call).toEqual({ pubId: 'P1', photos: [{ url: 'https://f/t0.jpg' }, { url: 'https://f/1.jpg' }] });
     expect(r.photos).toEqual(['https://f/1.jpg', 'https://f/0.jpg']);
-    await expect(page.locator('#pubPeOverlay')).toContainText('✨ Ordenar con IA');
+    await expect(page.locator('#pubPeOverlay')).toContainText('✨ Ordena tus fotos con IA');
   });
 });
 
