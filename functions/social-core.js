@@ -169,11 +169,30 @@ function parseOembed(json, red) {
   };
 }
 
+// YouTube: id del video desde watch?v=, /shorts/, /live/, /embed/ o youtu.be/.
+function youtubeId(url) {
+  let u;
+  try { u = new URL(url); } catch (_) { return null; }
+  const h = u.hostname.replace(/^(www\.|m\.)/, '');
+  let id = null;
+  if (h === 'youtu.be') id = u.pathname.split('/')[1];
+  else if (h === 'youtube.com' || h === 'music.youtube.com') {
+    id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/?#]+)/) || [])[1];
+  }
+  return id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : null;
+}
+// Fotogramas públicos que YouTube genera de cada video (inicio, medio y final,
+// 480×360). YouTube no entrega el video: estas imágenes son lo que se puede ver.
+function youtubeFrames(id) {
+  return id ? [1, 2, 3].map((n) => `https://i.ytimg.com/vi/${id}/hq${n}.jpg`) : [];
+}
+
 // Mensaje para el corredor cuando una red no deja leer el enlace.
 const AYUDA = {
+  youtubeAudio: 'YouTube no nos deja escuchar el video. Si en él das el precio, las áreas u otros datos, sube tu archivo.',
   privado: 'No pudimos leer ese post: puede ser privado o la red no lo muestra sin iniciar sesión. Sube una captura de pantalla del post (con su texto) o copia el texto y usa "Pegar texto".',
   perfil: 'Ese enlace es de un perfil, no de un post. Para traer todos tus posts, conecta tu página de Facebook o tu cuenta de Instagram en Integraciones; o pega el enlace de cada post.',
   videoSinAudio: 'Leímos el texto del post. Si el video explica precio o áreas que no están en el texto, sube el video como archivo para transcribirlo.',
 };
 
-module.exports = { detect, unwrapLogin, cleanUrl, embedUrl, cleanLines, metaPhotos, parseFacebookEmbed, parseInstagramEmbed, parseOembed, AYUDA };
+module.exports = { detect, unwrapLogin, cleanUrl, embedUrl, cleanLines, metaPhotos, parseFacebookEmbed, parseInstagramEmbed, parseOembed, youtubeId, youtubeFrames, AYUDA };

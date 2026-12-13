@@ -158,3 +158,20 @@ test.describe('Integraciones: Facebook e Instagram', () => {
     expect(await page.evaluate(() => location.hash)).toBe('#integraciones');
   });
 });
+
+test.describe('Enlace de YouTube', () => {
+  test.beforeEach(async ({ page }) => { await setupImportPage(page); });
+
+  test('el aviso del servidor queda en la ficha y se muestra: termina en "sube tu archivo."', async ({ page }) => {
+    const AVISO = 'YouTube no nos deja escuchar el video. Si en él das el precio, las áreas u otros datos, sube tu archivo.';
+    await page.evaluate((aviso) => {
+      __fn.importListingPage = () => ({ batchId: 'Y1', red: 'youtube', video: false, aviso, photos: [],
+        drafts: [__draft('y', { distrito: 'Miraflores', tipo_propiedad: 'Departamento', tipo_publicacion: 'Venta', titulo: 'Depa en Miraflores', descripcion: 'x' })] });
+    }, AVISO);
+    await page.fill('#pubUrlInput', 'https://m.youtube.com/shorts/ynC5oPg32Vs');
+    await page.check('#pubUrlAuth');
+    await page.locator('#pubUrlInput').locator('xpath=..').locator('button', { hasText: /^Traer aviso$/ }).click();
+    await expect.poll(() => page.evaluate(() => (_pubBulkRows[0] && _pubBulkRows[0].notes) || [])).toContain(AVISO);
+    await expect.poll(() => page.evaluate(() => __toasts.join(' | ')), { timeout: 5000 }).toContain(AVISO);
+  });
+});
