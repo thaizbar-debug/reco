@@ -107,3 +107,74 @@ test.describe('Navegación: páginas legales y "Mi cuenta"', () => {
     });
   }
 });
+
+test.describe('Refrescar la página mantiene el inmueble abierto', () => {
+  test.beforeEach(async ({ page }) => {
+    await routeStubs(page);
+    await page.goto('http://localhost:3123/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__recoDataReady === true, null, { timeout: 20000 });
+    await page.evaluate(() => goToApp('#q=Miraflores&op=venta'));
+  });
+  const recargar = async (page) => {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__recoDataReady === true, null, { timeout: 20000 });
+  };
+
+  test('vista previa: la URL lleva el inmueble y al refrescar sigue abierto; "atrás" lo cierra sin salir de Reco', async ({ page }) => {
+    const [a, b] = await page.evaluate(() => properties.filter(x => x.op === 'Venta').slice(0, 2).map(x => x.id));
+    await page.evaluate(id => openDetail(id), a);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#prop=' + encodeURIComponent(a));
+    // Otro inmueble con la vista previa abierta: cambia la URL, sin otra entrada.
+    const len = await page.evaluate(() => history.length);
+    await page.evaluate(id => openDetail(id), b);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#prop=' + encodeURIComponent(b));
+    expect(await page.evaluate(() => history.length)).toBe(len);
+    await recargar(page);
+    await expect.poll(() => abierta(page, 'detailPanel')).toBe(true);
+    expect(await page.evaluate(() => S.selectedId)).toBe(b);
+    await page.goBack(); // el navegador conserva el historial: vuelve a la búsqueda de antes
+    await expect.poll(() => abierta(page, 'detailPanel')).toBe(false);
+    expect(await page.evaluate(() => location.hash)).toBe('#q=Miraflores&op=venta');
+  });
+
+  test('detalle completo: la URL lleva el inmueble y al refrescar sigue abierto; "atrás" lo cierra', async ({ page }) => {
+    const id = await page.evaluate(() => properties.find(x => x.op === 'Venta').id);
+    await page.evaluate(id => openFullReport(id), id);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#ficha=' + encodeURIComponent(id));
+    await page.goBack(); // sin refrescar, "atrás" vuelve a la búsqueda de antes
+    await expect.poll(() => abierta(page, 'frOverlay')).toBe(false);
+    expect(await page.evaluate(() => location.hash)).toBe('#q=Miraflores&op=venta');
+    await page.evaluate(id => openFullReport(id), id);
+    await recargar(page);
+    await expect.poll(() => abierta(page, 'frOverlay')).toBe(true);
+    await page.goBack();
+    await expect.poll(() => abierta(page, 'frOverlay')).toBe(false);
+    expect(await page.evaluate(() => location.hash)).toBe('#q=Miraflores&op=venta');
+  });
+
+  test('enlace compartido a un inmueble: "atrás" vuelve a Reco, no sale de la web', async ({ page }) => {
+    const id = await page.evaluate(() => properties.find(x => x.op === 'Venta').id);
+    for (const ruta of ['#prop=', '#ficha=']) {
+      const nueva = await page.context().newPage();
+      await nueva.goto('http://localhost:3123/' + ruta + encodeURIComponent(id), { waitUntil: 'domcontentloaded' });
+      await nueva.waitForFunction(() => window.__recoDataReady === true, null, { timeout: 20000 });
+      const capa = ruta === '#prop=' ? 'detailPanel' : 'frOverlay';
+      await expect.poll(() => abierta(nueva, capa)).toBe(true);
+      await nueva.goBack();
+      await expect.poll(() => abierta(nueva, capa)).toBe(false);
+      expect(nueva.url()).toMatch(/^http:\/\/localhost:3123\/$/);
+      await nueva.close();
+    }
+  });
+
+  test('vista previa → detalle completo → atrás no reabre la vista previa', async ({ page }) => {
+    const id = await page.evaluate(() => properties.find(x => x.op === 'Venta').id);
+    await page.evaluate(id => openDetail(id), id);
+    await page.evaluate(id => openFullReport(id), id);
+    await page.goBack();
+    await expect.poll(() => abierta(page, 'frOverlay')).toBe(false);
+    await page.waitForTimeout(400);
+    expect(await abierta(page, 'detailPanel')).toBe(false);
+    expect(await page.evaluate(() => location.hash)).toBe('#q=Miraflores&op=venta');
+  });
+});
