@@ -92,6 +92,103 @@ if(window.GA_MEASUREMENT_ID){
 // Mientras tanto, el fallback a Photon (Komoot) se activa automáticamente.
 const HERE_API_KEY='dInOXAAJVAKb3WAEZO1-gajllipt9cmi0MvXSje89no';
 </script>
+<script>
+// ─────────── VENTANAS Y "ATRÁS" DEL NAVEGADOR ───────────
+// Regla de la plataforma: toda ventana o vista que se abre encima (vista
+// previa del inmueble, publicar, fotos, Street View, formularios, etc.) se
+// cierra con su propio botón, con el logo (goHome) y con "atrás" del
+// navegador o del celular. Para eso, al abrirse se agrega una entrada al
+// historial y al cerrarse por su botón se consume. Se detecta el abrir/cerrar
+// mirando la clase "open" del elemento, así no hay que tocar cada función.
+// El detalle completo (frOverlay) y el perfil del anunciante (agOverlay)
+// manejan su propio historial y no están aquí.
+// Orden: de la más alta (encima) a la más baja.
+const _LAYERS = [
+  ['reauthOverlay',      () => closeReauthModal()],
+  ['authOverlay',        () => closeAuthModal()],
+  ['photoLightbox',      () => closeLightbox()],
+  ['svModal',            () => closeStreetView()],
+  ['contactOverlay',     () => closeContactModal()],
+  ['unmetDemandOverlay', () => closeUnmetDemandModal()],
+  ['modal',              () => closeModal()],
+  ['welcomeModal',       () => closeWelcomeModal()],
+  ['histModal',          () => closeHistModal()],
+  ['areaModal',          () => closeAreaModal()],
+  ['anunOverlay',        () => closeAnun()],
+  ['pubModal',           () => closePublish()],
+  ['detailPanel',        () => closeDetail()]
+];
+let _layerByPop = false;   // se está cerrando por "atrás": no tocar el historial
+let _layerSkipPops = 0;    // "atrás" propios (al cerrar con el botón): ignorarlos
+let _layerTok = 0;
+const _layerPushed = {}; // id → estado (JSON) de la entrada que agregó
+function _layerIsOpen(id){ const el = document.getElementById(id); return !!(el && el.classList.contains('open')); }
+function _layerClose(id, byPop){
+  const L = _LAYERS.find(l => l[0] === id);
+  if(!L || !_layerIsOpen(id)) return;
+  const prev = _layerByPop; _layerByPop = !!byPop;
+  try { L[1](); } catch(e){ const el = document.getElementById(id); if(el) el.classList.remove('open'); }
+  _layerByPop = prev;
+}
+// Cierra todas las ventanas (logo / volver al inicio).
+function _closeAllLayers(byPop){ _LAYERS.forEach(l => _layerClose(l[0], byPop)); }
+function _layerOpened(id){
+  if(_layerByPop) return;
+  const tok = ++_layerTok;
+  const st = Object.assign({}, history.state || {}, { layer: id, layerTok: tok });
+  try { history.pushState(st, '', location.href); _layerPushed[id] = JSON.stringify(history.state); } catch(e){}
+}
+function _layerClosed(id){
+  if(_layerByPop) return;
+  // Cerrada con su botón: consumir su entrada si sigue siendo la de arriba.
+  // Se espera un instante por si otra vista (p. ej. el detalle completo) se
+  // abre justo después y agrega su propia entrada encima.
+  setTimeout(() => {
+    if(!_layerIsOpen(id) && _layerPushed[id] && JSON.stringify(history.state) === _layerPushed[id]){
+      _layerSkipPops++;
+      history.back();
+    }
+  }, 0);
+}
+window.addEventListener('popstate', function(e){
+  if(_layerSkipPops > 0){
+    // "atrás" propio tras cerrar con el botón: la vista de abajo ya está bien.
+    _layerSkipPops--;
+    e.stopImmediatePropagation();
+    return;
+  }
+  const s = history.state || {};
+  let cerro = false;
+  _LAYERS.forEach(([id]) => {
+    if(_layerIsOpen(id) && s.layer !== id){
+      // La entrada actual no es de esta ventana: "atrás" la cierra.
+      // (Si la entrada es de una ventana más baja, la de encima se cierra.)
+      _layerClose(id, true); cerro = true;
+    }
+  });
+  if(s.layer && !_layerIsOpen(s.layer) && !s.frReport && !s.agProfile){
+    // Entrada de una ventana que ya se cerró por otro camino: se salta con
+    // otro "atrás" (la página de abajo es la misma, así que se deja navegar).
+    _layerSkipPops++;
+    history.back();
+    return;
+  }
+  // Si solo se cerró una ventana, la página de abajo no cambia: no re-navegar.
+  if(cerro) e.stopImmediatePropagation();
+});
+document.addEventListener('DOMContentLoaded', function(){
+  const mo = new MutationObserver(recs => recs.forEach(r => {
+    const was = /(^|\s)open(\s|$)/.test(r.oldValue || '');
+    const now = r.target.classList.contains('open');
+    if(!was && now) _layerOpened(r.target.id);
+    else if(was && !now) _layerClosed(r.target.id);
+  }));
+  _LAYERS.forEach(([id]) => {
+    const el = document.getElementById(id);
+    if(el) mo.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  });
+});
+</script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -11801,7 +11898,16 @@ async function _pubBulkSubmit(){
 
 
 // ─────────────────────── HOME / ROUTER ───────────────────────
+// Cierra las vistas a pantalla completa (perfil del anunciante, detalle
+// completo) y todas las ventanas sin tocar el historial: las usan el logo
+// y el "atrás" al inicio.
+function _closeFullViews(){
+  if(typeof closeFullReport === 'function') closeFullReport(true);
+  if(typeof closePublisherProfile === 'function') closePublisherProfile(true);
+  _closeAllLayers(true); // vista previa, publicar, fotos, formularios…
+}
 function goHome(){
+  _closeFullViews();
   document.body.classList.remove('show-user');
   hideLegalPages();
   document.body.classList.add('show-home');
@@ -11819,7 +11925,9 @@ function goToApp(hash){
   document.body.classList.remove('show-home');
   document.body.classList.remove('show-user');
   if(hash==='#publish'){
-    try{history.pushState({view:'publish'},'',location.pathname+location.search);}catch(e){}
+    // La entrada del historial la agrega la ventana de publicar al abrirse
+    // (_LAYERS), así "atrás" la cierra; aquí solo se quita el hash.
+    try{history.replaceState({view:'publish'},'',location.pathname+location.search);}catch(e){}
     window._hashNav = '';
     if(typeof recalcBody==='function') recalcBody();
     _refreshMainMap();
@@ -11838,6 +11946,7 @@ window.addEventListener('popstate',function(e){
   const h=window.location.hash;
   const state=e.state;
   if(state&&state.view==='home'||(!h&&!state)){
+    _closeFullViews();
     document.body.classList.add('show-home');
     window.scrollTo(0,0);
   } else {
@@ -12128,7 +12237,15 @@ function applyHashNav(){
   }
   if(h.startsWith('#anunciante=')){
     const key = decodeURIComponent(h.slice(12));
-    if(key) openPublisherProfile(key, {fromHash:true});
+    if(!key) return;
+    const agOv = document.getElementById('agOverlay');
+    const yaAbierto = _ag && _ag.key === key && agOv && agOv.classList.contains('open');
+    if(!yaAbierto && !(history.state && history.state.agProfile)){
+      // Entrada directa (enlace compartido o URL escrita): se deja debajo una
+      // entrada del buscador para que "atrás" vuelva a Reco y no salga de la web.
+      try { history.replaceState({view:'app'}, '', location.pathname + location.search); } catch(e){}
+      openPublisherProfile(key);
+    } else openPublisherProfile(key, {fromHash:true});
     return;
   }
   const params = {};

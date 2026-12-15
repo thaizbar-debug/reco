@@ -88,6 +88,37 @@ test.describe('Perfil del anunciante y ficha PDF', () => {
     await expect(page.locator('#agCount')).toContainText(`${esperado} `);
   });
 
+  test('el logo cierra el perfil y el detalle completo y lleva al inicio', async ({ page }) => {
+    await page.evaluate(() => openPublisherProfile('reco'));
+    await expect(page.locator('#agOverlay')).toHaveClass(/open/);
+    await page.evaluate(() => goHome());
+    await expect(page.locator('#agOverlay')).not.toHaveClass(/open/);
+    await expect(page.locator('body')).toHaveClass(/show-home/);
+    const id = await page.evaluate(() => properties.find(p => p.op === 'Venta').id);
+    await page.evaluate(id => openFullReport(id), id);
+    await expect(page.locator('#frOverlay')).toHaveClass(/open/);
+    await page.evaluate(() => goHome());
+    await expect(page.locator('#frOverlay')).not.toHaveClass(/open/);
+  });
+
+  test('"atrás" del navegador cierra el perfil', async ({ page }) => {
+    await page.evaluate(() => goToApp('#op=venta'));
+    await page.evaluate(() => openPublisherProfile('reco'));
+    await expect(page.locator('#agOverlay')).toHaveClass(/open/);
+    await page.goBack();
+    await expect(page.locator('#agOverlay')).not.toHaveClass(/open/);
+    expect(await page.evaluate(() => location.hash)).toBe('#op=venta');
+  });
+
+  test('perfil abierto desde un enlace compartido: "atrás" vuelve a Reco, no sale de la web', async ({ page }) => {
+    await page.goto('http://localhost:3123/#anunciante=reco', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__recoDataReady === true, null, { timeout: 20000 });
+    await expect(page.locator('#agOverlay')).toHaveClass(/open/);
+    await page.goBack();
+    await expect(page.locator('#agOverlay')).not.toHaveClass(/open/);
+    expect(page.url()).toMatch(/^http:\/\/localhost:3123\/$/);
+  });
+
   test('el nombre del anunciante en el detalle abre su perfil', async ({ page }) => {
     const id = await page.evaluate(() => properties.find(p => p.op === 'Venta').id);
     await page.evaluate(id => openFullReport(id), id);
