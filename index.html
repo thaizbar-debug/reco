@@ -165,8 +165,13 @@ function _layerClosed(id){
   // Cerrada con su botón: consumir su entrada si sigue siendo la de arriba.
   // Se espera un instante por si otra vista (p. ej. el detalle completo) se
   // abre justo después y agrega su propia entrada encima.
+  // Se revisa ahora (si otra vista ya agregó su entrada encima, no se toca)
+  // y otra vez después, sin confundir la entrada con un "atrás" posterior.
+  const ahora = JSON.stringify(history.state);
+  if(!_layerPushed[id] || ahora !== _layerPushed[id]) return;
   setTimeout(() => {
-    if(!_layerIsOpen(id) && _layerPushed[id] && JSON.stringify(history.state) === _layerPushed[id]){
+    if(!_layerIsOpen(id) && JSON.stringify(history.state) === ahora && _layerPushed[id] === ahora){
+      _layerPushed[id] = '';
       _layerSkipPops++;
       history.back();
     }
