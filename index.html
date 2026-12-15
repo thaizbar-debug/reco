@@ -116,10 +116,13 @@ const _LAYERS = [
   ['areaModal',          () => closeAreaModal()],
   ['anunOverlay',        () => closeAnun()],
   ['pubModal',           () => closePublish()],
-  ['detailPanel',        () => closeDetail()]
+  // La vista previa pone el inmueble en la URL (#prop=ID): al refrescar la
+  // página o compartir el enlace se vuelve a abrir el mismo inmueble.
+  ['detailPanel',        () => closeDetail(), () => S.selectedId ? '#prop=' + encodeURIComponent(S.selectedId) : '']
 ];
 let _layerByPop = false;   // se está cerrando por "atrás": no tocar el historial
 let _layerSkipPops = 0;    // "atrás" propios (al cerrar con el botón): ignorarlos
+let _layerPassPops = 0;    // "atrás" propios para saltar una entrada vacía: dejarlos navegar
 let _layerTok = 0;
 const _layerPushed = {}; // id → estado (JSON) de la entrada que agregó
 function _layerIsOpen(id){ const el = document.getElementById(id); return !!(el && el.classList.contains('open')); }
@@ -132,25 +135,50 @@ function _layerClose(id, byPop){
 }
 // Cierra todas las ventanas (logo / volver al inicio).
 function _closeAllLayers(byPop){ _LAYERS.forEach(l => _layerClose(l[0], byPop)); }
+let _layerAdopt = '';      // ventana que se reabre en su propia entrada (al refrescar)
 function _layerOpened(id){
+  if(_layerAdopt === id){
+    // Se refrescó la página con esta ventana abierta: el navegador conserva su
+    // entrada del historial, así que se usa esa en vez de agregar otra.
+    _layerAdopt = '';
+    _layerPushed[id] = JSON.stringify(history.state);
+    return;
+  }
   if(_layerByPop) return;
   const tok = ++_layerTok;
   const st = Object.assign({}, history.state || {}, { layer: id, layerTok: tok });
-  try { history.pushState(st, '', location.href); _layerPushed[id] = JSON.stringify(history.state); } catch(e){}
+  try { history.pushState(st, '', _layerUrl(id)); _layerPushed[id] = JSON.stringify(history.state); } catch(e){}
+}
+function _layerUrl(id){
+  const L = _LAYERS.find(l => l[0] === id);
+  return (L && L[2] && L[2]()) || location.href;
+}
+// La ventana ya abierta cambia de contenido (p. ej. otro inmueble en la vista
+// previa): se actualiza la URL de su entrada sin agregar otra.
+function _layerRefreshUrl(id){
+  const s = history.state;
+  if(!_layerIsOpen(id) || !s || s.layer !== id || JSON.stringify(s) !== _layerPushed[id]) return;
+  try { history.replaceState(s, '', _layerUrl(id)); } catch(e){}
 }
 function _layerClosed(id){
   if(_layerByPop) return;
   // Cerrada con su botón: consumir su entrada si sigue siendo la de arriba.
   // Se espera un instante por si otra vista (p. ej. el detalle completo) se
   // abre justo después y agrega su propia entrada encima.
+  // Se revisa ahora (si otra vista ya agregó su entrada encima, no se toca)
+  // y otra vez después, sin confundir la entrada con un "atrás" posterior.
+  const ahora = JSON.stringify(history.state);
+  if(!_layerPushed[id] || ahora !== _layerPushed[id]) return;
   setTimeout(() => {
-    if(!_layerIsOpen(id) && _layerPushed[id] && JSON.stringify(history.state) === _layerPushed[id]){
+    if(!_layerIsOpen(id) && JSON.stringify(history.state) === ahora && _layerPushed[id] === ahora){
+      _layerPushed[id] = '';
       _layerSkipPops++;
       history.back();
     }
   }, 0);
 }
 window.addEventListener('popstate', function(e){
+  if(_layerPassPops > 0){ _layerPassPops--; return; }
   if(_layerSkipPops > 0){
     // "atrás" propio tras cerrar con el botón: la vista de abajo ya está bien.
     _layerSkipPops--;
@@ -168,9 +196,10 @@ window.addEventListener('popstate', function(e){
   });
   if(s.layer && !_layerIsOpen(s.layer) && !s.frReport && !s.agProfile){
     // Entrada de una ventana que ya se cerró por otro camino: se salta con
-    // otro "atrás" (la página de abajo es la misma, así que se deja navegar).
-    _layerSkipPops++;
+    // otro "atrás", y la página navega recién al llegar a la entrada de abajo.
+    _layerPassPops++;
     history.back();
+    e.stopImmediatePropagation();
     return;
   }
   // Si solo se cerró una ventana, la página de abajo no cambia: no re-navegar.
@@ -5995,6 +6024,7 @@ function openDetail(id){
   if(!p){ console.log('[reco] property not found:', id); return; }
   S.selectedId=id;
   addRecent(id);
+  if(typeof _layerRefreshUrl==='function') _layerRefreshUrl('detailPanel');
 
   document.getElementById('detailContent').innerHTML=`
     <div class="detail-skeleton">
@@ -7141,10 +7171,12 @@ function openFullReport(id){
   // Entrada de historial para que "atrás" del navegador cierre el detalle
   // (ver listener popstate junto a closeFullReport). Si ya había un detalle
   // abierto se reemplaza, así "atrás" no recorre detalles intermedios.
+  // La URL lleva el inmueble (#ficha=ID): al refrescar se vuelve a abrir.
   try {
     const st = Object.assign({}, history.state || {}, { frReport: p.id });
-    if(history.state && history.state.frReport) history.replaceState(st, '', location.href);
-    else history.pushState(st, '', location.href);
+    const url = '#ficha=' + encodeURIComponent(p.id);
+    if(history.state && history.state.frReport) history.replaceState(st, '', url);
+    else history.pushState(st, '', url);
   } catch(e){}
   // Inicializar mapa Leaflet en el hero
   if(hasGeo){
@@ -12219,20 +12251,33 @@ function toggleMobileMap(){
 })();
 
 // ─────────────────────── INIT ───────────────────────
+// Entrada directa a un inmueble (refrescar, enlace compartido o del PDF): la
+// entrada actual pasa a ser el buscador y el inmueble se abre encima, así
+// "atrás" lo cierra y vuelve a Reco en vez de salir de la web.
+function _hashNavBase(){
+  const s = history.state;
+  if(s && (s.layer || s.frReport)) return; // se llegó con atrás/adelante
+  try { history.replaceState({view:'app'}, '', location.pathname + location.search); } catch(e){}
+}
 function applyHashNav(){
   const h = window._hashNav || '';
   window._hashNav = '';
   if(!h) return;
   if(h.startsWith('#prop=')){
     const id = decodeURIComponent(h.slice(6));
-    if(id) openDetail(id);
+    if(id){
+      const s = history.state;
+      if(s && s.layer === 'detailPanel' && !s.frReport) _layerAdopt = 'detailPanel'; // refrescar
+      else _hashNavBase();
+      openDetail(id);
+    }
     return;
   }
   // Detalle completo (enlace de la ficha PDF). Si el inmueble no está en la
   // lista cargada, queda la vista previa, que sabe avisarlo.
   if(h.startsWith('#ficha=')){
     const id = decodeURIComponent(h.slice(7));
-    if(id){ if(properties.some(x=>x.id===id)) openFullReport(id); else openDetail(id); }
+    if(id){ _hashNavBase(); if(properties.some(x=>x.id===id)) openFullReport(id); else openDetail(id); }
     return;
   }
   if(h.startsWith('#anunciante=')){
