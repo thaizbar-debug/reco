@@ -11801,7 +11801,14 @@ async function _pubBulkSubmit(){
 
 
 // ─────────────────────── HOME / ROUTER ───────────────────────
+// Cierra las vistas a pantalla completa (perfil del anunciante, detalle
+// completo) sin tocar el historial: las usan el logo y el "atrás" al inicio.
+function _closeFullViews(){
+  if(typeof closeFullReport === 'function') closeFullReport(true);
+  if(typeof closePublisherProfile === 'function') closePublisherProfile(true);
+}
 function goHome(){
+  _closeFullViews();
   document.body.classList.remove('show-user');
   hideLegalPages();
   document.body.classList.add('show-home');
@@ -11838,6 +11845,7 @@ window.addEventListener('popstate',function(e){
   const h=window.location.hash;
   const state=e.state;
   if(state&&state.view==='home'||(!h&&!state)){
+    _closeFullViews();
     document.body.classList.add('show-home');
     window.scrollTo(0,0);
   } else {
@@ -12128,7 +12136,15 @@ function applyHashNav(){
   }
   if(h.startsWith('#anunciante=')){
     const key = decodeURIComponent(h.slice(12));
-    if(key) openPublisherProfile(key, {fromHash:true});
+    if(!key) return;
+    const agOv = document.getElementById('agOverlay');
+    const yaAbierto = _ag && _ag.key === key && agOv && agOv.classList.contains('open');
+    if(!yaAbierto && !(history.state && history.state.agProfile)){
+      // Entrada directa (enlace compartido o URL escrita): se deja debajo una
+      // entrada del buscador para que "atrás" vuelva a Reco y no salga de la web.
+      try { history.replaceState({view:'app'}, '', location.pathname + location.search); } catch(e){}
+      openPublisherProfile(key);
+    } else openPublisherProfile(key, {fromHash:true});
     return;
   }
   const params = {};
