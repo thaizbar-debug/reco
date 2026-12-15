@@ -3743,10 +3743,14 @@ let _cardBuffer = [];
 let _cardObserver = null;
 let _cardBaseIdx = 0;
 
-function _buildCardHtml(p, idx){
+// opts (perfil del anunciante): idPrefix evita ids repetidos con la lista
+// principal, open = función que abre la propiedad, showOp = etiqueta Venta/Alquiler.
+function _buildCardHtml(p, idx, opts){
+  opts=opts||{};
+  const pfx=opts.idPrefix||'', open=opts.open||'openDetail';
   const cardAssets=driveAssets(p);
   const photos=cardAssets.thumbs||cardAssets.photos;
-  const pid=idx+'_'+p.id.replace(/[^a-zA-Z0-9]/g,'_');
+  const pid=pfx+idx+'_'+p.id.replace(/[^a-zA-Z0-9]/g,'_');
   const slides = photos.length
     ? photos.map(u=>`<div class="cimg-slide"><img src="${esc(u)}" loading="lazy"></div>`).join('')
     : `<div class="cimg-slide"><div class="cimg-slide-emoji">${esc(p.emoji)}</div></div>`;
@@ -3769,7 +3773,8 @@ function _buildCardHtml(p, idx){
   const bottomBtn=p.op==='Histórico'
     ?(histLocked?`<button class="card-detail-btn card-locked" onclick="event.stopPropagation();openDetail('${esc(p.id)}')">🔑 Ver informe</button>`:`<button class="card-detail-btn card-unlocked" onclick="event.stopPropagation();openDetail('${esc(p.id)}')">✓ Ver informe</button>`)
     :'';
-  return `<div class="p-card${S.selectedId===p.id?' selected':''}" id="card-${esc(p.id)}" onclick="openDetail('${esc(p.id)}')"><div class="card-img"><div class="cimg-track" id="cimgt-${esc(pid)}">${slides}</div>${arrows}${dots}<div class="card-badges"><span class="badge badge-type">${esc(p.type)}</span>${p.bank?'<span class="badge badge-bank">🏦 Banco</span>':''}${p.isNew?'<span class="badge badge-new">✨ Nuevo</span>':''}</div></div><div class="card-body"><div class="card-addr">${esc(p.address)}</div><div class="card-dist">📍 ${esc(p.district)}${p.floor>0?' · '+(p.unitFloors>1?(p.unitFloors===2?'Dúplex':p.unitFloors===3?'Tríplex':p.unitFloors+' niv.')+' piso '+esc(p.floor):'Piso '+esc(p.floor))+(p.floors?'/'+esc(p.floors):''):''}</div><div class="card-specs">${specsHtml}</div>${p.features&&p.features.length?`<div class="card-feats">${p.features.slice(0,6).map(f=>`<span class="card-feat">${esc(f)}</span>`).join('')}${p.features.length>6?`<span class="card-feat card-feat-more">+${p.features.length-6}</span>`:''}</div>`:''}<div class="card-bottom">${priceHtml}${bottomBtn}</div></div></div>`;
+  const opBadge=opts.showOp&&(p.op==='Venta'||p.op==='Alquiler')?`<span class="badge badge-op-${p.op==='Venta'?'venta':'alquiler'}">${p.op}</span>`:'';
+  return `<div class="p-card${!pfx&&S.selectedId===p.id?' selected':''}" id="${pfx}card-${esc(p.id)}" tabindex="0" onclick="${open}('${esc(p.id)}')" onkeydown="if(event.key==='Enter')${open}('${esc(p.id)}')"><div class="card-img"><div class="cimg-track" id="cimgt-${esc(pid)}">${slides}</div>${arrows}${dots}<div class="card-badges">${opBadge}<span class="badge badge-type">${esc(p.type)}</span>${p.bank?'<span class="badge badge-bank">🏦 Banco</span>':''}${p.isNew?'<span class="badge badge-new">✨ Nuevo</span>':''}</div></div><div class="card-body"><div class="card-addr">${esc(p.address)}</div><div class="card-dist">📍 ${esc(p.district)}${p.floor>0?' · '+(p.unitFloors>1?(p.unitFloors===2?'Dúplex':p.unitFloors===3?'Tríplex':p.unitFloors+' niv.')+' piso '+esc(p.floor):'Piso '+esc(p.floor))+(p.floors?'/'+esc(p.floors):''):''}</div><div class="card-specs">${specsHtml}</div>${p.features&&p.features.length?`<div class="card-feats">${p.features.slice(0,6).map(f=>`<span class="card-feat">${esc(f)}</span>`).join('')}${p.features.length>6?`<span class="card-feat card-feat-more">+${p.features.length-6}</span>`:''}</div>`:''}<div class="card-bottom">${priceHtml}${bottomBtn}</div></div></div>`;
 }
 
 function _attachCardListeners(batch){
@@ -7679,6 +7684,7 @@ function agSetFilter(k, v){
   _ag.filters[k] = k === 'beds' ? (parseInt(v,10)||0) : v;
   _ag.shown = _AG_PAGE;
   if(k === 'op') document.querySelectorAll('#agOpSeg button').forEach(b => b.classList.toggle('active', b.dataset.op === v));
+  if(k === 'beds') document.querySelectorAll('#agBedsSeg button').forEach(b => b.classList.toggle('active', +b.dataset.beds === _ag.filters.beds));
   _agRenderList();
 }
 function agClearFilters(){
@@ -7782,11 +7788,11 @@ function _agRender(keepScroll){
           <button data-op="Venta" class="${f.op==='Venta'?'active':''}" onclick="agSetFilter('op','Venta')">Comprar <span>${I.nV}</span></button>
           <button data-op="Alquiler" class="${f.op==='Alquiler'?'active':''}" onclick="agSetFilter('op','Alquiler')">Alquilar <span>${I.nA}</span></button>
         </div>
+        <div class="ag-beds"><span class="ag-beds-l">Dorms:</span><div class="ag-seg" id="agBedsSeg" role="group" aria-label="Dormitorios">${[0,1,2,3,4].map(n=>`<button data-beds="${n}" class="${f.beds===n?'active':''}" onclick="agSetFilter('beds',${n})">${n?(n===4?'4+':n):'Todos'}</button>`).join('')}</div></div>
         <div class="ag-frow">
           <label class="ag-f ag-f-q"><span>Buscar</span><input type="search" placeholder="Dirección o calle" value="${esc(f.q)}" oninput="agSetFilter('q',this.value)"></label>
-          <label class="ag-f"><span>Distrito</span><select id="agDist" onchange="agSetFilter('district',this.value)"><option value="">Todos</option>${optList(I.dists, f.district)}</select></label>
-          <label class="ag-f"><span>Tipo</span><select onchange="agSetFilter('type',this.value)"><option value="">Todos</option>${optList(I.types, f.type)}</select></label>
-          <label class="ag-f"><span>Dormitorios</span><select onchange="agSetFilter('beds',this.value)">${[0,1,2,3,4].map(n=>`<option value="${n}"${f.beds===n?' selected':''}>${n?n+'+':'Cualquiera'}</option>`).join('')}</select></label>
+          <label class="ag-f"><span>Distrito</span><select id="agDist" onchange="agSetFilter('district',this.value)"><option value="">Todos los distritos</option>${optList(I.dists, f.district)}</select></label>
+          <label class="ag-f"><span>Tipo</span><select onchange="agSetFilter('type',this.value)"><option value="">Todos los tipos</option>${optList(I.types, f.type)}</select></label>
           <label class="ag-f ag-f-num"><span>Precio mín. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(f.pmin)}" oninput="agSetFilter('pmin',this.value)"></label>
           <label class="ag-f ag-f-num"><span>Precio máx. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="Sin límite" value="${esc(f.pmax)}" oninput="agSetFilter('pmax',this.value)"></label>
           <label class="ag-f"><span>Ordenar</span><select onchange="agSetFilter('sort',this.value)">
@@ -7800,7 +7806,7 @@ function _agRender(keepScroll){
       </section>
 
       <div class="ag-list-head"><span id="agCount"></span><button class="ag-clear" onclick="agClearFilters()">Limpiar filtros</button></div>
-      <div id="agList" class="ag-list"></div>
+      <div id="agList" class="res-list view-list ag-list"></div>
     </div>
   </div>`;
   _agRenderList();
@@ -7818,31 +7824,7 @@ function _agRenderList(){
     el.innerHTML = `<div class="ag-empty">No hay propiedades con estos filtros.<br><button class="ag-clear" onclick="agClearFilters()">Limpiar filtros</button></div>`;
     return;
   }
-  el.innerHTML = shown.map(p => {
-    const ph = driveAssets(p).photos[0];
-    const sqm = sqmPriceNet(p);
-    const specs = [
-      p.area>0 ? `${esc(p.area)} m²` : '',
-      p.beds>0 ? `${esc(p.beds)} dorm.` : '',
-      p.baths>0 ? `${esc(p.baths)} baños` : '',
-      parkCount(p)>0 ? `${esc(parkCount(p))} coch.` : '',
-      p.age===0 ? 'A estrenar' : (p.age>0 ? `${esc(p.age)} años` : '')
-    ].filter(Boolean).join(' · ');
-    return `<article class="ag-row" tabindex="0" role="button" onclick="agOpenListing('${esc(p.id)}')" onkeydown="if(event.key==='Enter')agOpenListing('${esc(p.id)}')">
-      <div class="ag-thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : `<span>${esc(p.emoji||'🏠')}</span>`}</div>
-      <div class="ag-info">
-        <div class="ag-tags"><span class="ag-op ${p.op==='Alquiler'?'alq':'ven'}">${p.op==='Alquiler'?'Alquiler':'Venta'}</span><span class="ag-type">${esc(p.type)}</span></div>
-        <div class="ag-addr">${esc(p.address)}</div>
-        <div class="ag-dist">📍 ${esc(p.district)}</div>
-        ${specs ? `<div class="ag-specs">${specs}</div>` : ''}
-      </div>
-      <div class="ag-price">
-        <div class="ag-price-v">${esc(p.cur)} ${fmtNum(Math.round(p.price))}${p.op==='Alquiler'?'<small>/mes</small>':''}</div>
-        ${sqm>0 ? `<div class="ag-price-s">${esc(p.cur)} ${fmtNum(sqm)}/m²</div>` : ''}
-        <div class="ag-cta">Ver detalle →</div>
-      </div>
-    </article>`;
-  }).join('') + (list.length > shown.length
+  el.innerHTML = shown.map((p,i) => _buildCardHtml(p, i, { idPrefix:'ag', open:'agOpenListing', showOp:true })).join('') + (list.length > shown.length
     ? `<button class="ag-more" onclick="agShowMore()">Ver más (${list.length - shown.length} restantes)</button>` : '');
 }
 
@@ -12531,28 +12513,14 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
 .ag-f input,.ag-f select{width:100%;border:1px solid rgba(14,17,23,.18);border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;color:#0E1117;outline:none}
 .ag-f input:focus,.ag-f select:focus{border-color:var(--blue-dark)}
 .ag-f-q{grid-column:span 2}
-@media(min-width:1000px){.ag-frow{grid-template-columns:2fr repeat(6,minmax(0,1fr))}.ag-f-q{grid-column:auto}}
+@media(min-width:1000px){.ag-frow{grid-template-columns:1.6fr 1.25fr 1.15fr repeat(3,minmax(0,1fr))}.ag-f-q{grid-column:auto}}
 .ag-list-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;font-size:13px;color:#555B6A;font-weight:600}
 .ag-clear{background:none;border:none;color:var(--blue-dark);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px 0}
-.ag-list{display:flex;flex-direction:column;gap:10px}
-.ag-row{display:grid;grid-template-columns:150px 1fr auto;gap:16px;align-items:center;background:#FDFCFA;border:1px solid rgba(14,17,23,.1);border-radius:12px;padding:10px;cursor:pointer;transition:border-color .12s,box-shadow .12s}
-.ag-row:hover,.ag-row:focus-visible{border-color:rgba(8,145,178,.45);box-shadow:0 4px 14px rgba(14,17,23,.06);outline:none}
-.ag-thumb{width:150px;height:104px;border-radius:8px;overflow:hidden;background:#E0DDD7;display:flex;align-items:center;justify-content:center;font-size:34px}
-.ag-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.ag-info{min-width:0}
-.ag-tags{display:flex;gap:6px;margin-bottom:4px}
-.ag-op,.ag-type{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:4px}
-.ag-op.ven{background:#ecfeff;color:var(--blue-dark)}
-.ag-op.alq{background:#FDF3E3;color:#8B5E0A}
-.ag-type{background:#F0EEEA;color:#555B6A}
-.ag-addr{font-size:15px;font-weight:700;color:#0E1117;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ag-dist{font-size:12px;color:#555B6A;margin-top:2px}
-.ag-specs{font-size:12px;color:#8E94A0;margin-top:4px}
-.ag-price{text-align:right;padding-right:6px;white-space:nowrap}
-.ag-price-v{font-family:'Segoe UI',system-ui,sans-serif;font-size:19px;font-weight:800;color:#0E1117}
-.ag-price-v small{font-size:11px;font-weight:500;color:#8E94A0;margin-left:2px}
-.ag-price-s{font-size:12px;color:#555B6A;margin-top:2px}
-.ag-cta{font-size:12px;font-weight:600;color:var(--blue-dark);margin-top:8px}
+.ag-list{display:flex;flex-direction:column;gap:0}
+#agList.res-list{overflow:visible;flex:none;padding:0}
+.ag-beds{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ag-beds .ag-seg{margin-bottom:0}
+.ag-beds-l{font-size:12px;font-weight:600;color:#555B6A}
 .ag-more{display:block;margin:10px auto 0;background:#fff;border:1.5px solid rgba(14,17,23,.18);border-radius:9px;padding:11px 22px;font-size:13px;font-weight:600;cursor:pointer;color:#0E1117}
 .ag-more:hover{background:#ecfeff;border-color:var(--blue-dark)}
 .ag-empty{text-align:center;padding:40px 16px;color:#555B6A;font-size:14px;background:#FDFCFA;border:1px dashed rgba(14,17,23,.18);border-radius:12px}
@@ -12566,11 +12534,6 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
   .ag-filters{position:static}
   .ag-frow{grid-template-columns:1fr 1fr}
   .ag-f-q{grid-column:1/-1}
-  .ag-row{grid-template-columns:96px 1fr;gap:12px}
-  .ag-thumb{width:96px;height:80px}
-  .ag-price{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:0}
-  .ag-cta{margin:0 0 0 auto}
-  .ag-addr{white-space:normal;font-size:14px}
 }
 /* ── Photo + Map Hero ── */
 .fr-hero-split{display:grid;grid-template-columns:1fr;gap:0;height:260px;overflow:hidden;border-radius:14px;margin-bottom:24px;border:1px solid rgba(14,17,23,.1);}

@@ -41,8 +41,33 @@ test.describe('Perfil del anunciante y ficha PDF', () => {
     await page.click('#agOpSeg button[data-op="Alquiler"]');
     const nAlq = await page.evaluate(() => properties.filter(p => p.op === 'Alquiler' && !p.userId && driveAssets(p).photos.length > 0).length);
     await expect(page.locator('#agCount')).toContainText(`${nAlq} propiedades de ${expected}`);
-    const ops = await page.$$eval('.ag-row .ag-op', els => [...new Set(els.map(e => e.textContent))]);
+    const ops = await page.$$eval('#agList .p-card .badge-op-alquiler, #agList .p-card .badge-op-venta', els => [...new Set(els.map(e => e.textContent))]);
     expect(ops).toEqual(['Alquiler']);
+  });
+
+  test('el perfil usa la misma tarjeta que Comprar/Alquilar y abre el detalle completo', async ({ page }) => {
+    await page.evaluate(() => openPublisherProfile('reco'));
+    const card = page.locator('#agList .p-card').first();
+    await expect(card).toBeVisible();
+    await expect(card.locator('.card-img .cimg-track')).toHaveCount(1);
+    await expect(card.locator('.card-specs')).toHaveCount(1);
+    // ids propios: no chocan con las tarjetas de la lista principal
+    expect(await card.getAttribute('id')).toMatch(/^agcard-/);
+    const dup = await page.evaluate(() => [...document.querySelectorAll('#agList [id]')].filter(e => document.querySelectorAll('#' + CSS.escape(e.id)).length > 1).length);
+    expect(dup).toBe(0);
+    await card.locator('.card-body').click();
+    await expect(page.locator('#frOverlay')).toHaveClass(/open/);
+  });
+
+  test('el filtro de dormitorios del perfil usa botones como el buscador', async ({ page }) => {
+    await page.evaluate(() => openPublisherProfile('reco'));
+    await expect(page.locator('#agBedsSeg button')).toHaveText(['Todos', '1', '2', '3', '4+']);
+    await page.click('#agBedsSeg button[data-beds="3"]');
+    await expect(page.locator('#agBedsSeg button[data-beds="3"]')).toHaveClass(/active/);
+    const n = await page.evaluate(() => _agFiltered().length);
+    const esperado = await page.evaluate(() => _ag.list.filter(p => p.beds >= 3).length);
+    expect(n).toBe(esperado);
+    await expect(page.locator('#agCount')).toContainText(`${esperado} `);
   });
 
   test('el nombre del anunciante en el detalle abre su perfil', async ({ page }) => {
