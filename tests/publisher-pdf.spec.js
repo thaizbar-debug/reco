@@ -59,6 +59,24 @@ test.describe('Perfil del anunciante y ficha PDF', () => {
     await expect(page.locator('#frOverlay')).toHaveClass(/open/);
   });
 
+  test('el perfil cambia de vista: fila, 2 y 3 columnas (2 por defecto en pantalla ancha)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => { _agView = null; openPublisherProfile('reco'); });
+    await expect(page.locator('#agList')).toHaveClass(/view-2col/);
+    await expect(page.locator('#agViewToggle button[data-view="2col"]')).toHaveClass(/active/);
+    await page.click('#agViewToggle button[data-view="3col"]');
+    await expect(page.locator('#agList')).toHaveClass(/view-3col/);
+    const tops = await page.$$eval('#agList .p-card', els => els.slice(0, 3).map(e => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1); // 3 tarjetas en la misma fila
+    await page.click('#agViewToggle button[data-view="list"]');
+    await expect(page.locator('#agList')).toHaveClass(/view-list/);
+    // se recuerda al filtrar y al volver a abrir el perfil
+    await page.click('#agBedsSeg button[data-beds="2"]');
+    await expect(page.locator('#agList')).toHaveClass(/view-list/);
+    await page.evaluate(() => { closePublisherProfile(); openPublisherProfile('reco'); });
+    await expect(page.locator('#agList')).toHaveClass(/view-list/);
+  });
+
   test('el filtro de dormitorios del perfil usa botones como el buscador', async ({ page }) => {
     await page.evaluate(() => openPublisherProfile('reco'));
     await expect(page.locator('#agBedsSeg button')).toHaveText(['Todos', '1', '2', '3', '4+']);

@@ -7514,6 +7514,22 @@ function exportPropertyPdf(id){
 const _AG_RECO_KEY = 'reco';
 const _AG_PAGE = 24;
 let _ag = null; // { key, name, list, filters, shown }
+// Vista de la lista del perfil (fila / 2 / 3 columnas), como en Comprar/Alquilar.
+// Sin mapa al lado hay más ancho: en pantallas anchas arranca en 2 columnas.
+// Se recuerda mientras dure la visita.
+let _agView = null;
+const _AG_VIEWS = [
+  ['list','1 columna','<rect x="0" y="0" width="16" height="3.5" rx="1"/><rect x="0" y="5" width="16" height="3.5" rx="1"/><rect x="0" y="10" width="16" height="3.5" rx="1"/>'],
+  ['2col','2 columnas','<rect x="0" y="0" width="7" height="6" rx="1"/><rect x="9" y="0" width="7" height="6" rx="1"/><rect x="0" y="8" width="7" height="6" rx="1"/><rect x="9" y="8" width="7" height="6" rx="1"/>'],
+  ['3col','3 columnas','<rect x="0" y="0" width="4.5" height="6" rx=".7"/><rect x="5.7" y="0" width="4.5" height="6" rx=".7"/><rect x="11.5" y="0" width="4.5" height="6" rx=".7"/><rect x="0" y="8" width="4.5" height="6" rx=".7"/><rect x="5.7" y="8" width="4.5" height="6" rx=".7"/><rect x="11.5" y="8" width="4.5" height="6" rx=".7"/>']
+];
+function _agViewMode(){ return _agView || (window.innerWidth >= 900 ? '2col' : 'list'); }
+function agSetView(mode){
+  _agView = mode;
+  const el = document.getElementById('agList');
+  if(el){ el.classList.remove('view-list','view-2col','view-3col'); el.classList.add('view-' + mode); }
+  document.querySelectorAll('#agViewToggle button').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+}
 
 function _publisherOf(p){
   if(p && p.userId){
@@ -7805,8 +7821,8 @@ function _agRender(keepScroll){
         </div>
       </section>
 
-      <div class="ag-list-head"><span id="agCount"></span><button class="ag-clear" onclick="agClearFilters()">Limpiar filtros</button></div>
-      <div id="agList" class="res-list view-list ag-list"></div>
+      <div class="ag-list-head"><span id="agCount"></span><div class="ag-list-tools"><div class="view-toggle" id="agViewToggle" role="group" aria-label="Vista">${_AG_VIEWS.map(([m,t,svg]) => `<button data-view="${m}" class="${_agViewMode()===m?'active':''}" onclick="agSetView('${m}')" title="${t}" aria-label="${t}"><svg width="16" height="14" viewBox="0 0 16 14" fill="currentColor">${svg}</svg></button>`).join('')}</div><button class="ag-clear" onclick="agClearFilters()">Limpiar filtros</button></div></div>
+      <div id="agList" class="res-list view-${_agViewMode()} ag-list"></div>
     </div>
   </div>`;
   _agRenderList();
@@ -12519,6 +12535,13 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
 .ag-list{display:flex;flex-direction:column;gap:0}
 #agList.res-list{overflow:visible;flex:none;padding:0}
 .ag-search{margin-bottom:10px;max-width:520px}
+.ag-list-tools{display:flex;align-items:center;gap:12px}
+.ag-list-tools .view-toggle{margin-left:0;background:#fff}
+#agList.view-2col,#agList.view-3col{flex-direction:row;gap:12px}
+#agList.view-2col .p-card{width:calc(50% - 6px)}
+#agList.view-3col .p-card{width:calc(33.333% - 8px)}
+#agList>.ag-more,#agList>.ag-empty{flex:0 0 100%;width:100%;margin-left:0;margin-right:0}
+@media(max-width:900px){#agList.view-3col .p-card{width:calc(50% - 6px)}}
 .ag-beds{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .ag-beds .ag-seg{margin-bottom:0}
 .ag-beds-l{font-size:12px;font-weight:600;color:#555B6A}
