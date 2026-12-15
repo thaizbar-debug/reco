@@ -115,7 +115,7 @@ const _LAYERS = [
   ['histModal',          () => closeHistModal()],
   ['areaModal',          () => closeAreaModal()],
   ['anunOverlay',        () => closeAnun()],
-  ['pubModal',           () => closePublish()],
+  ['pubModal',           () => closePublish(), () => '#publish'], // al refrescar se reabre
   // La vista previa pone el inmueble en la URL (#prop=ID): al refrescar la
   // página o compartir el enlace se vuelve a abrir el mismo inmueble.
   ['detailPanel',        () => closeDetail(), () => S.selectedId ? '#prop=' + encodeURIComponent(S.selectedId) : '']
@@ -8243,9 +8243,12 @@ function openPublish(){
   document.getElementById('pubModal').classList.add('open');
   _lockScroll();
   if(window._pubCover){const _c=window._pubCover;window._pubCover=null;setTimeout(()=>_c.remove(),350);}
+  const guardado=_pubAutoRead();
   renderPublish();
+  if(guardado) _pubAutoRestore(guardado);
 }
 function closePublish(){
+  _pubAutoClear(); // se cerró a propósito: no hay nada que recuperar
   if(pubMap){pubMap.remove();pubMap=null;pubMarker=null;}
   document.getElementById('pubOverlay').classList.remove('open');
   document.getElementById('pubModal').classList.remove('open');
@@ -8263,7 +8266,85 @@ function _pubSetEstado(v){
 }
 function _pubSetTab(tab){if(tab==='single'&&_pubTab!=='single')_pubTrack('manual');_pubTab=tab;if(pubMap){pubMap.remove();pubMap=null;pubMarker=null;}renderPublish();}
 
+// ── Autoguardado de Publicar (solo texto) ──
+// Si se refresca la página con Publicar abierto, se recupera lo escrito: el
+// enlace, el texto pegado, el lote en revisión (sus borradores ya están en
+// Firestore) y el formulario que se estaba editando. Las fotos no se guardan
+// (pesan demasiado): hay que volver a adjuntarlas. Se usa sessionStorage, que
+// sobrevive al refresco pero no a cerrar la pestaña; cerrar Publicar lo borra.
+const _PUB_AUTO_KEY = 'reco_pub_auto';
+const _PUB_AUTO_TTL = 12 * 3600 * 1000;
+let _pubAutoTimer = null, _pubAutoRestoring = false;
+function _pubAutoSnapshot(){
+  const u = auth.currentUser, m = document.getElementById('pubModal');
+  if(!u || !m || !m.classList.contains('open')) return null;
+  const val = id => { const el = document.getElementById(id); return el ? el.value : null; };
+  const prev = _pubAutoRead() || {};
+  const editA = _pubEditRowIdx >= 0 ? _pubBulkRows[_pubEditRowIdx] : null;
+  const pd = Object.assign({}, _pd); delete pd.photos;
+  const paste = val('pubPasteText'), url = val('pubUrlInput');
+  return { uid: u.uid, t: Date.now(),
+    // Los campos del paso 1 solo existen en ese paso: se conserva lo último escrito.
+    paste: paste != null ? paste : (prev.paste || ''), url: url != null ? url : (prev.url || ''),
+    tab: _pubTab, ps: _ps, step: _pubBulkStep,
+    batchId: (_pubBulkRows.length && _pubBulkBatchId) ? _pubBulkBatchId : '',
+    edit: _pubTab === 'single' ? { draftId: editA ? (editA.draftId || '') : '', fila: _pubEditRowIdx, pd } : null };
+}
+function _pubAutoSave(){
+  if(_pubAutoRestoring) return;
+  clearTimeout(_pubAutoTimer);
+  _pubAutoTimer = setTimeout(() => {
+    if(_pubAutoRestoring) return;
+    const snap = _pubAutoSnapshot();
+    if(snap) try { sessionStorage.setItem(_PUB_AUTO_KEY, JSON.stringify(snap)); } catch(e){}
+  }, 300);
+}
+function _pubAutoRead(){
+  try {
+    const s = JSON.parse(sessionStorage.getItem(_PUB_AUTO_KEY) || 'null');
+    const u = auth.currentUser;
+    if(!s || !u || s.uid !== u.uid || Date.now() - (s.t || 0) > _PUB_AUTO_TTL) return null;
+    return s;
+  } catch(e){ return null; }
+}
+function _pubAutoClear(){
+  clearTimeout(_pubAutoTimer);
+  try { sessionStorage.removeItem(_PUB_AUTO_KEY); } catch(e){}
+}
+async function _pubAutoRestore(s){
+  _pubAutoRestoring = true;
+  let algo = false;
+  try {
+    const fill = (id, v) => { const el = document.getElementById(id); if(el && v){ el.value = v; algo = true; } };
+    fill('pubUrlInput', s.url);
+    fill('pubPasteText', s.paste);
+    if(s.batchId){
+      await _pubDraftsLoad();
+      if(_pubDraftGroups.some(g => g.batchId === s.batchId)){ _pubDraftsResume(s.batchId); algo = true; }
+    }
+    if(s.edit && s.edit.pd){
+      const i = s.edit.draftId ? _pubBulkRows.findIndex(a => a.draftId === s.edit.draftId) : -1;
+      if(i >= 0){
+        _pubBulkFullEdit(i);
+        Object.assign(_pd, s.edit.pd, { photos: _pd.photos }); // texto escrito + fotos de la fila
+      } else if(s.edit.fila < 0){
+        _pd = Object.assign({}, s.edit.pd, { photos: [] });     // "llenar a mano"
+        _pubEditRowIdx = -1; _pubTab = 'single';
+      }
+      _ps = s.ps || 1;
+      renderPublish();
+      algo = true;
+    }
+  } catch(e){ console.warn('[reco] no se pudo recuperar Publicar:', e); }
+  _pubAutoRestoring = false;
+  _pubAutoSave();
+  if(algo) toast('📝 Recuperamos lo que estabas escribiendo. Si habías subido fotos, vuelve a adjuntarlas.');
+}
+document.addEventListener('input', e => { if(e.target.closest && e.target.closest('#pubModal')) _pubAutoSave(); }, true);
+document.addEventListener('change', e => { if(e.target.closest && e.target.closest('#pubModal')) _pubAutoSave(); }, true);
+
 function renderPublish(){
+  _pubAutoSave();
   document.getElementById('vPublish').innerHTML=`<section class="pub-wrap">
     <div style="max-width:1100px;margin:0 auto">
       <h1 class="pub-title">Publicar inmuebles</h1>
@@ -12371,7 +12452,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(LEGAL_PAGES[initHash]){showLegalPage(initHash);}
   else if(!window.location.hash){document.body.classList.add('show-home');}
   window._hashNav = window.location.hash;
-  if(window._hashNav === '#publish'){ openPublish(); _refreshMainMap(); }
+  if(window._hashNav === '#publish'){
+    // Refrescar con Publicar abierto (o enlace #publish): se espera a saber si
+    // hay sesión; si el navegador conserva la entrada de Publicar, se reutiliza.
+    if(history.state && history.state.layer === 'pubModal') _layerAdopt = 'pubModal';
+    else { try { history.replaceState({view:'app'}, '', location.pathname + location.search); } catch(e){} }
+    _pubWhenAuthReady(u => {
+      if(!u && window._pubCover){ window._pubCover.remove(); window._pubCover = null; }
+      if(!u) _layerAdopt = '';
+      openPublish(); _refreshMainMap();
+    });
+  }
   loadData(); // applyHashNav called inside loadData after data ready
   initWhyRotator();
   window.addEventListener('hashchange',function(){
