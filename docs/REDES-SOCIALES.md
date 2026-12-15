@@ -19,7 +19,7 @@ insertar posts en otras webs** (`functions/social-core.js`):
 | Facebook | `facebook.com/share/…`, `/share/v/…`, `/posts/…`, `/reel/…`, `/watch?v=`, `/photo?fbid=`, `fb.watch` | `facebook.com/plugins/post.php` o `plugins/video.php` (posts públicos de páginas y perfiles) |
 | Instagram | `/p/…`, `/reel/…`, `/tv/…`, `/share/…` | `instagram.com/p/{código}/embed/captioned/` (texto, todas las fotos del carrusel y el video) |
 | TikTok | `tiktok.com/@…/video/…`, `vm.tiktok.com/…` | oEmbed público (`tiktok.com/oembed`): texto y miniatura |
-| YouTube | `youtube.com/watch`, `/shorts/`, `youtu.be` | oEmbed + descripción de la página + 3 fotogramas públicos (`i.ytimg.com/vi/{id}/hq1..3.jpg`) que la IA ve junto con la miniatura. YouTube no entrega el audio: la ficha muestra "…sube tu archivo." para subir el video y transcribirlo |
+| YouTube | `youtube.com/watch`, `/shorts/`, `youtu.be` | oEmbed + descripción de la página + 3 fotogramas públicos (`i.ytimg.com/vi/{id}/hq1..3.jpg`) que la IA ve junto con la miniatura. YouTube no entrega el audio: la ficha muestra "YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos." |
 | Cualquier otra web | Página del proyecto o del aviso | La página misma (texto, JSON-LD, fotos) |
 
 - Los enlaces cortos (`facebook.com/share/…`, `vm.tiktok.com/…`) se siguen hasta el post. Si la

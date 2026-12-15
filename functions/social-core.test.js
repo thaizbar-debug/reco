@@ -80,7 +80,7 @@ assert.strictEqual(S.youtubeId('https://evil.com/watch?v=ynC5oPg32Vs'), null);
 assert.strictEqual(S.youtubeId('no es url'), null);
 assert.deepStrictEqual(S.youtubeFrames('ynC5oPg32Vs'), [1, 2, 3].map((n) => `https://i.ytimg.com/vi/ynC5oPg32Vs/hq${n}.jpg`));
 assert.deepStrictEqual(S.youtubeFrames(null), []);
-assert.ok(/sube tu archivo\.$/.test(S.AYUDA.youtubeAudio), 'el aviso termina en "sube tu archivo."');
+assert.strictEqual(S.AYUDA.youtubeAudio, 'YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos.');
 
 console.log('  cleanLines / metaPhotos');
 assert.strictEqual(S.cleanLines('Precio\n185000\nMe gusta\n3 d\n·\nPrecio'), 'Precio\n185000\nPrecio', 'los números sueltos (precio) se quedan');

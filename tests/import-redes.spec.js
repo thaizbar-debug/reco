@@ -162,8 +162,8 @@ test.describe('Integraciones: Facebook e Instagram', () => {
 test.describe('Enlace de YouTube', () => {
   test.beforeEach(async ({ page }) => { await setupImportPage(page); });
 
-  test('el aviso del servidor queda en la ficha y se muestra: termina en "sube tu archivo."', async ({ page }) => {
-    const AVISO = 'YouTube no nos deja escuchar el video. Si en él das el precio, las áreas u otros datos, sube tu archivo.';
+  test('el aviso del servidor queda en la ficha y se muestra', async ({ page }) => {
+    const AVISO = 'YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos.';
     await page.evaluate((aviso) => {
       __fn.importListingPage = () => ({ batchId: 'Y1', red: 'youtube', video: false, aviso, photos: [],
         drafts: [__draft('y', { distrito: 'Miraflores', tipo_propiedad: 'Departamento', tipo_publicacion: 'Venta', titulo: 'Depa en Miraflores', descripcion: 'x' })] });

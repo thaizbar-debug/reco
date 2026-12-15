@@ -132,7 +132,7 @@ test.describe('Importar desde el enlace de un post o de cualquier web', () => {
     expect(res.drafts[0].row).toMatchObject({ distrito: 'Miraflores', precio: '210000', area_techada: '85' });
     expect(res.photos.length).toBeGreaterThan(0);
     expect(res).toMatchObject({ red: 'youtube', video: false });
-    expect(res.aviso).toBe('YouTube no nos deja escuchar el video. Si en él das el precio, las áreas u otros datos, sube tu archivo.');
+    expect(res.aviso).toBe('YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos.');
   });
 
   test('post privado o página de login → social-private sin gastar el límite; perfil → social-profile', async () => {

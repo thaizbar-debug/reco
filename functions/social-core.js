@@ -189,7 +189,7 @@ function youtubeFrames(id) {
 
 // Mensaje para el corredor cuando una red no deja leer el enlace.
 const AYUDA = {
-  youtubeAudio: 'YouTube no nos deja escuchar el video. Si en él das el precio, las áreas u otros datos, sube tu archivo.',
+  youtubeAudio: 'YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos.',
   privado: 'No pudimos leer ese post: puede ser privado o la red no lo muestra sin iniciar sesión. Sube una captura de pantalla del post (con su texto) o copia el texto y usa "Pegar texto".',
   perfil: 'Ese enlace es de un perfil, no de un post. Para traer todos tus posts, conecta tu página de Facebook o tu cuenta de Instagram en Integraciones; o pega el enlace de cada post.',
   videoSinAudio: 'Leímos el texto del post. Si el video explica precio o áreas que no están en el texto, sube el video como archivo para transcribirlo.',
