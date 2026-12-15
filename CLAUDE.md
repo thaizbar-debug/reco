@@ -23,6 +23,18 @@ recuperó en un PR aparte. Para que no vuelva a pasar:
      `borrado-intencional`.
 5. **Nunca desactivar ni saltarse el Guardián ni las pruebas** para poder fusionar.
 
+## Navegación: toda ventana se cierra con su botón, el logo y "atrás"
+
+Regla de la plataforma: cualquier vista o ventana que se abre encima (vista previa,
+detalle completo, perfil del anunciante, publicar, fotos, Street View, formularios,
+login, etc.) debe cerrarse con **su propio botón, con el logo y con "atrás"** del
+navegador o del celular.
+- Una ventana nueva se registra en `_LAYERS` (al inicio de `index.html`) con su
+  función de cierre: así agrega su entrada al historial y el logo la cierra.
+- Las vistas con hash propio (`#anunciante=`, `#ficha=`, `#perfil`…) manejan su
+  historial y se cierran en `_closeFullViews()`.
+- Agregar su caso a `tests/navegacion.spec.js`.
+
 ## Pruebas
 
 - Web: `npm ci && npx playwright test`
