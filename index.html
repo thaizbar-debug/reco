@@ -7652,6 +7652,28 @@ const _AG_VIEWS = [
   ['2col','2 columnas','<rect x="0" y="0" width="7" height="6" rx="1"/><rect x="9" y="0" width="7" height="6" rx="1"/><rect x="0" y="8" width="7" height="6" rx="1"/><rect x="9" y="8" width="7" height="6" rx="1"/>'],
   ['3col','3 columnas','<rect x="0" y="0" width="4.5" height="6" rx=".7"/><rect x="5.7" y="0" width="4.5" height="6" rx=".7"/><rect x="11.5" y="0" width="4.5" height="6" rx=".7"/><rect x="0" y="8" width="4.5" height="6" rx=".7"/><rect x="5.7" y="8" width="4.5" height="6" rx=".7"/><rect x="11.5" y="8" width="4.5" height="6" rx=".7"/>']
 ];
+// Filtros del perfil: se pueden ocultar con la flecha para ganar espacio.
+// En pantallas bajas (celular, tablet horizontal con barra del navegador)
+// arrancan ocultos para que se vea una buena parte de la lista.
+let _agFCollapsed = null;
+function _agFiltersCollapsed(){ return _agFCollapsed != null ? _agFCollapsed : window.innerHeight < 700; }
+function _agActiveFilters(){
+  if(!_ag) return 0;
+  const f = _ag.filters;
+  return ['op','district','type','q','pmin','pmax'].filter(k => String(f[k] || '').trim()).length + (f.beds ? 1 : 0);
+}
+function _agFToggleLabel(){
+  const b = document.getElementById('agFToggle'); if(!b) return;
+  const c = _agFiltersCollapsed(), n = _agActiveFilters();
+  b.textContent = c ? `▼ Filtros${n ? ` (${n})` : ''}` : '▲ Ocultar filtros';
+  b.setAttribute('aria-expanded', c ? 'false' : 'true');
+}
+function agToggleFilters(force){
+  _agFCollapsed = typeof force === 'boolean' ? force : !_agFiltersCollapsed();
+  const el = document.getElementById('agFilters');
+  if(el) el.classList.toggle('collapsed', _agFCollapsed);
+  _agFToggleLabel();
+}
 function _agViewMode(){ return _agView || (window.innerWidth >= 900 ? '2col' : 'list'); }
 function agSetView(mode){
   _agView = mode;
@@ -7829,6 +7851,7 @@ function agSetFilter(k, v){
   _ag.filters[k] = k === 'beds' ? (parseInt(v,10)||0) : v;
   _ag.shown = _AG_PAGE;
   if(k === 'op') document.querySelectorAll('#agOpSeg button').forEach(b => b.classList.toggle('active', b.dataset.op === v));
+  _agFToggleLabel();
   if(k === 'beds') document.querySelectorAll('#agBedsSeg button').forEach(b => b.classList.toggle('active', +b.dataset.beds === _ag.filters.beds));
   _agRenderList();
 }
@@ -7839,6 +7862,7 @@ function agClearFilters(){
   _agRender(true);
 }
 function agPickDistrict(d){
+  agToggleFilters(false);
   agSetFilter('district', d);
   const sel = document.getElementById('agDist'); if(sel) sel.value = d;
   const fl = document.querySelector('#agOverlay .ag-filters'); if(fl) fl.scrollIntoView({behavior:'smooth', block:'start'});
@@ -7927,34 +7951,40 @@ function _agRender(keepScroll){
         <div class="ag-dbars">${distBars}</div>
       </section>` : ''}
 
-      <section class="ag-filters" aria-label="Filtros">
-        <div class="ag-seg" id="agOpSeg" role="group" aria-label="Operación">
-          <button data-op="" class="${!f.op?'active':''}" onclick="agSetFilter('op','')">Todas</button>
-          <button data-op="Venta" class="${f.op==='Venta'?'active':''}" onclick="agSetFilter('op','Venta')">Comprar <span>${I.nV}</span></button>
-          <button data-op="Alquiler" class="${f.op==='Alquiler'?'active':''}" onclick="agSetFilter('op','Alquiler')">Alquilar <span>${I.nA}</span></button>
+      <section class="ag-filters${_agFiltersCollapsed() ? ' collapsed' : ''}" id="agFilters" aria-label="Filtros">
+        <div class="ag-fbody" id="agFBody">
+          <div class="ag-frow1">
+            <div class="ag-seg" id="agOpSeg" role="group" aria-label="Operación">
+              <button data-op="" class="${!f.op?'active':''}" onclick="agSetFilter('op','')">Todas</button>
+              <button data-op="Venta" class="${f.op==='Venta'?'active':''}" onclick="agSetFilter('op','Venta')">Comprar <span>${I.nV}</span></button>
+              <button data-op="Alquiler" class="${f.op==='Alquiler'?'active':''}" onclick="agSetFilter('op','Alquiler')">Alquilar <span>${I.nA}</span></button>
+            </div>
+            <div class="ag-beds"><span class="ag-beds-l">Dorms:</span><div class="ag-seg" id="agBedsSeg" role="group" aria-label="Dormitorios">${[0,1,2,3,4].map(n=>`<button data-beds="${n}" class="${f.beds===n?'active':''}" onclick="agSetFilter('beds',${n})">${n?(n===4?'4+':n):'Todos'}</button>`).join('')}</div></div>
+          </div>
+          <div class="ag-frow">
+            <label class="ag-f ag-f-q"><span>Buscar</span><input type="search" placeholder="Dirección o calle" value="${esc(f.q)}" oninput="agSetFilter('q',this.value)"></label>
+            <label class="ag-f"><span>Distrito</span><select id="agDist" onchange="agSetFilter('district',this.value)"><option value="">Todos los distritos</option>${optList(I.dists, f.district)}</select></label>
+            <label class="ag-f"><span>Tipo</span><select onchange="agSetFilter('type',this.value)"><option value="">Todos los tipos</option>${optList(I.types, f.type)}</select></label>
+            <label class="ag-f ag-f-num"><span>Precio mín. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(f.pmin)}" oninput="agSetFilter('pmin',this.value)"></label>
+            <label class="ag-f ag-f-num"><span>Precio máx. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="Sin límite" value="${esc(f.pmax)}" oninput="agSetFilter('pmax',this.value)"></label>
+            <label class="ag-f"><span>Ordenar</span><select onchange="agSetFilter('sort',this.value)">
+              <option value="new"${f.sort==='new'?' selected':''}>Más recientes</option>
+              <option value="pasc"${f.sort==='pasc'?' selected':''}>Precio: menor a mayor</option>
+              <option value="pdesc"${f.sort==='pdesc'?' selected':''}>Precio: mayor a menor</option>
+              <option value="area"${f.sort==='area'?' selected':''}>Mayor área</option>
+              <option value="sqm"${f.sort==='sqm'?' selected':''}>Menor precio/m²</option>
+            </select></label>
+          </div>
         </div>
-        <label class="ag-f ag-f-q ag-search"><span>Buscar</span><input type="search" placeholder="Dirección o calle" value="${esc(f.q)}" oninput="agSetFilter('q',this.value)"></label>
-        <div class="ag-beds"><span class="ag-beds-l">Dorms:</span><div class="ag-seg" id="agBedsSeg" role="group" aria-label="Dormitorios">${[0,1,2,3,4].map(n=>`<button data-beds="${n}" class="${f.beds===n?'active':''}" onclick="agSetFilter('beds',${n})">${n?(n===4?'4+':n):'Todos'}</button>`).join('')}</div></div>
-        <div class="ag-frow">
-          <label class="ag-f"><span>Distrito</span><select id="agDist" onchange="agSetFilter('district',this.value)"><option value="">Todos los distritos</option>${optList(I.dists, f.district)}</select></label>
-          <label class="ag-f"><span>Tipo</span><select onchange="agSetFilter('type',this.value)"><option value="">Todos los tipos</option>${optList(I.types, f.type)}</select></label>
-          <label class="ag-f ag-f-num"><span>Precio mín. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(f.pmin)}" oninput="agSetFilter('pmin',this.value)"></label>
-          <label class="ag-f ag-f-num"><span>Precio máx. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="Sin límite" value="${esc(f.pmax)}" oninput="agSetFilter('pmax',this.value)"></label>
-          <label class="ag-f"><span>Ordenar</span><select onchange="agSetFilter('sort',this.value)">
-            <option value="new"${f.sort==='new'?' selected':''}>Más recientes</option>
-            <option value="pasc"${f.sort==='pasc'?' selected':''}>Precio: menor a mayor</option>
-            <option value="pdesc"${f.sort==='pdesc'?' selected':''}>Precio: mayor a menor</option>
-            <option value="area"${f.sort==='area'?' selected':''}>Mayor área</option>
-            <option value="sqm"${f.sort==='sqm'?' selected':''}>Menor precio/m²</option>
-          </select></label>
-        </div>
+        <!-- Barra de la lista: queda anclada junto con los filtros (vista y ocultar/mostrar). -->
+        <div class="ag-list-head"><span id="agCount"></span><div class="ag-list-tools"><div class="view-toggle" id="agViewToggle" role="group" aria-label="Vista">${_AG_VIEWS.map(([m,t,svg]) => `<button data-view="${m}" class="${_agViewMode()===m?'active':''}" onclick="agSetView('${m}')" title="${t}" aria-label="${t}"><svg width="16" height="14" viewBox="0 0 16 14" fill="currentColor">${svg}</svg></button>`).join('')}</div><button class="ag-clear" onclick="agClearFilters()">Limpiar filtros</button><button class="ag-ftoggle" id="agFToggle" onclick="agToggleFilters()" aria-controls="agFBody"></button></div></div>
       </section>
 
-      <div class="ag-list-head"><span id="agCount"></span><div class="ag-list-tools"><div class="view-toggle" id="agViewToggle" role="group" aria-label="Vista">${_AG_VIEWS.map(([m,t,svg]) => `<button data-view="${m}" class="${_agViewMode()===m?'active':''}" onclick="agSetView('${m}')" title="${t}" aria-label="${t}"><svg width="16" height="14" viewBox="0 0 16 14" fill="currentColor">${svg}</svg></button>`).join('')}</div><button class="ag-clear" onclick="agClearFilters()">Limpiar filtros</button></div></div>
       <div id="agList" class="res-list view-${_agViewMode()} ag-list"></div>
     </div>
   </div>`;
   _agRenderList();
+  _agFToggleLabel();
   ov.scrollTop = st;
 }
 
@@ -12680,7 +12710,13 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
 .ag-dbar-track span{display:block;height:100%;background:var(--blue-dark);border-radius:5px}
 .ag-dbar-n{font-size:12px;font-weight:600;text-align:right;color:#555B6A}
 .ag-dbar:hover .ag-dbar-name{color:var(--blue-dark);text-decoration:underline}
-.ag-filters{position:sticky;top:44px;z-index:5;background:#F5F3EF;padding:14px 0 10px;margin-top:24px;border-bottom:1px solid rgba(14,17,23,.1)}
+.ag-filters{position:sticky;top:44px;z-index:5;background:#F5F3EF;padding:10px 0 0;margin-top:24px;border-bottom:1px solid rgba(14,17,23,.1)}
+.ag-filters.collapsed .ag-fbody{display:none}
+.ag-frow1{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin-bottom:8px}
+.ag-frow1 .ag-seg,.ag-frow1 .ag-beds{margin-bottom:0}
+.ag-filters .ag-list-head{margin:8px 0 6px}
+.ag-ftoggle{background:#fff;border:1px solid rgba(14,17,23,.18);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;color:#0E1117;cursor:pointer;white-space:nowrap}
+.ag-ftoggle:hover{border-color:var(--blue-dark);color:var(--blue-dark)}
 .ag-seg{display:inline-flex;background:#E8E5DF;border-radius:10px;padding:3px;margin-bottom:10px}
 .ag-seg button{border:none;background:none;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;color:#555B6A;cursor:pointer}
 .ag-seg button span{font-weight:500;color:#8E94A0;margin-left:2px}
@@ -12691,12 +12727,11 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
 .ag-f input,.ag-f select{width:100%;border:1px solid rgba(14,17,23,.18);border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;color:#0E1117;outline:none}
 .ag-f input:focus,.ag-f select:focus{border-color:var(--blue-dark)}
 .ag-f-q{grid-column:span 2}
-@media(min-width:1000px){.ag-frow{grid-template-columns:1.25fr 1.15fr repeat(3,minmax(0,1fr))}}
-.ag-list-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;font-size:13px;color:#555B6A;font-weight:600}
+@media(min-width:1000px){.ag-frow{grid-template-columns:1.5fr 1.2fr 1.1fr repeat(3,minmax(0,1fr))}.ag-f-q{grid-column:auto}}
+.ag-list-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px;font-size:13px;color:#555B6A;font-weight:600}
 .ag-clear{background:none;border:none;color:var(--blue-dark);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px 0}
 .ag-list{display:flex;flex-direction:column;gap:0}
 #agList.res-list{overflow:visible;flex:none;padding:0}
-.ag-search{margin-bottom:10px;max-width:520px}
 .ag-list-tools{display:flex;align-items:center;gap:12px}
 .ag-list-tools .view-toggle{margin-left:0;background:#fff}
 #agList.view-2col,#agList.view-3col{flex-direction:row;gap:12px}
@@ -12717,7 +12752,8 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
   .ag-kpis{grid-template-columns:1fr 1fr}
   .ag-kpi-v{font-size:16px;overflow-wrap:normal;hyphens:auto}
   .ag-kpi{padding:12px}
-  .ag-filters{position:static}
+  .ag-filters{top:44px}
+  .ag-list-tools{gap:8px}
   .ag-frow{grid-template-columns:1fr 1fr}
   .ag-f-q{grid-column:1/-1}
 }
