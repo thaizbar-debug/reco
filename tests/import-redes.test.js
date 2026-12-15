@@ -107,6 +107,34 @@ test.describe('Importar desde el enlace de un post o de cualquier web', () => {
     expect(res.photos).toHaveLength(1);
   });
 
+  test('YouTube: título + fotogramas públicos que la IA ve como imágenes, y aviso para subir el archivo', async () => {
+    const F = loadFunctions();
+    const calls = { chat: [], voz: [] };
+    const imagenes = [];
+    mockFetch([
+      [/youtube\.com\/oembed/, () => json({ title: 'Depa en Miraflores', author_name: 'Ana Corredora',
+        thumbnail_url: 'https://i.ytimg.com/vi/ynC5oPg32Vs/hqdefault.jpg' })],
+      [/youtube\.com\/shorts\//, () => html('<html><head><title>Antes de ir a YouTube</title></head><body>consent</body></html>')],
+      [/i\.ytimg\.com/, (u) => { imagenes.push(String(u)); return jpeg(12000); }],
+      // El precio y los metros salen de lo que la IA lee en las imágenes (evidencia).
+      ...ai(calls, { tipo_propiedad: 'Departamento', tipo_publicacion: 'Venta', distrito: 'Miraflores', area_techada: '85 m2',
+        precio: 'US$ 210,000', titulo: 'Depa en Miraflores', descripcion: 'Departamento con vista', evidencia: 'Cartel en el video: US$ 210,000 · 85 m2' }),
+    ]);
+    const res = await F.exports.importListingPage.__handler(req('u1', { ...ok, url: 'https://m.youtube.com/shorts/ynC5oPg32Vs' }));
+    // Miniatura + los 3 fotogramas públicos del video.
+    expect(imagenes).toEqual(expect.arrayContaining(['hqdefault', 'hq1', 'hq2', 'hq3']
+      .map((n) => `https://i.ytimg.com/vi/ynC5oPg32Vs/${n}.jpg`)));
+    // La IA recibe el texto y las imágenes (no solo el texto).
+    const content = calls.chat[0].messages[0].content;
+    expect(Array.isArray(content)).toBe(true);
+    expect(content[0].text).toContain('Depa en Miraflores');
+    expect(content.filter((x) => x.type === 'image')).toHaveLength(4);
+    expect(res.drafts[0].row).toMatchObject({ distrito: 'Miraflores', precio: '210000', area_techada: '85' });
+    expect(res.photos.length).toBeGreaterThan(0);
+    expect(res).toMatchObject({ red: 'youtube', video: false });
+    expect(res.aviso).toBe('YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos.');
+  });
+
   test('post privado o página de login → social-private sin gastar el límite; perfil → social-profile', async () => {
     const F = loadFunctions();
     const calls = { chat: [], voz: [] };

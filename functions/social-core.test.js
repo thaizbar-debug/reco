@@ -70,6 +70,18 @@ assert.strictEqual(tt.title, 'TikTok de Ana Corredora');
 assert.deepStrictEqual(tt.images, ['https://p16-sign.tiktokcdn-us.com/obj/tos/abc.jpeg?x-expires=1']);
 assert.strictEqual(S.parseOembed({ title: 'x', author_name: 'Canal' }, 'youtube').title, 'YouTube de Canal');
 
+console.log('  YouTube: id del video y fotogramas públicos');
+assert.strictEqual(S.youtubeId('https://m.youtube.com/shorts/ynC5oPg32Vs'), 'ynC5oPg32Vs');
+assert.strictEqual(S.youtubeId('https://www.youtube.com/watch?v=ynC5oPg32Vs&t=3'), 'ynC5oPg32Vs');
+assert.strictEqual(S.youtubeId('https://youtu.be/ynC5oPg32Vs?si=abc'), 'ynC5oPg32Vs');
+assert.strictEqual(S.youtubeId('https://www.youtube.com/live/ynC5oPg32Vs'), 'ynC5oPg32Vs');
+assert.strictEqual(S.youtubeId('https://www.youtube.com/@canal'), null);
+assert.strictEqual(S.youtubeId('https://evil.com/watch?v=ynC5oPg32Vs'), null);
+assert.strictEqual(S.youtubeId('no es url'), null);
+assert.deepStrictEqual(S.youtubeFrames('ynC5oPg32Vs'), [1, 2, 3].map((n) => `https://i.ytimg.com/vi/ynC5oPg32Vs/hq${n}.jpg`));
+assert.deepStrictEqual(S.youtubeFrames(null), []);
+assert.strictEqual(S.AYUDA.youtubeAudio, 'YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos.');
+
 console.log('  cleanLines / metaPhotos');
 assert.strictEqual(S.cleanLines('Precio\n185000\nMe gusta\n3 d\n·\nPrecio'), 'Precio\n185000\nPrecio', 'los números sueltos (precio) se quedan');
 assert.deepStrictEqual(S.metaPhotos(['https://x.com/a.jpg', 'https://scontent.xx.fbcdn.net/v/t39.30808-1/p50x50/a.jpg', 'https://scontent.xx.fbcdn.net/v/t39.30808-6/b.jpg']),

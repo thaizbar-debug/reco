@@ -11493,8 +11493,13 @@ async function _pubUrlImport(){
       const jpg=await _pubDocBlobToJpeg(await (await fetch(p.dataUrl)).blob());
       if(jpg) photos.push({ id:p.id, dataUrl:jpg });
     }
-    _pubLoadExtracted(res.data.drafts||[],res.data.batchId,{ source:'url', sourceName:host, icon:'🔗',
+    // Aviso del servidor (p. ej. YouTube no deja escuchar el video): queda en
+    // la ficha y se muestra al terminar.
+    const aviso=String(res.data.aviso||'');
+    if(aviso) (res.data.drafts||[]).forEach(d=>{ d.notes=(d.notes||[]).concat(aviso); });
+    const n=_pubLoadExtracted(res.data.drafts||[],res.data.batchId,{ source:'url', sourceName:host, icon:'🔗',
       empty:'No encontramos un inmueble en esa página. Revisa que sea el enlace del aviso.' },photos);
+    if(aviso && n) setTimeout(()=>toast('ℹ️ '+aviso),1800);
   }catch(e){
     const reason=e && e.details && e.details.reason;
     if(reason==='blocked' || reason==='host-not-supported'){

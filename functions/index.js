@@ -2110,6 +2110,8 @@ async function _fetchRateLimit(uid) {
   });
 }
 const IMPORT_URL_MAX_PHOTOS = 12;
+// YouTube: imágenes que ve la IA (miniatura + 3 fotogramas).
+const IMPORT_YOUTUBE_IMAGES = 4;
 const IMPORT_PROFILE_MAX_LISTINGS = 60;
 const IMPORT_URL_HTML_BYTES = 3 * 1024 * 1024;
 const IMPORT_URL_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -2346,6 +2348,9 @@ async function _readSocial(urlStr, det) {
       const meta = w && w.status === 200 ? RecoImport.parseListingHtml(w.body.toString('utf8'), w.url).meta : {};
       const desc = meta['og:description'] || meta.description || '';
       if (desc) pagina.text = [pagina.text, desc].filter(Boolean).join('\n');
+      // YouTube no entrega el video (ni el audio): se suman sus fotogramas
+      // públicos para que la IA vea los ambientes además del título.
+      pagina.images = [...new Set([...pagina.images, ...RecoSocial.youtubeFrames(RecoSocial.youtubeId(target))])];
     }
   } else {
     pagina = d.red === 'facebook' ? RecoSocial.parseFacebookEmbed(body, r.url) : RecoSocial.parseInstagramEmbed(body, r.url);
@@ -2435,10 +2440,18 @@ exports.importListingPage = onCall(
     const photos = await _downloadPhotos(pagina.images, { servicio: via === 'servicio' });
     const photoIds = photos.map((p) => p.id);
     const text = RecoImport.pageToText(pagina, url.href, photoIds, IMPORT_TEXT_MAX_CHARS - 500);
+    // YouTube: la IA también mira las imágenes (miniatura y fotogramas), porque
+    // del video solo llega el título; lo que lea en ellas (precio o metros en
+    // pantalla) cuenta como fuente.
+    const verImagenes = red === 'youtube' && photos.length > 0;
+    const userContent = verImagenes
+      ? [{ type: 'text', text }].concat(photos.slice(0, IMPORT_YOUTUBE_IMAGES).flatMap((p) => [
+        { type: 'text', text: `Imagen ${p.id}:` }, { type: 'image', dataUrl: p.dataUrl }]))
+      : text;
     const result = await _extractAndSaveDrafts({
       fn: 'importListingPage', uid, kind: 'url', channel: 'url',
       sourceName: (url.hostname + url.pathname).slice(0, 120), batchId: d.batchId,
-      text, photoIds, sourceLabel: 'la página',
+      text, userContent, useEvidence: verImagenes, photoIds, sourceLabel: 'la página',
       errorMessage: 'No pudimos leer el aviso. Intenta de nuevo o pega su texto.',
       draftExtra: { sourceUrl: url.href.slice(0, 500) },
       eventExtra: { host: url.hostname, photos: photos.length, ...(via && { via }), ...(red && { red, video: transcrito }) },
@@ -2447,7 +2460,11 @@ exports.importListingPage = onCall(
     // todas las de la página. Solo vuelven las fotos asignadas.
     if (result.drafts.length === 1 && !result.drafts[0].fotos.length) result.drafts[0].fotos = photoIds.slice();
     const usadas = new Set(result.drafts.flatMap((x) => x.fotos));
-    return { ...result, photos: photos.filter((p) => usadas.has(p.id)), ...(red && { red, video: transcrito }) };
+    return {
+      ...result, photos: photos.filter((p) => usadas.has(p.id)), ...(red && { red, video: transcrito }),
+      // YouTube no deja escuchar el video: se invita a subir el archivo.
+      ...(red === 'youtube' && { aviso: RecoSocial.AYUDA.youtubeAudio }),
+    };
   }
 );
 
