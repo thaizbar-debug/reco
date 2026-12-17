@@ -18,7 +18,8 @@ const FIREBASE_STUB = `
     return r;
   }
   const authObj = { currentUser: null, onAuthStateChanged: () => noop, signOut: () => p(),
-    signInWithEmailAndPassword: () => p(), signInWithPopup: () => p(), createUserWithEmailAndPassword: () => p() };
+    signInWithEmailAndPassword: () => p(), signInWithPopup: () => p(), createUserWithEmailAndPassword: () => p(),
+    signInWithRedirect: () => p(), getRedirectResult: () => p(null), sendPasswordResetEmail: () => p() };
   const fsFn = () => Object.assign(ref(), { batch: () => ({ set: noop, update: noop, delete: noop, commit: () => p() }) });
   fsFn.FieldValue = { serverTimestamp: () => 'ts', delete: () => 'del', arrayUnion: () => [], increment: () => 0 };
   fsFn.Timestamp = { fromMillis: (ms) => ({ ms }) };
