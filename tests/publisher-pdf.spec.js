@@ -77,6 +77,35 @@ test.describe('Perfil del anunciante y ficha PDF', () => {
     await expect(page.locator('#agList')).toHaveClass(/view-list/);
   });
 
+  test('filtros del perfil: se ocultan con la flecha y la barra de vista queda anclada', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => { _agFCollapsed = null; openPublisherProfile('reco'); });
+    await expect(page.locator('#agFBody')).toBeVisible();
+    await expect(page.locator('#agFToggle')).toHaveText('▲ Ocultar filtros');
+    await page.click('#agBedsSeg button[data-beds="2"]');
+    await page.click('#agFToggle');
+    await expect(page.locator('#agFBody')).toBeHidden();
+    await expect(page.locator('#agFToggle')).toHaveText('▼ Filtros (1)');
+    // Al bajar por la lista, la barra con la vista y la flecha sigue a la vista.
+    await page.evaluate(() => { const ov = document.getElementById('agOverlay'); ov.scrollTop = document.getElementById('agList').offsetTop + 1500; });
+    const box = await page.locator('#agViewToggle').boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeLessThan(200);
+    // Los filtros ocupan poco: se ve más de la mitad de la pantalla de lista.
+    await page.click('#agFToggle');
+    const alto = await page.locator('#agFilters').boundingBox();
+    expect(alto.height).toBeLessThan(800 * 0.35);
+  });
+
+  test('en pantallas bajas (celular, tablet con barra del navegador) los filtros arrancan ocultos', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 575 });
+    await page.evaluate(() => { _agFCollapsed = null; openPublisherProfile('reco'); });
+    await expect(page.locator('#agFBody')).toBeHidden();
+    await expect(page.locator('#agViewToggle')).toBeVisible();
+    await page.click('#agFToggle');
+    await expect(page.locator('#agFBody')).toBeVisible();
+  });
+
   test('el filtro de dormitorios del perfil usa botones como el buscador', async ({ page }) => {
     await page.evaluate(() => openPublisherProfile('reco'));
     await expect(page.locator('#agBedsSeg button')).toHaveText(['Todos', '1', '2', '3', '4+']);
