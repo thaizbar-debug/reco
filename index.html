@@ -7954,19 +7954,19 @@ function _agRender(keepScroll){
       <section class="ag-filters${_agFiltersCollapsed() ? ' collapsed' : ''}" id="agFilters" aria-label="Filtros">
         <div class="ag-fbody" id="agFBody">
           <div class="ag-frow1">
+            <label class="ag-f ag-f-q"><span>Buscar</span><input type="search" placeholder="Dirección o calle" value="${esc(f.q)}" oninput="agSetFilter('q',this.value)"></label>
             <div class="ag-seg" id="agOpSeg" role="group" aria-label="Operación">
               <button data-op="" class="${!f.op?'active':''}" onclick="agSetFilter('op','')">Todas</button>
               <button data-op="Venta" class="${f.op==='Venta'?'active':''}" onclick="agSetFilter('op','Venta')">Comprar <span>${I.nV}</span></button>
               <button data-op="Alquiler" class="${f.op==='Alquiler'?'active':''}" onclick="agSetFilter('op','Alquiler')">Alquilar <span>${I.nA}</span></button>
             </div>
-            <div class="ag-beds"><span class="ag-beds-l">Dorms:</span><div class="ag-seg" id="agBedsSeg" role="group" aria-label="Dormitorios">${[0,1,2,3,4].map(n=>`<button data-beds="${n}" class="${f.beds===n?'active':''}" onclick="agSetFilter('beds',${n})">${n?(n===4?'4+':n):'Todos'}</button>`).join('')}</div></div>
           </div>
           <div class="ag-frow">
-            <label class="ag-f ag-f-q"><span>Buscar</span><input type="search" placeholder="Dirección o calle" value="${esc(f.q)}" oninput="agSetFilter('q',this.value)"></label>
+            <div class="ag-f ag-f-beds"><span>Dormitorios</span><div class="ag-seg" id="agBedsSeg" role="group" aria-label="Dormitorios">${[0,1,2,3,4].map(n=>`<button data-beds="${n}" class="${f.beds===n?'active':''}" onclick="agSetFilter('beds',${n})">${n?(n===4?'4+':n):'Todos'}</button>`).join('')}</div></div>
             <label class="ag-f"><span>Distrito</span><select id="agDist" onchange="agSetFilter('district',this.value)"><option value="">Todos los distritos</option>${optList(I.dists, f.district)}</select></label>
             <label class="ag-f"><span>Tipo</span><select onchange="agSetFilter('type',this.value)"><option value="">Todos los tipos</option>${optList(I.types, f.type)}</select></label>
-            <label class="ag-f ag-f-num"><span>Precio mín. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(f.pmin)}" oninput="agSetFilter('pmin',this.value)"></label>
-            <label class="ag-f ag-f-num"><span>Precio máx. (US$)</span><input type="number" min="0" inputmode="numeric" placeholder="Sin límite" value="${esc(f.pmax)}" oninput="agSetFilter('pmax',this.value)"></label>
+            <label class="ag-f ag-f-num"><span>Precio mín.<i class="ag-us"> (US$)</i></span><input type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(f.pmin)}" oninput="agSetFilter('pmin',this.value)"></label>
+            <label class="ag-f ag-f-num"><span>Precio máx.<i class="ag-us"> (US$)</i></span><input type="number" min="0" inputmode="numeric" placeholder="Sin límite" value="${esc(f.pmax)}" oninput="agSetFilter('pmax',this.value)"></label>
             <label class="ag-f"><span>Ordenar</span><select onchange="agSetFilter('sort',this.value)">
               <option value="new"${f.sort==='new'?' selected':''}>Más recientes</option>
               <option value="pasc"${f.sort==='pasc'?' selected':''}>Precio: menor a mayor</option>
@@ -12803,8 +12803,11 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
 .ag-dbar:hover .ag-dbar-name{color:var(--blue-dark);text-decoration:underline}
 .ag-filters{position:sticky;top:44px;z-index:5;background:#F5F3EF;padding:10px 0 0;margin-top:24px;border-bottom:1px solid rgba(14,17,23,.1)}
 .ag-filters.collapsed .ag-fbody{display:none}
-.ag-frow1{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin-bottom:8px}
-.ag-frow1 .ag-seg,.ag-frow1 .ag-beds{margin-bottom:0}
+.ag-frow1{display:flex;align-items:flex-end;gap:8px 14px;flex-wrap:wrap;margin-bottom:8px}
+.ag-frow1 .ag-f-q{flex:1 1 260px}
+.ag-frow1 .ag-seg,.ag-f-beds .ag-seg{margin-bottom:0}
+.ag-f-beds{flex:none;align-items:flex-start}
+.ag-f-beds .ag-seg button{padding:6px 11px}
 .ag-filters .ag-list-head{margin:8px 0 6px}
 .ag-ftoggle{background:#fff;border:1px solid rgba(14,17,23,.18);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;color:#0E1117;cursor:pointer;white-space:nowrap}
 .ag-ftoggle:hover{border-color:var(--blue-dark);color:var(--blue-dark)}
@@ -12812,13 +12815,14 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
 .ag-seg button{border:none;background:none;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;color:#555B6A;cursor:pointer}
 .ag-seg button span{font-weight:500;color:#8E94A0;margin-left:2px}
 .ag-seg button.active{background:#fff;color:#0E1117;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.ag-frow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ag-frow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.ag-frow>.ag-f{flex:1 1 120px}
+.ag-frow>.ag-f-beds{flex:none}
 .ag-f{display:flex;flex-direction:column;gap:3px;min-width:0}
 .ag-f span{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#8E94A0}
 .ag-f input,.ag-f select{width:100%;border:1px solid rgba(14,17,23,.18);border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;color:#0E1117;outline:none}
 .ag-f input:focus,.ag-f select:focus{border-color:var(--blue-dark)}
-.ag-f-q{grid-column:span 2}
-@media(min-width:1000px){.ag-frow{grid-template-columns:1.5fr 1.2fr 1.1fr repeat(3,minmax(0,1fr))}.ag-f-q{grid-column:auto}}
+.ag-us{font-style:normal}
 .ag-list-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px;font-size:13px;color:#555B6A;font-weight:600}
 .ag-clear{background:none;border:none;color:var(--blue-dark);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px 0}
 .ag-list{display:flex;flex-direction:column;gap:0}
@@ -12830,9 +12834,6 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
 #agList.view-3col .p-card{width:calc(33.333% - 8px)}
 #agList>.ag-more,#agList>.ag-empty{flex:0 0 100%;width:100%;margin-left:0;margin-right:0}
 @media(max-width:900px){#agList.view-3col .p-card{width:calc(50% - 6px)}}
-.ag-beds{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.ag-beds .ag-seg{margin-bottom:0}
-.ag-beds-l{font-size:12px;font-weight:600;color:#555B6A}
 .ag-more{display:block;margin:10px auto 0;background:#fff;border:1.5px solid rgba(14,17,23,.18);border-radius:9px;padding:11px 22px;font-size:13px;font-weight:600;cursor:pointer;color:#0E1117}
 .ag-more:hover{background:#ecfeff;border-color:var(--blue-dark)}
 .ag-empty{text-align:center;padding:40px 16px;color:#555B6A;font-size:14px;background:#FDFCFA;border:1px dashed rgba(14,17,23,.18);border-radius:12px}
@@ -12845,8 +12846,13 @@ button.fr-agent-link:hover .fr-agent-resp{color:var(--blue-dark)}
   .ag-kpi{padding:12px}
   .ag-filters{top:44px}
   .ag-list-tools{gap:8px}
-  .ag-frow{grid-template-columns:1fr 1fr}
-  .ag-f-q{grid-column:1/-1}
+  .ag-frow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .ag-frow>.ag-f{grid-column:span 2}
+  .ag-frow>.ag-f-beds{grid-column:1/-1}
+  .ag-frow>.ag-f:nth-child(2),.ag-frow>.ag-f:nth-child(3){grid-column:span 3}
+  .ag-frow1 .ag-f-q{flex-basis:100%}
+  .ag-us{display:none}
+  .ag-f input,.ag-f select{padding:8px 7px}
 }
 /* ── Photo + Map Hero ── */
 .fr-hero-split{display:grid;grid-template-columns:1fr;gap:0;height:260px;overflow:hidden;border-radius:14px;margin-bottom:24px;border:1px solid rgba(14,17,23,.1);}
