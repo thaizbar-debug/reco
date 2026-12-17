@@ -7954,12 +7954,12 @@ function _agRender(keepScroll){
       <section class="ag-filters${_agFiltersCollapsed() ? ' collapsed' : ''}" id="agFilters" aria-label="Filtros">
         <div class="ag-fbody" id="agFBody">
           <div class="ag-frow1">
-            <label class="ag-f ag-f-q"><span>Buscar</span><input type="search" placeholder="Dirección o calle" value="${esc(f.q)}" oninput="agSetFilter('q',this.value)"></label>
             <div class="ag-seg" id="agOpSeg" role="group" aria-label="Operación">
               <button data-op="" class="${!f.op?'active':''}" onclick="agSetFilter('op','')">Todas</button>
               <button data-op="Venta" class="${f.op==='Venta'?'active':''}" onclick="agSetFilter('op','Venta')">Comprar <span>${I.nV}</span></button>
               <button data-op="Alquiler" class="${f.op==='Alquiler'?'active':''}" onclick="agSetFilter('op','Alquiler')">Alquilar <span>${I.nA}</span></button>
             </div>
+            <label class="ag-f ag-f-q"><span>Buscar</span><input type="search" placeholder="Dirección o calle" value="${esc(f.q)}" oninput="agSetFilter('q',this.value)"></label>
           </div>
           <div class="ag-frow">
             <div class="ag-f ag-f-beds"><span>Dormitorios</span><div class="ag-seg" id="agBedsSeg" role="group" aria-label="Dormitorios">${[0,1,2,3,4].map(n=>`<button data-beds="${n}" class="${f.beds===n?'active':''}" onclick="agSetFilter('beds',${n})">${n?(n===4?'4+':n):'Todos'}</button>`).join('')}</div></div>
