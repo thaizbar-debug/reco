@@ -981,6 +981,58 @@ exports.cleanupHistDetailAccess = onSchedule(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
+// updateTipoCambio — guarda a diario el TC del BCRP en Firestore.
+//
+// La web convierte montos en soles a dólares (perfil del anunciante) con
+// /publicData/tipoCambio. Corre todos los días a las 18:30 hora de Lima,
+// después del cierre del mercado cambiario, y toma el último día hábil
+// publicado (serie PD04640PD, interbancario venta). Si el BCRP no
+// responde o el valor no pasa los controles de cordura, no escribe nada
+// y la web sigue usando el último valor bueno (o el JSON del repo).
+// ─────────────────────────────────────────────────────────────────────────────
+const tipoCambio = require('./tipoCambio');
+
+exports.updateTipoCambio = onSchedule(
+  { region: REGION, schedule: '30 18 * * *', timeZone: 'America/Lima', memory: '256MiB', retryCount: 2 },
+  async () => {
+    const url = tipoCambio.bcrpUrl(new Date());
+    // Encabezados de navegador: el sitio del BCRP rechaza o responde con una
+    // página HTML a algunos pedidos sin identificar.
+    const res = await fetch(url, { headers: tipoCambio.BCRP_HEADERS, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`BCRP HTTP ${res.status}`);
+    const texto = await res.text();
+    const nuevo = tipoCambio.latestFromBcrp(texto);
+
+    const ref = db.collection('publicData').doc('tipoCambio');
+    const prevSnap = await ref.get();
+    const previo = prevSnap.exists ? prevSnap.data() : null;
+
+    if (!tipoCambio.isSaneRate(nuevo, previo)) {
+      logger.warn('[updateTipoCambio] valor descartado', {
+        nuevo,
+        previo: previo && { fecha: previo.fecha, valor: previo.valor },
+        // Si `nuevo` es null, esto dice qué respondió el BCRP en lugar del JSON.
+        ...(nuevo ? {} : tipoCambio.describeResponse(res, texto, url)),
+      });
+      return;
+    }
+    if (previo && previo.fecha === nuevo.fecha && previo.valor === nuevo.valor) {
+      logger.info('[updateTipoCambio] sin cambios', nuevo);
+      return;
+    }
+    await ref.set({
+      valor: nuevo.valor,
+      fecha: nuevo.fecha,
+      serie: tipoCambio.TC_SERIE,
+      nombre: 'Tipo de cambio interbancario venta, promedio del día (S/ por US$)',
+      fuente: 'BCRP',
+      actualizadoEn: FieldValue.serverTimestamp()
+    });
+    logger.info('[updateTipoCambio] actualizado', nuevo);
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
 // grantWelcomeKey — give every new user WELCOME_KEYS free keys.
 //
 // Fires when a /users/{uid} document is first created (by
@@ -1595,11 +1647,35 @@ function _aiModels(only) {
   if (only === 'fallback') return [fallback];
   return primary === fallback ? [primary] : [primary, fallback];
 }
-// Esquemas en el formato que acepta la salida estructurada de Claude:
-// { type: ['string', 'null'] } → anyOf.
+// Esquemas en el formato que acepta la salida estructurada de Claude.
+//
+// Claude acepta como máximo 16 campos con uniones (anyOf o tipos en lista);
+// los esquemas de ReCo tienen ~30 campos "texto o null" (extracción y mapeo de
+// columnas). Por eso "X o null" se envía como X y la IA responde "" cuando no
+// hay dato; _aiNulls devuelve null en esos campos (el resto del código recibe
+// lo mismo que antes). Las demás uniones se envían como anyOf.
+const _aiIsNull = (s) => !!s && typeof s === 'object' && s.type === 'null';
+function _aiNullable(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (Array.isArray(s.type) && s.type.includes('null')) {
+    const otros = s.type.filter((t) => t !== 'null');
+    if (otros.length === 1 && otros[0] === 'string') { const out = { ...s, type: 'string' }; return out; }
+  }
+  if (Array.isArray(s.anyOf) && s.anyOf.some(_aiIsNull)) {
+    const otros = s.anyOf.filter((x) => !_aiIsNull(x));
+    if (otros.length === 1 && otros[0] && otros[0].type === 'string') {
+      const out = { ...otros[0] };
+      if (Array.isArray(out.enum)) out.enum = [...out.enum.filter((v) => v !== ''), ''];
+      return out;
+    }
+  }
+  return null;
+}
 function _aiSchema(s) {
   if (Array.isArray(s)) return s.map(_aiSchema);
   if (!s || typeof s !== 'object') return s;
+  const simple = _aiNullable(s);
+  if (simple) return _aiSchema(simple);
   const out = {};
   Object.entries(s).forEach(([k, v]) => { out[k] = k === 'enum' || k === 'required' ? v : _aiSchema(v); });
   if (Array.isArray(out.type)) {
@@ -1609,6 +1685,30 @@ function _aiSchema(s) {
   }
   return out;
 }
+// ¿El esquema tiene algún campo "texto o null"? (para avisar a la IA que use "").
+function _aiHasNullable(s) {
+  if (Array.isArray(s)) return s.some(_aiHasNullable);
+  if (!s || typeof s !== 'object') return false;
+  if (_aiNullable(s)) return true;
+  return Object.entries(s).some(([k, v]) => k !== 'enum' && k !== 'required' && _aiHasNullable(v));
+}
+// Respuesta de la IA → "" (o "null" escrito) a null donde el esquema original
+// admitía null. Sigue properties e items; lo demás queda igual.
+function _aiNulls(s, v) {
+  if (!s || typeof s !== 'object') return v;
+  if (_aiNullable(s)) {
+    if (typeof v === 'string' && (v.trim() === '' || v.trim().toLowerCase() === 'null')) return null;
+    return v;
+  }
+  if (Array.isArray(v) && s.items) return v.map((x) => _aiNulls(s.items, x));
+  if (v && typeof v === 'object' && !Array.isArray(v) && s.properties) {
+    const out = { ...v };
+    Object.keys(s.properties).forEach((k) => { if (k in out) out[k] = _aiNulls(s.properties[k], out[k]); });
+    return out;
+  }
+  return v;
+}
+const AI_EMPTY_HINT = '\n\nSi un dato no aparece en la fuente, responde con una cadena vacía "" en ese campo. No inventes datos.';
 function _aiContent(content) {
   if (typeof content === 'string') return content;
   return content.map((p) => {
@@ -1630,7 +1730,7 @@ async function _aiCall(model, o, ultimo) {
   const res = await client.messages.create({
     model,
     max_tokens: o.maxTokens || AI_MAX_TOKENS,
-    system: o.system,
+    system: o.schema && _aiHasNullable(o.schema) ? o.system + AI_EMPTY_HINT : o.system,
     messages: [{ role: 'user', content: _aiContent(o.content) }],
     output_config: { effort: 'low', ...(o.schema && { format: { type: 'json_schema', schema: _aiSchema(o.schema) } }) },
   });
@@ -1641,6 +1741,7 @@ async function _aiCall(model, o, ultimo) {
   let data = text;
   if (o.schema) {
     try { data = JSON.parse(text); } catch (_) { throw _aiFail('Respuesta de la IA con JSON inválido'); }
+    data = _aiNulls(o.schema, data);
   }
   const ok = o.validate ? o.validate(data) : true;
   if (ok !== true) throw _aiFail(typeof ok === 'string' ? ok : 'Resultado de la IA no válido', { invalid: true, data });
@@ -1905,7 +2006,7 @@ async function _aiMapColumns(headers, sample) {
     },
   };
   const prompt = `Eres un asistente que ordena inventarios inmobiliarios de Perú. Te doy las columnas de un Excel o feed de un corredor y algunas filas de ejemplo.
-Para cada campo de ReCo, indica el nombre EXACTO de la columna que lo contiene, o null si ninguna lo contiene. No uses la misma columna para dos campos salvo que de verdad contenga ambos datos. Interpreta abreviaturas (Dpto., Dorm., Hab., Bñs, Cochera, m2, Vta./Alq., S/, US$) y nombres en inglés.
+Para cada campo de ReCo, indica el nombre EXACTO de la columna que lo contiene, o una cadena vacía "" si ninguna lo contiene. No uses la misma columna para dos campos salvo que de verdad contenga ambos datos. Interpreta abreviaturas (Dpto., Dorm., Hab., Bñs, Cochera, m2, Vta./Alq., S/, US$) y nombres en inglés.
 Campos de ReCo:
 ${RecoImport.COLS.map((k) => `- ${k}: ${IMPORT_COLUMN_HINTS[k]}`).join('\n')}`;
   const user = `Columnas: ${JSON.stringify(headers)}\nFilas de ejemplo:\n${sample.map((r) => JSON.stringify(r)).join('\n')}`;
@@ -2009,6 +2110,8 @@ async function _fetchRateLimit(uid) {
   });
 }
 const IMPORT_URL_MAX_PHOTOS = 12;
+// YouTube: imágenes que ve la IA (miniatura + 3 fotogramas).
+const IMPORT_YOUTUBE_IMAGES = 4;
 const IMPORT_PROFILE_MAX_LISTINGS = 60;
 const IMPORT_URL_HTML_BYTES = 3 * 1024 * 1024;
 const IMPORT_URL_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -2245,6 +2348,9 @@ async function _readSocial(urlStr, det) {
       const meta = w && w.status === 200 ? RecoImport.parseListingHtml(w.body.toString('utf8'), w.url).meta : {};
       const desc = meta['og:description'] || meta.description || '';
       if (desc) pagina.text = [pagina.text, desc].filter(Boolean).join('\n');
+      // YouTube no entrega el video (ni el audio): se suman sus fotogramas
+      // públicos para que la IA vea los ambientes además del título.
+      pagina.images = [...new Set([...pagina.images, ...RecoSocial.youtubeFrames(RecoSocial.youtubeId(target))])];
     }
   } else {
     pagina = d.red === 'facebook' ? RecoSocial.parseFacebookEmbed(body, r.url) : RecoSocial.parseInstagramEmbed(body, r.url);
@@ -2334,10 +2440,18 @@ exports.importListingPage = onCall(
     const photos = await _downloadPhotos(pagina.images, { servicio: via === 'servicio' });
     const photoIds = photos.map((p) => p.id);
     const text = RecoImport.pageToText(pagina, url.href, photoIds, IMPORT_TEXT_MAX_CHARS - 500);
+    // YouTube: la IA también mira las imágenes (miniatura y fotogramas), porque
+    // del video solo llega el título; lo que lea en ellas (precio o metros en
+    // pantalla) cuenta como fuente.
+    const verImagenes = red === 'youtube' && photos.length > 0;
+    const userContent = verImagenes
+      ? [{ type: 'text', text }].concat(photos.slice(0, IMPORT_YOUTUBE_IMAGES).flatMap((p) => [
+        { type: 'text', text: `Imagen ${p.id}:` }, { type: 'image', dataUrl: p.dataUrl }]))
+      : text;
     const result = await _extractAndSaveDrafts({
       fn: 'importListingPage', uid, kind: 'url', channel: 'url',
       sourceName: (url.hostname + url.pathname).slice(0, 120), batchId: d.batchId,
-      text, photoIds, sourceLabel: 'la página',
+      text, userContent, useEvidence: verImagenes, photoIds, sourceLabel: 'la página',
       errorMessage: 'No pudimos leer el aviso. Intenta de nuevo o pega su texto.',
       draftExtra: { sourceUrl: url.href.slice(0, 500) },
       eventExtra: { host: url.hostname, photos: photos.length, ...(via && { via }), ...(red && { red, video: transcrito }) },
@@ -2346,7 +2460,11 @@ exports.importListingPage = onCall(
     // todas las de la página. Solo vuelven las fotos asignadas.
     if (result.drafts.length === 1 && !result.drafts[0].fotos.length) result.drafts[0].fotos = photoIds.slice();
     const usadas = new Set(result.drafts.flatMap((x) => x.fotos));
-    return { ...result, photos: photos.filter((p) => usadas.has(p.id)), ...(red && { red, video: transcrito }) };
+    return {
+      ...result, photos: photos.filter((p) => usadas.has(p.id)), ...(red && { red, video: transcrito }),
+      // YouTube no deja escuchar el video: se invita a subir el archivo.
+      ...(red === 'youtube' && { aviso: RecoSocial.AYUDA.youtubeAudio }),
+    };
   }
 );
 
@@ -4245,16 +4363,22 @@ exports.updatePublicationPhotos = onCall(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// analyzePhotos — fotos con IA: ambiente de cada foto, calidad, marcas de
-// agua, texto encima y personas; propone la portada y el orden
-// (functions/photo-core.js). Cuenta en el límite por hora de la IA.
+// analyzePhotos — fotos con IA: la IA solo etiqueta cada foto (ambiente,
+// calidad, marca de agua, texto encima, personas); la portada y el orden los
+// deciden reglas fijas por tipo de inmueble (functions/photo-core.js), así
+// las mismas fotos dan siempre la misma propuesta. Cuenta en el límite por
+// hora de la IA solo si hay fotos que la IA no vio antes.
 //   photos  [dataUrl JPEG chico (~512 px)] o [{ url }] de una publicación
 //           propia (pubId): las URLs se leen de Storage en el servidor.
-// No guarda nada: el navegador aplica el orden y muestra los avisos.
+//   tipo    tipo de inmueble ("Departamento", "Casa", "Terreno"…)
+// Guarda solo las etiquetas por huella de la foto (photoLabels, 180 días),
+// nunca la foto; el navegador aplica el orden y muestra los avisos.
 // ─────────────────────────────────────────────────────────────────────────────
 const RecoPhotos = require('./photo-core');
 const PHOTO_AI_MAX_CHARS = 400 * 1024;
 const PHOTO_AI_MAX_BYTES = 3 * 1024 * 1024;
+// Etiquetas de fotos guardadas por huella (photoLabels): 180 días (TTL en firestore.indexes.json).
+const PHOTO_LABEL_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 exports.analyzePhotos = onCall(
   {
     region: REGION, maxInstances: 10, timeoutSeconds: 300, memory: '512MiB',
@@ -4293,7 +4417,6 @@ exports.analyzePhotos = onCall(
       leer.push(path);
     }
 
-    await _importRateLimit(uid);
     const { getStorage } = require('firebase-admin/storage');
     const bucket = getStorage().bucket();
     const dataUrls = [];
@@ -4305,21 +4428,45 @@ exports.analyzePhotos = onCall(
       dataUrls.push(`data:image/jpeg;base64,${buf.toString('base64')}`);
     }
 
-    let parsed;
-    try {
-      ({ data: parsed } = await _aiStructured({
-        fn: 'analyzePhotos', system: RecoPhotos.PROMPT, content: RecoPhotos.content(dataUrls), schema: RecoPhotos.SCHEMA, maxTokens: 4000,
-        validate: (r) => (r && Array.isArray(r.fotos) && r.fotos.length ? true : 'Respuesta sin fotos'),
-      }));
-    } catch (e) {
-      if (e instanceof HttpsError) throw e;
-      logger.error('[analyzePhotos] IA error', { err: e && e.message });
-      throw new HttpsError('internal', 'No pudimos revisar las fotos. Intenta de nuevo.');
+    // Huella de cada foto: desempata el orden sin depender de cómo estaban y
+    // es la clave de la caché de etiquetas (las mismas fotos → la misma
+    // propuesta, y no se vuelve a preguntar a la IA por fotos ya vistas).
+    const crypto = require('crypto');
+    const claves = dataUrls.map((u) => crypto.createHash('sha256').update(String(u).replace(/^data:[^,]*,/, '')).digest('hex'));
+    const cache = db.collection('photoLabels');
+    const guardadas = await Promise.all(claves.map((k) => cache.doc(k).get().catch(() => null)));
+    const fotos = guardadas.map((snap) => (snap && snap.exists ? RecoPhotos.etiqueta(snap.data()) : null));
+    const faltan = fotos.map((f, i) => (f ? -1 : i)).filter((i) => i >= 0);
+
+    if (faltan.length) {
+      await _importRateLimit(uid);
+      let parsed;
+      try {
+        ({ data: parsed } = await _aiStructured({
+          fn: 'analyzePhotos', system: RecoPhotos.PROMPT, content: RecoPhotos.content(faltan.map((i) => dataUrls[i])),
+          schema: RecoPhotos.SCHEMA, maxTokens: 4000,
+          validate: (r) => (r && Array.isArray(r.fotos) && r.fotos.length ? true : 'Respuesta sin fotos'),
+        }));
+      } catch (e) {
+        if (e instanceof HttpsError) throw e;
+        logger.error('[analyzePhotos] IA error', { err: e && e.message });
+        throw new HttpsError('internal', 'No pudimos ordenar tus fotos. Intenta de nuevo.');
+      }
+      const nuevas = RecoPhotos.etiquetas(parsed, faltan.length);
+      const batch = db.batch();
+      const expiresAt = Timestamp.fromMillis(Date.now() + PHOTO_LABEL_TTL_MS);
+      faltan.forEach((i, k) => {
+        fotos[i] = nuevas[k];
+        batch.set(cache.doc(claves[i]), { ...nuevas[k], createdAt: FieldValue.serverTimestamp(), expiresAt });
+      });
+      try { await batch.commit(); } catch (e) { logger.warn('[analyzePhotos] caché no guardada', { err: e && e.message }); }
     }
-    const r = RecoPhotos.normalizar(parsed, dataUrls.length);
+
+    const tipo = String(d.tipo || '').slice(0, 40);
+    const r = { fotos, ...RecoPhotos.proponer(fotos, { tipo, claves }) };
     await db.collection('importEvents').doc().set({
-      uid, kind: 'fotos', channel: 'fotos', photos: dataUrls.length,
-      marcaAgua: r.fotos.filter((f) => f.marcaAgua).length, createdAt: FieldValue.serverTimestamp(),
+      uid, kind: 'fotos', channel: 'fotos', photos: dataUrls.length, enCache: dataUrls.length - faltan.length,
+      marcaAgua: fotos.filter((f) => f.marcaAgua).length, createdAt: FieldValue.serverTimestamp(),
     });
     return r;
   }

@@ -31,7 +31,7 @@ const { renderListing } = require('./seo/listing-pages');
 const { buildSearch } = require('./seo/search-pages');
 
 // Páginas estáticas que siempre van en el sitemap.
-const STATIC_PAGES = ['/', '/landing.html'];
+const STATIC_PAGES = ['/'];
 const OUT_DIRS = ['inmueble', 'busqueda-especial'];
 
 function writePage(urlPath, html) {

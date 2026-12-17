@@ -76,19 +76,19 @@ test.describe('Enlace de un post', () => {
   test.beforeEach(async ({ page }) => { await setupImportPage(page); });
 
   test('la tarjeta invita a pegar posts; post privado → subir captura o pegar texto; perfil → conectar', async ({ page }) => {
-    await expect(page.locator('#pubUrlAyuda')).toHaveText(/Facebook, Instagram o TikTok/); // en la ayuda ⓘ, no a la vista
+    await expect(page.locator('#pubUrlAyuda')).toHaveText(/redes sociales \(Facebook, Instagram, TikTok\)/); // en la ayuda ⓘ, no a la vista
     const fail = (reason, msg) => page.evaluate(([r, m]) => {
       __fn.importListingPage = () => { const e = new Error(m); e.details = { reason: r }; throw e; };
     }, [reason, msg]);
     await page.fill('#pubUrlInput', 'https://www.facebook.com/share/abc/');
     await page.check('#pubUrlAuth');
     await fail('social-private', 'No pudimos leer ese post: puede ser privado.');
-    await page.locator('#pubUrlInput').locator('xpath=..').locator('button', { hasText: /^Importar$/ }).click();
+    await page.locator('#pubUrlInput').locator('xpath=..').locator('button', { hasText: /^Traer aviso$/ }).click();
     await expect(page.locator('#pubBulkPreview')).toContainText('No pudimos leer ese post');
     await expect(page.locator('#pubBulkPreview label', { hasText: 'Subir captura del post' })).toHaveAttribute('for', 'pubBulkInput');
     await expect(page.locator('#pubBulkPreview')).not.toContainText('Conectar Facebook');
     await fail('social-profile', 'Ese enlace es de un perfil, no de un post.');
-    await page.locator('#pubUrlInput').locator('xpath=..').locator('button', { hasText: /^Importar$/ }).click();
+    await page.locator('#pubUrlInput').locator('xpath=..').locator('button', { hasText: /^Traer aviso$/ }).click();
     await expect(page.locator('#pubBulkPreview button', { hasText: 'Conectar Facebook / Instagram' })).toBeVisible();
   });
 });
@@ -156,5 +156,22 @@ test.describe('Integraciones: Facebook e Instagram', () => {
     await expect(page.locator('#userSectionContent')).toContainText('🔌 Integraciones');
     await expect.poll(() => page.evaluate(() => __toasts.join(' '))).toContain('no administra ninguna página');
     expect(await page.evaluate(() => location.hash)).toBe('#integraciones');
+  });
+});
+
+test.describe('Enlace de YouTube', () => {
+  test.beforeEach(async ({ page }) => { await setupImportPage(page); });
+
+  test('el aviso del servidor queda en la ficha y se muestra', async ({ page }) => {
+    const AVISO = 'YouTube no nos deja escuchar el video, súbelo como archivo para agregar más datos.';
+    await page.evaluate((aviso) => {
+      __fn.importListingPage = () => ({ batchId: 'Y1', red: 'youtube', video: false, aviso, photos: [],
+        drafts: [__draft('y', { distrito: 'Miraflores', tipo_propiedad: 'Departamento', tipo_publicacion: 'Venta', titulo: 'Depa en Miraflores', descripcion: 'x' })] });
+    }, AVISO);
+    await page.fill('#pubUrlInput', 'https://m.youtube.com/shorts/ynC5oPg32Vs');
+    await page.check('#pubUrlAuth');
+    await page.locator('#pubUrlInput').locator('xpath=..').locator('button', { hasText: /^Traer aviso$/ }).click();
+    await expect.poll(() => page.evaluate(() => (_pubBulkRows[0] && _pubBulkRows[0].notes) || [])).toContain(AVISO);
+    await expect.poll(() => page.evaluate(() => __toasts.join(' | ')), { timeout: 5000 }).toContain(AVISO);
   });
 });

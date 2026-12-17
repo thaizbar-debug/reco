@@ -76,7 +76,7 @@ test.describe('Fase 2: fotos en bloque', () => {
       _pubBulkLoadRows([{ ...base, direccion: 'Casa A' }, { ...base, direccion: 'Casa B' }]);
       _pubBulkGo(3);
     });
-    expect(await page.evaluate(() => document.getElementById('pubBulkStepBody').innerHTML)).toContain('Arrastra aquí las fotos de tus inmuebles');
+    expect(await page.evaluate(() => document.getElementById('pubBulkStepBody').innerHTML)).toContain('Sube las fotos de tus inmuebles');
     await page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = '__fotos';
       i.onchange = () => _pubBulkPhotoFiles(i.files); document.body.appendChild(i); });
     await page.setInputFiles('#__fotos', FOTOS);
@@ -113,7 +113,7 @@ test.describe('Fase 2: perfil completo de un portal', () => {
     });
     await page.fill('#pubUrlInput', 'https://urbania.pe/inmobiliarias/demo-1234567');
     await page.check('#pubUrlAuth');
-    await page.click('#pubModal button:text-is("Importar perfil")');
+    await page.click('#pubModal button:text-is("Traer todos mis avisos")');
     await page.waitForFunction(() => document.getElementById('pubBulkPreview').textContent.includes('3 avisos en el perfil'));
     await page.evaluate(() => { _pubProfileAvisos[2].sel = false; _pubProfileRender(); });
     await page.click('text=Importar 2 avisos');

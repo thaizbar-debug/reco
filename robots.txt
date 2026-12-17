@@ -6,10 +6,6 @@ Disallow: /data/*.xlsx
 Disallow: /data/*.docx
 Disallow: /data/*.zip
 # Archivos internos, maquetas y prototipos que no deben aparecer en buscadores
-Disallow: /diseños antiguos/
-Disallow: /diseños%20antiguos/
-Disallow: /demo-pins.html
-Disallow: /demo-pin-
 Disallow: /docs/
 Disallow: /tests/
 Disallow: /functions/

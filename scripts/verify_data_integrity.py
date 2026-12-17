@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AUDIT_BRANCH = "origin/claude/reco-admin-audit-21ojo0"
 INDEX = ROOT / "index.html"
-LANDING = ROOT / "landing.html"
+LANDING = ROOT / "index.html"  # el home (antes landing.html) vive en index.html
 
 RED = "\033[91m"
 YEL = "\033[93m"
