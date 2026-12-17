@@ -13738,15 +13738,16 @@ async function _crMarkHandled(id){
 
 let _adminTab = 'pending';
 let _adminStatsDias=30;
-const _ADMIN_PASOS={ inicio:'Abrió publicar', importado:'Importó con IA', fotos:'Empezó por fotos', manual:'Llenó a mano', revisar:'Llegó a revisar', publicado:'Publicó', fallo:'Falló una importación' };
+const _ADMIN_PASOS={ inicio:'Abrió publicar', importado:'Importó con IA', fotos:'Fotos sin nota', manual:'Llenó a mano', revisar:'Llegó a revisar', publicado:'Publicó', fallo:'Falló una importación' };
+const _ADMIN_CANALES={ url:'Enlace', text:'Texto pegado', whatsapp:'Chat de WhatsApp', fotos:'Fotos', video:'Video', audio:'Audio', documento:'Documento', excel:'Excel', redes:'Redes sociales', feed:'Feed / XML', email:'Correo', single:'A mano' };
 function _adminStatsHTML(r){
   const max=Math.max(1,...r.embudo.map(x=>x.usuarios));
   const barra=(x)=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:.82rem">
     <div style="width:150px;flex:0 0 150px">${esc(_ADMIN_PASOS[x.paso]||x.paso)}</div>
     <div style="flex:1;background:var(--light);border-radius:4px;height:18px;overflow:hidden"><div style="width:${Math.round(x.usuarios/max*100)}%;height:100%;background:${x.paso==='fallo'?'var(--red)':'var(--blue)'}"></div></div>
-    <div style="width:110px;text-align:right;color:var(--muted)">${x.usuarios} usuarios · ${x.eventos}</div></div>`;
+    <div style="width:150px;text-align:right;color:var(--muted)">${x.usuarios} usuario${x.usuarios===1?'':'s'} · ${x.eventos} ${x.eventos===1?'vez':'veces'}</div></div>`;
   const dias=[7,30,90].map(d=>`<button onclick="_adminStatsDias=${d};renderAdminPanel(document.getElementById('userSectionContent'))" style="border:1px solid var(--border);background:${_adminStatsDias===d?'var(--blue)':'#fff'};color:${_adminStatsDias===d?'#fff':'inherit'};border-radius:6px;padding:4px 10px;font-size:.78rem;cursor:pointer">${d} días</button>`).join(' ');
-  const fila=(c)=>`<tr><td>${esc(c.canal)}</td><td style="text-align:right">${c.veces}</td><td style="text-align:right">${c.inmuebles}</td><td style="text-align:right">${c.vaciasPct}%</td><td style="text-align:right">${c.msPromedio!=null?(c.msPromedio/1000).toFixed(1)+' s':'—'}</td></tr>`;
+  const fila=(c)=>`<tr><td>${esc(_ADMIN_CANALES[c.canal]||c.canal)}</td><td style="text-align:right">${c.veces}</td><td style="text-align:right">${c.inmuebles}</td><td style="text-align:right">${c.vaciasPct}%</td><td style="text-align:right">${c.msPromedio!=null?(c.msPromedio/1000).toFixed(1)+' s':'—'}</td></tr>`;
   return `<div class="us-card" style="padding:18px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><strong>Embudo de publicación</strong><div>${dias}</div></div>
       ${r.embudo.map(barra).join('')}
