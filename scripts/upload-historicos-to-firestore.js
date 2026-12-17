@@ -26,7 +26,9 @@
 //   3. Confirm data/historicos_market.json is removed from the repo
 //
 
-const admin = require('firebase-admin');
+// API modular de firebase-admin (funciona de la v10 a la v14).
+const { initializeApp, cert, applicationDefault } = require('firebase-admin/app');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const fs = require('fs');
 const path = require('path');
 
@@ -41,14 +43,12 @@ if (!jsonPath) {
 // en Google Cloud Shell ya están activas con la cuenta con la que entraste.
 // Así no hace falta descargar una llave de cuenta de servicio.
 const keyPath = path.join(__dirname, 'serviceAccountKey.json');
-admin.initializeApp({
-  credential: fs.existsSync(keyPath)
-    ? admin.credential.cert(require(keyPath))
-    : admin.credential.applicationDefault(),
+initializeApp({
+  credential: fs.existsSync(keyPath) ? cert(require(keyPath)) : applicationDefault(),
   projectId: 'reco-5a5dd'
 });
 
-const db = admin.firestore();
+const db = getFirestore();
 
 async function main() {
   const raw = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
@@ -71,7 +71,7 @@ async function main() {
   await db.collection('_marketProtected').doc('historicos').set({
     records,
     metadata,
-    uploadedAt: admin.firestore.FieldValue.serverTimestamp()
+    uploadedAt: FieldValue.serverTimestamp()
   });
 
   console.log('Done. Verify in admin.html → Data de Mercado.');
