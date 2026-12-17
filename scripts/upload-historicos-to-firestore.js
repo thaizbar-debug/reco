@@ -55,8 +55,11 @@ async function main() {
   const historicos = raw.historicos || [];
   const metadata = raw.metadata || {};
 
-  // Strip to only the fields admin.html Data de Mercado needs
+  // Strip to only the fields admin.html (Históricos y Data de Mercado) needs
+  // id: el mismo código del inmueble en data/properties.json (público, sin
+  // precio); el panel lo usa para mostrar cada histórico con su dirección.
   const records = historicos.map(h => ({
+    id:               h.id || '',
     distrito:         h.distrito || '',
     departamento:     h.departamento || '',
     tipo:             h.tipo || '',

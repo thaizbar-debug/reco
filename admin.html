@@ -590,24 +590,65 @@ function renderView(){
 // Data Cache
 // ═══════════════════════════════════════════════════════════════
 let _pubs=[],_historicos=[],_contacts=[],_auditLog=[],_dataLoaded=false,_marketData={},_usersList=null,_usersPageToken=null;
+// Inventario de "Equipo Reco": data/properties.json (el mismo archivo que usa la
+// web). Ahí están las propiedades de Comprar/Alquilar y los históricos SIN precio;
+// los precios de los históricos están en Firestore (_marketProtected/historicos,
+// solo admin). Son de solo lectura en el panel: se editan en ese archivo.
+let _fileProps=[],_fileHist=[],_fileErr=null,_fsPubs=[];
+const _MESES={enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,setiembre:8,octubre:9,noviembre:10,diciembre:11};
+function _fechaVentaMs(s){const m=String(s||'').toLowerCase().match(/([a-záéíóú]+)\s+(?:de(?:l)?\s+)?(\d{4})/);if(!m||_MESES[m[1]]==null)return 0;return Date.UTC(+m[2],_MESES[m[1]],1);}
+function _fileToPub(x){const usd=x.cur!=='S/';return{...x,readOnly:true,source:'archivo',status:'approved',currency:usd?'USD':'PEN',cur:usd?'$':'S/',parking:x.park,userName:'Equipo Reco',createdAt:x.publishedAt||null};}
+function _isReadOnly(id){const p=[..._pubs,..._historicos].find(x=>x.id===id);if(p&&p.readOnly){toast('Es del inventario de Equipo Reco (data/properties.json): se edita en ese archivo, no desde el panel.',5000);return true;}return false;}
+async function _loadInventory(){
+  try{
+    const r=await fetch('data/properties.json',{cache:'no-cache'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const all=((await r.json()).properties)||[];
+    _fileProps=all.filter(x=>x.op==='Venta'||x.op==='Alquiler').map(_fileToPub);
+    _fileHist=all.filter(x=>x.op==='Histórico').map(_fileToPub);
+    _fileErr=null;
+  }catch(e){_fileErr=e.message||String(e);console.error('inventario:',e);}
+}
+// Une las publicaciones de Firestore con el inventario y los históricos con sus
+// precios protegidos (se cruzan por id).
+function _rebuildPubs(fsAll){
+  if(fsAll)_fsPubs=fsAll;
+  const recs=(_marketData.histMarket&&_marketData.histMarket.historicos)||[];
+  const byId={};recs.forEach(r=>{if(r&&r.id)byId[r.id]=r;});
+  const hist=_fileHist.map(h=>{const r=byId[h.id];if(!r)return{...h,currency:'USD',cur:'$'};const ms=_fechaVentaMs(r.fecha_venta);
+    return{...h,currency:'USD',cur:'$',price:r.precio_total_usd||0,priceTotal:r.precio_total_usd||0,priceProp:r.precio_prop_usd||0,pm2Hist:r.precio_m2_usd||0,fechaVenta:r.fecha_venta||'',createdAt:ms?new Date(ms):null};});
+  _pubs=_fsPubs.filter(p=>p.op!=='Histórico').concat(_fileProps);
+  _historicos=hist.concat(_fsPubs.filter(p=>p.op==='Histórico'));
+}
+function _histSinPrecio(){const recs=(_marketData.histMarket&&_marketData.histMarket.historicos)||[];return recs.length>0&&!recs.some(r=>r&&r.id);}
+function _dataBanner(){
+  const m=[];
+  if(_fileErr)m.push('No se pudo leer el inventario de Equipo Reco (data/properties.json): '+esc(_fileErr));
+  if(_marketData.histErr)m.push('No se pudieron leer los históricos protegidos (Firestore _marketProtected): '+esc(_marketData.histErr));
+  else if(!_marketData.histMarket)m.push('Todavía no hay históricos protegidos en Firestore (_marketProtected/historicos).');
+  else if(_histSinPrecio())m.push('Los históricos de Firestore no tienen el código de cada inmueble: vuelve a subirlos con scripts/upload-historicos-to-firestore.js para ver sus precios aquí.');
+  return m.length?`<div style="margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:.8rem;line-height:1.5">⚠️ ${m.join('<br>⚠️ ')}</div>`:'';
+}
 
 async function loadAllData(){
   const mc=document.getElementById('mainContent');
   mc.innerHTML='<div class="loading-center"><div class="spinner"></div> Cargando datos de la plataforma...</div>';
   try{
+    // Se espera también al inventario y a la data de mercado (históricos con
+    // precio) para no dibujar la pantalla con ceros antes de tiempo.
     const[pubSnap,contactSnap,auditSnap]=await Promise.all([
       db.collection('publications').get(),
       db.collection('contactRequests').get(),
-      db.collection('adminAuditLog').orderBy('createdAt','desc').limit(200).get()
+      db.collection('adminAuditLog').orderBy('createdAt','desc').limit(200).get(),
+      _loadInventory(),
+      loadMarketData()
     ]);
     const allPubs=pubSnap.docs.map(d=>{const o={id:d.id,...d.data()};if(!o.cur&&o.currency)o.cur=o.currency==='PEN'?'S/':'$';return o;});
-    _pubs=allPubs.filter(p=>p.op!=='Histórico');
-    _historicos=allPubs.filter(p=>p.op==='Histórico');
+    _rebuildPubs(allPubs);
     _contacts=contactSnap.docs.map(d=>({id:d.id,...d.data()}));
     _auditLog=auditSnap.docs.map(d=>({id:d.id,...d.data()}));
     _dataLoaded=true;
     updateBadges();
-    loadMarketData();
     renderView();
   }catch(e){
     console.error('loadAllData:',e);
@@ -625,21 +666,23 @@ function updateBadges(){
 }
 
 async function loadMarketData(){
+  let histErr=null;
   try{
     const[bcrp,tasaciones,mef,zoni,histMarket,tasFull]=await Promise.all([
       fetch('data/serie_precios_bcrp.json').then(r=>r.ok?r.json():null).catch(()=>null),
       fetch('data/serie_precios_tasaciones.json').then(r=>r.ok?r.json():null).catch(()=>null),
       fetch('data/valores_arancelarios_mef.json').then(r=>r.ok?r.json():null).catch(()=>null),
       fetch('data/zonificacion_lima_imp.json').then(r=>r.ok?r.json():null).catch(()=>null),
-      db.collection('_marketProtected').doc('historicos').get().then(snap=>{if(!snap.exists)return null;const d=snap.data();return{historicos:d.records||[],metadata:d.metadata||{}};}).catch(()=>null),
+      db.collection('_marketProtected').doc('historicos').get().then(snap=>{if(!snap.exists)return null;const d=snap.data();return{historicos:d.records||[],metadata:d.metadata||{}};}).catch(e=>{histErr=(e&&(e.code||e.message))||'error';console.error('historicos protegidos:',e);return null;}),
       fetch('data/tasaciones_full.json').then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
-    _marketData={bcrp,tasaciones,mef,zoni,histMarket,tasFull};
+    _marketData={bcrp,tasaciones,mef,zoni,histMarket,tasFull,histErr};
+    if(_dataLoaded)_rebuildPubs();
   }catch(e){console.warn('Market data:',e);}
 }
 
 async function refreshPubs(){
-  try{const snap=await db.collection('publications').get();const all=snap.docs.map(d=>{const o={id:d.id,...d.data()};if(!o.cur&&o.currency)o.cur=o.currency==='PEN'?'S/':'$';return o;});_pubs=all.filter(p=>p.op!=='Histórico');_historicos=all.filter(p=>p.op==='Histórico');updateBadges();}catch(e){console.error('refreshPubs:',e);}
+  try{const snap=await db.collection('publications').get();const all=snap.docs.map(d=>{const o={id:d.id,...d.data()};if(!o.cur&&o.currency)o.cur=o.currency==='PEN'?'S/':'$';return o;});_rebuildPubs(all);updateBadges();}catch(e){console.error('refreshPubs:',e);}
 }
 async function refreshContacts(){
   try{const snap=await db.collection('contactRequests').get();_contacts=snap.docs.map(d=>({id:d.id,...d.data()}));updateBadges();}catch(e){console.error('refreshContacts:',e);}
@@ -746,7 +789,7 @@ function renderPieChart(entries,size){
 function renderDashboard(el){
   const allProps=[..._pubs,..._historicos];
   const pending=_pubs.filter(p=>p.status==='pending');
-  const approved=_pubs.filter(p=>p.status==='approved');
+  const approved=_pubs.filter(p=>p.status==='approved'&&!p.readOnly);
   const rejected=_pubs.filter(p=>p.status==='rejected');
   const newC=_contacts.filter(c=>c.status==='new');
 
@@ -843,12 +886,13 @@ function renderDashboard(el){
       </div>
     </div>
     <div class="main-body">
+      ${_dataBanner()}
       <div class="kpi-grid">
         <div class="kpi-card accent-blue">
           <div class="kpi-icon">${IC.home}</div>
           <div class="kpi-label">Total Propiedades</div>
           <div class="kpi-value">${_pubs.length}</div>
-          <div class="kpi-sub">${recentPubs} esta semana &middot; ${monthPubs} este mes</div>
+          <div class="kpi-sub">${_fileProps.length} de Equipo Reco &middot; ${_pubs.length-_fileProps.length} de usuarios (${recentPubs} esta semana)</div>
         </div>
         <div class="kpi-card accent-amber">
           <div class="kpi-icon">${IC.clock}</div>
@@ -979,7 +1023,7 @@ function _vigenciaDays(p){
   return Math.floor((Date.now()-ms)/(24*60*60*1000));
 }
 function _vigenciaStatus(p){
-  if(p.status!=='approved')return'na';
+  if(p.readOnly||p.status!=='approved')return'na';
   const d=_vigenciaDays(p);
   if(d>=VIGENCIA_DAYS)return'vencida';
   if(d>=VIGENCIA_DAYS-30)return'por_vencer';
@@ -996,7 +1040,8 @@ function _vigenciaBadge(p){
 
 function renderPublications(el){
   let filtered=_pubs.slice();
-  if(_pubFilter.status!=='all')filtered=filtered.filter(p=>p.status===_pubFilter.status);
+  if(_pubFilter.status==='archivo')filtered=filtered.filter(p=>p.readOnly);
+  else if(_pubFilter.status!=='all')filtered=filtered.filter(p=>p.status===_pubFilter.status&&!p.readOnly);
   if(_pubFilter.type!=='all')filtered=filtered.filter(p=>p.type===_pubFilter.type);
   if(_pubFilter.op!=='all')filtered=filtered.filter(p=>p.op===_pubFilter.op);
   if(_pubFilter.search){
@@ -1021,7 +1066,7 @@ function renderPublications(el){
   const paged=filtered.slice(_pubPage*PUB_PAGE_SIZE,(_pubPage+1)*PUB_PAGE_SIZE);
 
   const pending=_pubs.filter(p=>p.status==='pending').length;
-  const approved=_pubs.filter(p=>p.status==='approved').length;
+  const approved=_pubs.filter(p=>p.status==='approved'&&!p.readOnly).length;
   const rejected=_pubs.filter(p=>p.status==='rejected').length;
   const vencidas=_pubs.filter(p=>_vigenciaStatus(p)==='vencida').length;
   const porVencer=_pubs.filter(p=>_vigenciaStatus(p)==='por_vencer').length;
@@ -1030,7 +1075,7 @@ function renderPublications(el){
 
   el.innerHTML=`
     <div class="main-header">
-      <div><h1>Gesti&oacute;n de Propiedades</h1><div class="subtitle">${_pubs.length} total — ${pending} pendientes, ${approved} aprobadas, ${rejected} rechazadas${vencidas?` · <span style="color:var(--red);font-weight:600">${vencidas} vencidas</span>`:''}</div></div>
+      <div><h1>Gesti&oacute;n de Propiedades</h1><div class="subtitle">${_pubs.length} total (${_fileProps.length} de Equipo Reco) — ${pending} pendientes, ${approved} aprobadas, ${rejected} rechazadas${vencidas?` · <span style="color:var(--red);font-weight:600">${vencidas} vencidas</span>`:''}</div></div>
       <div class="header-actions">
         ${vencidas?`<button class="btn btn-outline" onclick="bulkVigenciaCheck()" style="color:var(--red)">${IC.mail} Verificar Vencidas (${vencidas})</button>`:''}
         <button class="btn btn-outline" onclick="exportPubs()">Exportar CSV</button>
@@ -1038,6 +1083,7 @@ function renderPublications(el){
       </div>
     </div>
     <div class="main-body">
+      ${_dataBanner()}
       <div class="filter-bar">
         <div class="search-input">${IC.search}<input placeholder="Buscar direcci&oacute;n, distrito, usuario..." value="${esc(_pubFilter.search)}" oninput="_pubFilter.search=this.value;_pubPage=0;renderPublications(document.getElementById('mainContent'))"/></div>
         <select onchange="_pubFilter.status=this.value;_pubPage=0;renderPublications(document.getElementById('mainContent'))">
@@ -1045,6 +1091,7 @@ function renderPublications(el){
           <option value="pending"${_pubFilter.status==='pending'?' selected':''}>Pendientes (${pending})</option>
           <option value="approved"${_pubFilter.status==='approved'?' selected':''}>Aprobadas (${approved})</option>
           <option value="rejected"${_pubFilter.status==='rejected'?' selected':''}>Rechazadas (${rejected})</option>
+          <option value="archivo"${_pubFilter.status==='archivo'?' selected':''}>Equipo Reco (${_fileProps.length})</option>
         </select>
         <select onchange="_pubFilter.op=this.value;_pubPage=0;renderPublications(document.getElementById('mainContent'))">
           <option value="all"${_pubFilter.op==='all'?' selected':''}>Todas las ops</option>
@@ -1084,7 +1131,7 @@ function renderPublications(el){
               ${paged.map(p=>{
                 const pm2=(p.currency==='USD'&&p.price>0&&p.area>0)?Math.round(p.price/p.area):0;
                 return`<tr>
-                <td><span class="badge badge-${p.status||'pending'}">${p.status==='approved'?'Aprobada':p.status==='rejected'?'Rechazada':'Pendiente'}</span></td>
+                <td>${p.readOnly?'<span class="badge badge-info" title="data/properties.json">Equipo Reco</span>':`<span class="badge badge-${p.status||'pending'}">${p.status==='approved'?'Aprobada':p.status==='rejected'?'Rechazada':'Pendiente'}</span>`}</td>
                 <td style="max-width:200px"><strong style="cursor:pointer;color:var(--primary)" onclick="showPubDetail('${esc(p.id)}')">${esc(truncate(p.address||p.title||'—',32))}</strong>${(p.photoUrls||[]).length?'<br><span style="font-size:.65rem;color:var(--txt-muted)">'+(p.photoUrls||[]).length+' fotos</span>':''}</td>
                 <td>${esc(p.district||'—')}</td>
                 <td><span class="badge badge-info">${esc(p.type||'—')}</span></td>
@@ -1095,12 +1142,12 @@ function renderPublications(el){
                 <td style="max-width:130px;font-size:.72rem;color:var(--txt-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(p.userEmail||'')}">${esc(p.userName||p.userEmail||'—')}</td>
                 <td style="white-space:nowrap;font-size:.72rem">${fmtShortDate(p.createdAt)}</td>
                 <td style="white-space:nowrap;text-align:center">${_vigenciaBadge(p)}${_vigenciaStatus(p)==='vencida'&&!p.vigenciaEmailSentAt?` <button class="btn-icon" onclick="sendVigenciaCheck('${esc(p.id)}')" title="Enviar verificación" style="color:var(--amber)">${IC.mail}</button>`:''}</td>
-                <td style="white-space:nowrap">
+                <td style="white-space:nowrap">${p.readOnly?'<span style="font-size:.7rem;color:var(--txt-muted)">Solo lectura</span>':`
                   ${p.status==='pending'?`<button class="btn btn-success btn-xs" onclick="approvePub('${esc(p.id)}')">${IC.check}</button> <button class="btn btn-error btn-xs" onclick="rejectPub('${esc(p.id)}')">${IC.x}</button>`:
                    p.status==='approved'?`<button class="btn btn-outline btn-xs" onclick="unapprovePub('${esc(p.id)}')">Despublicar</button>`:
                    `<button class="btn btn-outline btn-xs" onclick="unapprovePub('${esc(p.id)}')">Re-evaluar</button>`}
                   <button class="btn-icon" onclick="showEditPub('${esc(p.id)}')" title="Editar">${IC.edit}</button>
-                  <button class="btn-icon" onclick="deletePub('${esc(p.id)}')" title="Eliminar" style="color:var(--red)">${IC.trash}</button>
+                  <button class="btn-icon" onclick="deletePub('${esc(p.id)}')" title="Eliminar" style="color:var(--red)">${IC.trash}</button>`}
                 </td>
               </tr>`;}).join('')}
             </tbody>
@@ -1158,6 +1205,7 @@ function showPubDetail(id){
       </div>
       <div class="detail-pane">
         <div class="detail-row"><div class="dlabel">ID</div><div class="dvalue" style="font-family:var(--mono);font-size:.72rem">${esc(p.id)}</div></div>
+        ${isHist&&p.fechaVenta?`<div class="detail-row"><div class="dlabel">Fecha de venta</div><div class="dvalue">${esc(p.fechaVenta)}</div></div>`:''}
         <div class="detail-row"><div class="dlabel">Moderación</div><div class="dvalue"><span class="badge badge-${p.status||'pending'}">${p.status==='approved'?'Aprobada':p.status==='rejected'?'Rechazada':'Pendiente'}</span></div></div>
         <div class="detail-row"><div class="dlabel">Estado</div><div class="dvalue">${esc(p.estado||'—')}</div></div>
         ${isHist?`<div class="detail-row"><div class="dlabel">Transacción</div><div class="dvalue">${p.transactedAt?fmtDate(p.transactedAt):p.txKey?'Key: '+p.txKey:'—'}</div></div>`:''}
@@ -1177,11 +1225,12 @@ function showPubDetail(id){
       </div>
       ${p.desc?`<div style="margin-top:12px"><strong style="font-size:.82rem">Descripción:</strong><div style="font-size:.82rem;white-space:pre-wrap;margin-top:6px;padding:12px;background:var(--bg);border-radius:var(--r);max-height:200px;overflow-y:auto">${esc(p.desc)}</div></div>`:''}
       ${isHist&&(p.pdfUrls||p.pdfs||[]).length?`<div style="margin-top:12px"><strong style="font-size:.82rem">PDFs de Transacción (${(p.pdfUrls||p.pdfs||[]).length}):</strong><div class="pdf-list" style="margin-top:6px">${(p.pdfUrls||p.pdfs||[]).map((url,i)=>{const label=typeof url==='object'?(url.label||'Documento '+(i+1)):'Documento '+(i+1);const href=typeof url==='object'?url.url:url;return`<div class="pdf-item">${IC.file} <a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a></div>`;}).join('')}</div></div>`:''}
+      ${p.readOnly?'<p style="font-size:.78rem;color:var(--txt-muted);margin-top:12px">Inventario de Equipo Reco (data/properties.json): es de solo lectura en el panel; se edita en ese archivo.</p>':''}
       <div class="modal-actions">
-        <button class="btn btn-outline" onclick="closeModal();showEditPub('${esc(p.id)}')">${IC.edit} Editar</button>
-        ${isHist?`<button class="btn btn-outline" onclick="closeModal();showHistPdfs('${esc(p.id)}')">${IC.file} Archivos</button>`:''}
-        ${p.status==='pending'?`<button class="btn btn-success" onclick="closeModal();approvePub('${esc(p.id)}')">${IC.check} Aprobar</button><button class="btn btn-error" onclick="closeModal();rejectPub('${esc(p.id)}')">${IC.x} Rechazar</button>`:''}
-        ${!isHist&&p.status==='approved'?`<button class="btn btn-outline" style="color:var(--green);border-color:var(--green)" onclick="closeModal();confirmVigencia('${esc(p.id)}')">${IC.check} Confirmar vigencia</button><button class="btn btn-outline" onclick="closeModal();sendVigenciaCheck('${esc(p.id)}')">${IC.mail} Verificar disponibilidad</button>`:''}
+        ${p.readOnly?'':`<button class="btn btn-outline" onclick="closeModal();showEditPub('${esc(p.id)}')">${IC.edit} Editar</button>`}
+        ${isHist&&!p.readOnly?`<button class="btn btn-outline" onclick="closeModal();showHistPdfs('${esc(p.id)}')">${IC.file} Archivos</button>`:''}
+        ${!p.readOnly&&p.status==='pending'?`<button class="btn btn-success" onclick="closeModal();approvePub('${esc(p.id)}')">${IC.check} Aprobar</button><button class="btn btn-error" onclick="closeModal();rejectPub('${esc(p.id)}')">${IC.x} Rechazar</button>`:''}
+        ${!p.readOnly&&!isHist&&p.status==='approved'?`<button class="btn btn-outline" style="color:var(--green);border-color:var(--green)" onclick="closeModal();confirmVigencia('${esc(p.id)}')">${IC.check} Confirmar vigencia</button><button class="btn btn-outline" onclick="closeModal();sendVigenciaCheck('${esc(p.id)}')">${IC.mail} Verificar disponibilidad</button>`:''}
         <button class="btn btn-outline" onclick="closeModal()">Cerrar</button>
       </div>
     </div>
@@ -1252,6 +1301,7 @@ function buildFeatSection(title,arr){
 }
 
 function showEditPub(id){
+  if(_isReadOnly(id))return;
   const p=[..._pubs,..._historicos].find(x=>x.id===id);if(!p)return;
   const isHist=p.op==='Histórico';
   _editFeatures=(p.features||[]).slice();
@@ -1355,6 +1405,7 @@ async function saveEditPub(id,isHist){
 }
 
 async function approvePub(id){
+  if(_isReadOnly(id))return;
   if(!isAdmin())return;
   try{
     const ref=db.collection('publications').doc(id);const snap=await ref.get();const pub=snap.exists?{id:snap.id,...snap.data()}:null;
@@ -1366,6 +1417,7 @@ async function approvePub(id){
 }
 
 async function rejectPub(id){
+  if(_isReadOnly(id))return;
   if(!isAdmin())return;
   const reason=prompt('Razón del rechazo (visible para el usuario):','');
   if(reason===null)return;
@@ -1379,6 +1431,7 @@ async function rejectPub(id){
 }
 
 async function unapprovePub(id){
+  if(_isReadOnly(id))return;
   if(!isAdmin())return;
   if(!confirm('¿Volver esta publicación a estado pendiente?'))return;
   try{
@@ -1389,6 +1442,7 @@ async function unapprovePub(id){
 }
 
 async function deletePub(id){
+  if(_isReadOnly(id))return;
   if(!isAdmin())return;
   if(!confirm('Eliminar esta publicación permanentemente?'))return;
   try{
@@ -1423,6 +1477,7 @@ function queueModerationEmail(pub,kind,reason){
 
 // ── Vigencia (staleness check) ──
 async function sendVigenciaCheck(id){
+  if(_isReadOnly(id))return;
   if(!isAdmin())return;
   try{
     const ref=db.collection('publications').doc(id);
@@ -1496,6 +1551,7 @@ async function bulkVigenciaCheck(){
 }
 
 async function confirmVigencia(id){
+  if(_isReadOnly(id))return;
   if(!isAdmin())return;
   try{
     await db.collection('publications').doc(id).update({
@@ -1546,13 +1602,14 @@ function renderHistoricos(el){
 
   el.innerHTML=`
     <div class="main-header">
-      <div><h1>Gestión de Históricos</h1><div class="subtitle">${fmtNum(_historicos.length)} transacciones históricas (SUNARP)</div></div>
+      <div><h1>Gestión de Históricos</h1><div class="subtitle">${fmtNum(_historicos.length)} transacciones históricas (SUNARP) · ${fmtNum(_historicos.filter(p=>p.priceTotal>0).length)} con precio</div></div>
       <div class="header-actions">
         <button class="btn btn-outline" onclick="exportHistoricos()">Exportar CSV</button>
         <button class="btn btn-outline" onclick="refreshPubs().then(()=>renderHistoricos(document.getElementById('mainContent')))">${IC.refresh} Actualizar</button>
       </div>
     </div>
     <div class="main-body">
+      ${_dataBanner()}
       <div class="filter-bar">
         <div class="search-input">${IC.search}<input placeholder="Buscar dirección, distrito..." value="${esc(_histFilter.search)}" oninput="_histFilter.search=this.value;_histPage=0;renderHistoricos(document.getElementById('mainContent'))"/></div>
         <select onchange="_histFilter.type=this.value;_histPage=0;renderHistoricos(document.getElementById('mainContent'))">
@@ -1593,11 +1650,11 @@ function renderHistoricos(el){
                 <td>${p.area?fmtNum(p.area)+' m²':'—'}</td>
                 <td>${pm2?'$'+fmtNum(pm2):'—'}</td>
                 <td style="text-align:center">${photoCount>0?'<span style="color:var(--green)">'+photoCount+'</span>':'—'}</td>
-                <td style="white-space:nowrap;font-size:.72rem">${fmtShortDate(p.createdAt)}</td>
-                <td style="white-space:nowrap">
+                <td style="white-space:nowrap;font-size:.72rem">${p.fechaVenta?esc(p.fechaVenta):fmtShortDate(p.createdAt)}</td>
+                <td style="white-space:nowrap">${p.readOnly?'<span style="font-size:.7rem;color:var(--txt-muted)">Solo lectura</span>':`
                   <button class="btn-icon" onclick="showEditPub('${esc(p.id)}')" title="Editar">${IC.edit}</button>
                   <button class="btn-icon" onclick="showHistPdfs('${esc(p.id)}')" title="PDFs" style="color:var(--amber)">${IC.file}</button>
-                  <button class="btn-icon" onclick="deletePub('${esc(p.id)}')" title="Eliminar" style="color:var(--red)">${IC.trash}</button>
+                  <button class="btn-icon" onclick="deletePub('${esc(p.id)}')" title="Eliminar" style="color:var(--red)">${IC.trash}</button>`}
                 </td>
               </tr>`;}).join('')}
             </tbody>
@@ -1627,6 +1684,7 @@ function buildHistPhotoGrid(id){
 }
 
 function showHistPdfs(id){
+  if(_isReadOnly(id))return;
   const p=_historicos.find(x=>x.id===id);if(!p)return;
   const pdfs=p.pdfUrls||p.pdfs||[];
   const photos=p.photoUrls||[];
@@ -3469,6 +3527,7 @@ function renderMarket(el){
       <div><h1>Data de Mercado</h1><div class="subtitle">Inteligencia de mercado inmobiliario — análisis multi-fuente con gobernanza de datos</div></div>
     </div>
     <div class="main-body">
+      ${_dataBanner()}
       <div class="tab-bar" style="flex-wrap:wrap">${tabBtns}</div>
       ${crumb}
       <div id="dmContent"></div>
