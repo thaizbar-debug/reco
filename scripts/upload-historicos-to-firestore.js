@@ -9,9 +9,10 @@
 // Prerequisites:
 //   1. Node.js 18+
 //   2. npm install firebase-admin   (in this directory or globally)
-//   3. A service account key JSON from Firebase Console:
-//      Project Settings → Service accounts → Generate new private key
-//      Save as scripts/serviceAccountKey.json (git-ignored)
+//   3. Credenciales: en Google Cloud Shell no hace falta nada (usa la cuenta
+//      con la que entraste). Fuera de Cloud Shell: `gcloud auth
+//      application-default login`, o una llave en scripts/serviceAccountKey.json
+//      (ignorada por git).
 //
 // Usage:
 //   node scripts/upload-historicos-to-firestore.js <path-to-historicos_market.json>
@@ -35,15 +36,15 @@ if (!jsonPath) {
   process.exit(1);
 }
 
+// Credenciales: si existe scripts/serviceAccountKey.json se usa esa llave;
+// si no, las credenciales del entorno (Application Default Credentials), que
+// en Google Cloud Shell ya están activas con la cuenta con la que entraste.
+// Así no hace falta descargar una llave de cuenta de servicio.
 const keyPath = path.join(__dirname, 'serviceAccountKey.json');
-if (!fs.existsSync(keyPath)) {
-  console.error('Missing service account key at:', keyPath);
-  console.error('Download from: Firebase Console → Project Settings → Service accounts → Generate new private key');
-  process.exit(1);
-}
-
 admin.initializeApp({
-  credential: admin.credential.cert(require(keyPath)),
+  credential: fs.existsSync(keyPath)
+    ? admin.credential.cert(require(keyPath))
+    : admin.credential.applicationDefault(),
   projectId: 'reco-5a5dd'
 });
 
