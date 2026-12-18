@@ -7,14 +7,17 @@ const {
   SEARCH_BASE, SITE, esc, slugify, fmtArea, fmtNum, money, median, typeLabel, typePlural,
   opLabel, listingPath, priceText, appSearchUrl, cardHtml, layout,
 } = require('./common');
+// Reglas de limpieza y mínimos compartidos con el admin y la web (assets/mercado-reglas.js).
+const M = require('../../assets/mercado-reglas.js');
 
 // Una combinación se publica solo si tiene al menos esta cantidad de avisos
 // (evita páginas casi vacías, que Google trata como contenido pobre).
 const MIN_LISTINGS = 3;
 const MAX_CARDS = 48;
 const MAX_OTHER_DISTRICTS = 20;
-// Años de la serie de tasaciones con menos casos son demasiado ruidosos.
-const MIN_TASACIONES = 30;
+// Una mediana (precio, precio por m²) se publica solo con M.MIN_N (10) avisos válidos.
+// Años de la serie de tasaciones con menos de M.MIN_TAS_ANIO casos son demasiado ruidosos.
+const MIN_TASACIONES = M.MIN_TAS_ANIO;
 const OPS = ['Venta', 'Alquiler'];
 const BEDS = [1, 2, 3, 4]; // 4 = "4 o más"
 const AREA_RANGES = [
@@ -30,19 +33,18 @@ const lcFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
 // Las páginas "en Lima" (sin distrito) cubren Lima Metropolitana y Callao.
 const inLima = p => p.province === 'Lima' || p.province === 'Callao';
 
-function tasKey(district) {
-  return String(district).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+// Avisos que pasan las reglas de limpieza (sin duplicados, áreas y precios posibles).
+function validos(items) {
+  const ok = new Set(M.limpiarOferta(items, 0).filter(o => !o.motivo).map(o => o.p));
+  return items.filter(p => ok.has(p));
 }
 
-function quantile(sorted, q) {
-  if (!sorted.length) return 0;
-  const i = (sorted.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i);
-  return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
-}
-
+// Precio por m² (US$) de avisos en dólares que pasan las reglas; mediana sin extremos.
 function sqmStats(items) {
-  const v = items.filter(p => p.area > 0).map(p => p.price / p.area).sort((a, b) => a - b);
-  return v.length ? { n: v.length, med: quantile(v, 0.5), p25: quantile(v, 0.25), p75: quantile(v, 0.75) } : null;
+  const v = M.limpiarOferta(items.filter(p => p.cur === '$'), 0).filter(o => !o.motivo && o.m2 > 0).map(o => o.m2);
+  if (!v.length) return null;
+  const s = M.stats(v);
+  return { n: s.n, med: s.med, p25: s.p25, p75: s.p75 };
 }
 
 // ── Combinaciones ───────────────────────────────────────────────────────
@@ -106,12 +108,15 @@ function comboStats(c) {
   const cur = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
   const sub = c.items.filter(p => p.cur === cur);
   const prices = sub.map(p => p.price);
+  const okSub = validos(sub);
   const sqm = c.type && c.type !== 'Inmueble' && c.op === 'Venta' ? sqmStats(sub) : null;
   return {
     cur, n: c.items.length, nCur: sub.length,
-    med: median(prices), min: Math.min(...prices), max: Math.max(...prices),
-    area: median(sub.filter(p => p.area > 0).map(p => p.area)),
-    sqm: sqm && sqm.n >= MIN_LISTINGS ? sqm.med : 0,
+    // la mediana solo se publica con M.MIN_N avisos válidos; con menos, solo el rango
+    med: okSub.length >= M.MIN_N ? median(okSub.map(p => p.price)) : 0,
+    min: Math.min(...prices), max: Math.max(...prices),
+    area: okSub.length >= M.MIN_N ? median(okSub.filter(p => p.area > 0).map(p => p.area)) : 0,
+    sqm: sqm && sqm.n >= M.MIN_N ? sqm.med : 0,
   };
 }
 
@@ -122,22 +127,32 @@ function buildPricePages(listings, tasaciones) {
     if (p.op !== 'Venta' || p.cur !== '$' || !(p.area > 0)) continue;
     const t = typeLabel(p);
     if (t !== 'Departamento' && t !== 'Casa') continue;
-    if (!byDistrict.has(p.district)) byDistrict.set(p.district, { Departamento: [], Casa: [] });
+    if (!byDistrict.has(p.district)) byDistrict.set(p.district, { Departamento: [], Casa: [], dep: p.department || 'Lima' });
     byDistrict.get(p.district)[t].push(p);
   }
   const pages = [];
   for (const [district, g] of byDistrict) {
     const dep = sqmStats(g.Departamento), casa = sqmStats(g.Casa);
-    const rows = [['Departamentos', dep], ['Casas', casa]].filter(([, s]) => s && s.n >= MIN_LISTINGS);
-    if (!rows.length) continue;
-    const t = tasaciones[tasKey(district)];
-    const tasYears = t ? Object.keys(t.y).sort().filter(y => t.y[y].n >= MIN_TASACIONES).map(y => ({ year: y, m: t.y[y].m, n: t.y[y].n })) : [];
+    // Filas con al menos un aviso válido; la mediana solo se publica con M.MIN_N o más.
+    // La página se mantiene aunque no llegue al mínimo (no se rompe la URL ya indexada).
+    const all = [['Departamentos', dep], ['Casas', casa]].filter(([, s]) => s && s.n > 0);
+    // La página existe con MIN_LISTINGS avisos válidos (como antes); la mediana, con M.MIN_N.
+    if (all.reduce((t, [, st]) => t + st.n, 0) < MIN_LISTINGS) continue;
+    const rows = all.filter(([, s]) => s.n >= M.MIN_N);
+    const pocos = all.filter(([, s]) => s.n < M.MIN_N);
+    // Tasaciones del mismo distrito (distrito + departamento) y del mismo tipo que la fila principal.
+    const t = tasaciones[M.distKey(district, g.dep)];
+    const tasTipo = (rows[0] || all[0])[0] === 'Departamentos' ? 'depa' : 'casa';
+    const serie = t && t.t && t.t[tasTipo];
+    const tasYears = serie ? Object.keys(serie).sort().filter(y => serie[y].n >= MIN_TASACIONES).map(y => ({ year: y, m: serie[y].m, n: serie[y].n })) : [];
+    const tasLabel = M.TIPOS_TAS[tasTipo].toLowerCase();
     const name = `Precio del m² en ${district}`;
     const slug = slugify(`precio m2 ${district}`);
-    pages.push({ district, name, slug, path: `${SEARCH_BASE}${slug}/`, rows, tasYears, main: rows[0] });
+    pages.push({ district, name, slug, path: `${SEARCH_BASE}${slug}/`, rows, pocos, tasYears, tasLabel, main: rows[0] || null });
   }
   const depMed = pp => (pp.rows.find(([l]) => l === 'Departamentos') || [0, { med: -1 }])[1].med;
-  return pages.sort((a, b) => depMed(b) - depMed(a) || b.main[1].med - a.main[1].med || (a.district < b.district ? -1 : 1));
+  const mainMed = pp => pp.main ? pp.main[1].med : -1;
+  return pages.sort((a, b) => depMed(b) - depMed(a) || mainMed(b) - mainMed(a) || (a.district < b.district ? -1 : 1));
 }
 
 // ── Render ──────────────────────────────────────────────────────────────
@@ -153,10 +168,10 @@ function priceTable(pricePages, current) {
   };
   return `<div class="tbl"><table>
       <thead><tr><th>Distrito</th><th class="n">Departamentos US$/m²</th><th class="n">Casas US$/m²</th></tr></thead>
-      <tbody>${pricePages.map(pp => `
+      <tbody>${pricePages.filter(pp => pp.rows.length).map(pp => `
         <tr><td>${pp === current ? `<strong>${esc(pp.district)}</strong>` : `<a href="${pp.path}">${esc(pp.district)}</a>`}</td><td class="n">${cell(pp, 'Departamentos')}</td><td class="n">${cell(pp, 'Casas')}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Mediana del precio de oferta por m² de los avisos en venta en dólares; entre paréntesis, la cantidad de avisos.</p>`;
+    <p class="note">Mediana del precio de oferta por m² de los avisos en venta en dólares; entre paréntesis, la cantidad de avisos. Solo con ${M.MIN_N} o más avisos.</p>`;
 }
 
 function renderCombo(c, combos, priceByDistrict) {
@@ -166,7 +181,9 @@ function renderCombo(c, combos, priceByDistrict) {
   const curName = s.cur === 'S/' ? 'soles' : 'dólares';
 
   let intro = `Encontramos ${s.n} ${lcFirst(c.name)} publicados en Reco. `;
-  intro += `El precio mediano es ${money(s.cur, s.med)}${alq ? ' al mes' : ''}, con opciones desde ${money(s.cur, s.min)} hasta ${money(s.cur, s.max)}.`;
+  intro += s.med
+    ? `El precio mediano es ${money(s.cur, s.med)}${alq ? ' al mes' : ''}, con opciones desde ${money(s.cur, s.min)} hasta ${money(s.cur, s.max)}.`
+    : `Hay opciones desde ${money(s.cur, s.min)} hasta ${money(s.cur, s.max)}${alq ? ' al mes' : ''}.`;
   if (s.area) intro += ` El área mediana es de ${fmtArea(Math.round(s.area))} m².`;
   if (s.sqm) intro += ` El precio mediano por m² es de ${money(s.cur, s.sqm)}.`;
   if (s.nCur < s.n) intro += ` (Cifras calculadas sobre los ${s.nCur} avisos en ${curName}.)`;
@@ -198,7 +215,7 @@ function renderCombo(c, combos, priceByDistrict) {
     ${otherPlaces.length ? `<h3>${esc(c.type ? typePlural(c.type) : 'Inmuebles')} en ${opLabel(c.op)} en otros distritos</h3>${linkList(otherPlaces)}` : ''}
   </section>`;
 
-  const desc = `${s.n} ${lcFirst(c.name)}. Precio mediano ${money(s.cur, s.med)}${alq ? ' al mes' : ''}${s.sqm ? `, ${money(s.cur, s.sqm)}/m²` : ''}. Compara precios, mira fotos y ubica cada inmueble en el mapa de Reco.`;
+  const desc = `${s.n} ${lcFirst(c.name)}. ${s.med ? `Precio mediano ${money(s.cur, s.med)}` : `Desde ${money(s.cur, s.min)}`}${alq ? ' al mes' : ''}${s.sqm ? `, ${money(s.cur, s.sqm)}/m²` : ''}. Compara precios, mira fotos y ubica cada inmueble en el mapa de Reco.`;
   const crumbs = [{ name: 'Inicio', path: '/' }, { name: 'Búsqueda especial', path: SEARCH_BASE }];
   if (parent) crumbs.push({ name: parent.name, path: parent.path });
   crumbs.push({ name: c.name, path: c.path });
@@ -221,30 +238,33 @@ function renderCombo(c, combos, priceByDistrict) {
 }
 
 function renderPricePage(pp, pricePages, combos) {
-  const [mainLabel, main] = pp.main;
-  const lead = `Según los ${main.n} ${mainLabel.toLowerCase()} en venta publicados en Reco, el precio mediano de oferta en ${pp.district} es de ${money('$', main.med)} por m². La mitad de los avisos está entre ${money('$', main.p25)} y ${money('$', main.p75)} por m².`;
+  const [mainLabel, main] = pp.main || [];
+  const pocosTxt = pp.pocos.map(([l, st]) => `${st.n} ${st.n === 1 ? l.toLowerCase().replace(/s$/, '') : l.toLowerCase()}`).join(' y ');
+  const lead = main
+    ? `Según los ${main.n} ${mainLabel.toLowerCase()} en venta publicados en Reco, el precio mediano de oferta en ${pp.district} es de ${money('$', main.med)} por m². La mitad de los avisos está entre ${money('$', main.p25)} y ${money('$', main.p75)} por m².`
+    : `Hoy hay ${pocosTxt} en venta en ${pp.district} publicados en Reco: todavía no alcanzan para calcular un precio por m² confiable (pedimos al menos ${M.MIN_N} avisos).`;
   const districtCombos = combos.filter(c => c.isBase && c.district === pp.district);
 
   const body = `
   <h1>${esc(pp.name)}</h1>
   <p class="lead">${esc(lead)}</p>
-  <section class="section">
+  ${pp.rows.length ? `<section class="section">
     <h2>Precio de oferta por m² (avisos actuales)</h2>
     <div class="tbl"><table>
       <thead><tr><th>Tipo</th><th class="n">Avisos</th><th class="n">Mediana US$/m²</th><th class="n">Rango central (P25–P75)</th></tr></thead>
       <tbody>${pp.rows.map(([label, st]) => `
         <tr><td>${esc(label)}</td><td class="n">${st.n}</td><td class="n">${fmtNum(st.med)}</td><td class="n">${fmtNum(st.p25)} – ${fmtNum(st.p75)}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Calculado sobre avisos en venta en dólares con área registrada. Es el precio pedido, no el de cierre.</p>
-  </section>
+    <p class="note">Calculado sobre avisos en venta en dólares con área registrada, sin duplicados ni valores extremos; solo tipos con ${M.MIN_N} o más avisos. Es el precio pedido, no el de cierre.</p>
+  </section>` : ''}
   ${pp.tasYears.length ? `<section class="section">
-    <h2>Mediana de tasaciones por año</h2>
+    <h2>Mediana de tasaciones de ${esc(pp.tasLabel)} por año</h2>
     <div class="tbl"><table>
       <thead><tr><th>Año</th><th class="n">Mediana US$/m²</th><th class="n">Tasaciones</th></tr></thead>
       <tbody>${pp.tasYears.map(t => `
         <tr><td>${t.year}</td><td class="n">${fmtNum(t.m)}</td><td class="n">${fmtNum(t.n)}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Valores de tasación de la base de Vanet Data. Solo se muestran los años con ${MIN_TASACIONES} o más tasaciones.</p>
+    <p class="note">Valor unitario de tasaciones profesionales de ${esc(pp.tasLabel)} (Vanet Data). Solo se muestran los años con ${MIN_TASACIONES} o más tasaciones.</p>
   </section>` : ''}
   <p><a class="cta inline" href="${appSearchUrl('Histórico', pp.district)}">📜 Ver compraventas históricas en el mapa</a></p>
   ${districtCombos.length ? `<section class="section"><h2>Avisos en ${esc(pp.district)}</h2>${linkList(districtCombos)}</section>` : ''}
@@ -254,7 +274,7 @@ function renderPricePage(pp, pricePages, combos) {
   </section>`;
 
   return layout({
-    title: `${pp.name}: ${money('$', main.med)} (${mainLabel.toLowerCase()} en venta) | Reco`,
+    title: main ? `${pp.name}: ${money('$', main.med)} (${mainLabel.toLowerCase()} en venta) | Reco` : `${pp.name} | Reco`,
     desc: `${lead} Compara con otros distritos y revisa compraventas históricas en Reco.`.slice(0, 300),
     path: pp.path,
     graph: [{ '@type': 'WebPage', name: pp.name, url: SITE + pp.path, inLanguage: 'es-PE' }],

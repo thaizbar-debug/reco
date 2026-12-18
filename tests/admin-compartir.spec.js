@@ -41,6 +41,9 @@ test('imagen para redes: dibuja la tarjeta, cambia de formato y arma el texto co
   expect(await cv.evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4000) if (d[i] < 200) n++; return n; })).toBeGreaterThan(10);
   await expect(page.locator('#shTexto')).toHaveValue(/US\$ 2,000 por m²/);
   await expect(page.locator('#shTexto')).toHaveValue(/Fuente: ReCo \(recosac\.com\)/);
+  await expect(page.locator('#shTexto')).toHaveValue(/Lima Metropolitana/);
+  // la Tendencia BCRP no se ofrece hasta verificar el archivo con la fuente oficial
+  expect(await page.locator('#shTpl option').evaluateAll((os) => os.map((o) => o.value))).not.toContain('bcrp');
 
   await page.selectOption('#shFmt', 'vertical');
   expect(await cv.evaluate((c) => [c.width, c.height])).toEqual([1080, 1920]);
@@ -60,7 +63,7 @@ test('sin datos suficientes no genera imagen', async ({ page }) => {
 test('ficha de distrito: elige el distrito y lo usa en la imagen y el texto', async ({ page }) => {
   await abrirPanel(page, [...depas(12, 'Miraflores', 2000), ...depas(12, 'Barranco', 2500)]);
   await page.evaluate(() => { _shTpl = 'distrito'; _shDist = ''; navigateTo('compartir'); });
-  await page.selectOption('#shDist', 'barranco');
+  await page.selectOption('#shDist', 'barranco|lima');
   await expect(page.locator('#shTexto')).toHaveValue(/Barranco/);
   await expect(page.locator('#shTexto')).toHaveValue(/US\$ 2,500/);
 });
@@ -73,6 +76,8 @@ test('informe mensual: se abre, trae la cita y se cierra con Volver y con atrás
   await expect(inf).toBeVisible();
   await expect(inf).toContainText('Informe de mercado inmobiliario');
   await expect(inf).toContainText('Cómo citarnos');
+  await expect(inf).toContainText('Lima Metropolitana');
+  await expect(inf).not.toContainText('BCRP m²');
   await expect(inf.locator('.ri-t')).toContainText('Barranco');
   // columna sin ningún dato (alquiler) no aparece
   await expect(inf.locator('.ri-t thead')).not.toContainText('Alquiler');
@@ -89,5 +94,5 @@ test('Mercado → Lo más destacado: copia cada frase con la fuente', async ({ p
   await abrirPanel(page, depas(12, 'Miraflores', 2000));
   await page.evaluate(() => { _mmTab = 'resumen'; navigateTo('market'); });
   await page.locator('#mmContent li button', { hasText: 'Copiar' }).first().click();
-  await expect.poll(() => page.evaluate(() => window.__copiado[0] || '')).toMatch(/^El m² de un departamento en venta en Lima se ofrece a US\$ 2,000 .*Fuente: ReCo \(recosac\.com\)/);
+  await expect.poll(() => page.evaluate(() => window.__copiado[0] || '')).toMatch(/^En Lima Metropolitana, el m² de un departamento en venta se ofrece a US\$ 2,000 .*Fuente: ReCo \(recosac\.com\)/);
 });
