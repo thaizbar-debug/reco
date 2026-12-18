@@ -335,34 +335,14 @@ input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px}
 ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
 ::-webkit-scrollbar-thumb:hover{background:var(--txt-muted)}
 
-/* ── Data de Mercado ── */
-.dm-conf-high{background:var(--success-light);color:var(--success-dark)}
-.dm-conf-med{background:#dbeafe;color:#1e40af}
-.dm-conf-low{background:var(--warning-light);color:var(--warning-dark)}
-.dm-conf-none{background:var(--error-light);color:var(--error-dark)}
-.dm-sample-ok{background:var(--success-light);color:var(--success-dark)}
-.dm-sample-ind{background:var(--warning-light);color:var(--warning-dark)}
-.dm-sample-low{background:var(--error-light);color:var(--error-dark)}
-.dm-trust{background:var(--bg);border-radius:var(--r);padding:14px 18px;margin-top:20px;font-size:.72rem;color:var(--txt-muted);border:1px solid var(--border)}
-.dm-trust strong{color:var(--txt);font-weight:700}
-.dm-gauge{position:relative;height:28px;border-radius:var(--r);overflow:visible;margin:20px 0 36px}
-.dm-gauge-bg{height:100%;border-radius:var(--r);background:linear-gradient(90deg,#dbeafe,var(--success-light) 25%,var(--success-light) 75%,#fef3c7)}
-.dm-gauge-mk{position:absolute;top:-4px;width:3px;height:36px;background:var(--txt);border-radius:2px;z-index:2}
-.dm-gauge-md{position:absolute;top:0;width:2px;height:28px;background:var(--txt-muted);opacity:.5}
-.dm-gauge-lbl{position:absolute;top:34px;font-size:.68rem;font-weight:700;white-space:nowrap}
-.dm-cross{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
-.dm-src{padding:14px;background:var(--bg);border-radius:var(--r);text-align:center;border:1px solid var(--border)}
-.dm-src .src-lbl{font-size:.68rem;color:var(--txt-muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
-.dm-src .src-val{font-size:1.3rem;font-weight:800}
-.dm-src .src-sub{font-size:.68rem;color:var(--txt-muted);margin-top:4px}
-.dm-crumb{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--txt-muted);margin-bottom:16px}
-.dm-crumb a{cursor:pointer;color:var(--primary);font-weight:600}
-.dm-crumb .sep{color:var(--border)}
-.dm-prop-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;font-size:.82rem}
-.dm-prop-row:hover{background:var(--bg-hover)}
-.dm-prop-row:last-child{border-bottom:none}
-.dm-empty{text-align:center;padding:40px 20px;color:var(--txt-muted)}
-.dm-empty p{font-size:.88rem;margin-top:8px}
+
+/* ── Mercado ── */
+.mm-rank th:first-child,.mm-rank td:first-child{position:sticky;left:0;z-index:1;background:var(--bg-card);box-shadow:1px 0 0 var(--border)}
+.mm-rank thead th:first-child{z-index:2}
+.mm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.mm-kpis>.section-card{margin:0}
+@media(max-width:640px){.mm-kpis{grid-template-columns:1fr 1fr;gap:10px}.mm-kpis .card-body{padding:12px 10px!important}.mm-kpis .card-body>div:nth-child(2){font-size:1.15rem!important}.kpi-card .kpi-icon{display:none}}
+@media(max-width:640px){.mm-rank td:first-child{max-width:120px}}
 
 /* ── Responsive ── */
 @media(max-width:900px){
@@ -415,7 +395,15 @@ input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px}
       <div class="nav-section">General</div>
       <button class="nav-item active" onclick="navigateTo('dashboard')" data-nav="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        Dashboard
+        Inicio
+      </button>
+      <button class="nav-item" onclick="navigateTo('market')" data-nav="market">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Mercado
+      </button>
+      <button class="nav-item" onclick="navigateTo('embudo')" data-nav="embudo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>
+        Embudo de publicaci&oacute;n
       </button>
       <div class="nav-section">Gesti&oacute;n</div>
       <button class="nav-item" onclick="navigateTo('publications')" data-nav="publications">
@@ -437,18 +425,14 @@ input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
         Usuarios
       </button>
+      <div class="nav-section">Sistema</div>
       <button class="nav-item" onclick="navigateTo('admins')" data-nav="admins">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         Administradores
       </button>
-      <div class="nav-section">Datos</div>
-      <button class="nav-item" onclick="navigateTo('market')" data-nav="market">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        Data de Mercado
-      </button>
       <button class="nav-item" onclick="navigateTo('audit')" data-nav="audit">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        Audit Log
+        Auditor&iacute;a
       </button>
     </nav>
     <div class="sidebar-user" id="sidebarUser">
@@ -590,7 +574,7 @@ function navigateTo(view){
 }
 function renderView(){
   const c=document.getElementById('mainContent');
-  const views={dashboard:renderDashboard,publications:renderPublications,historicos:renderHistoricos,contacts:renderContacts,users:renderUsers,admins:renderAdmins,market:renderMarket,audit:renderAudit};
+  const views={dashboard:renderDashboard,embudo:renderEmbudo,publications:renderPublications,historicos:renderHistoricos,contacts:renderContacts,users:renderUsers,admins:renderAdmins,market:renderMarket,audit:renderAudit};
   (views[_currentView]||renderDashboard)(c);
 }
 
@@ -684,15 +668,15 @@ function updateBadges(){
 async function loadMarketData(){
   let histErr=null;
   try{
-    const[bcrp,tasaciones,mef,zoni,histMarket,tasFull]=await Promise.all([
+    const[bcrp,tasaciones,mef,tc,histMarket,tasFull]=await Promise.all([
       fetch('data/serie_precios_bcrp.json').then(r=>r.ok?r.json():null).catch(()=>null),
       fetch('data/serie_precios_tasaciones.json').then(r=>r.ok?r.json():null).catch(()=>null),
       fetch('data/valores_arancelarios_mef.json').then(r=>r.ok?r.json():null).catch(()=>null),
-      fetch('data/zonificacion_lima_imp.json').then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch('data/tc_pen_usd_bcrp.json').then(r=>r.ok?r.json():null).catch(()=>null),
       db.collection('_marketProtected').doc('historicos').get().then(snap=>{if(!snap.exists)return null;const d=snap.data();return{historicos:d.records||[],metadata:d.metadata||{}};}).catch(e=>{histErr=(e&&(e.code||e.message))||'error';console.error('historicos protegidos:',e);return null;}),
       fetch('data/tasaciones_full.json').then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
-    _marketData={bcrp,tasaciones,mef,zoni,histMarket,tasFull,histErr};
+    _marketData={bcrp,tasaciones,mef,tc,histMarket,tasFull,histErr};
     if(_dataLoaded)_rebuildPubs();
   }catch(e){console.warn('Market data:',e);}
 }
@@ -803,99 +787,36 @@ function renderPieChart(entries,size){
 // DASHBOARD
 // ═══════════════════════════════════════════════════════════════
 function renderDashboard(el){
-  const allProps=[..._pubs,..._historicos];
   const pending=_pubs.filter(p=>p.status==='pending');
-  const approved=_pubs.filter(p=>p.status==='approved'&&!p.readOnly);
-  const rejected=_pubs.filter(p=>p.status==='rejected');
+  const userPubs=_pubs.filter(p=>!p.readOnly);
   const newC=_contacts.filter(c=>c.status==='new');
-
-  const ventas=_pubs.filter(p=>p.op==='Venta');
-  const alquileres=_pubs.filter(p=>p.op==='Alquiler');
-
   const week=daysAgo(7),month=daysAgo(30);
-  const recentPubs=_pubs.filter(p=>tsMs(p.createdAt)>week).length;
-  const monthPubs=_pubs.filter(p=>tsMs(p.createdAt)>month).length;
+  const recentPubs=userPubs.filter(p=>tsMs(p.createdAt)>week).length;
   const recentContacts=_contacts.filter(c=>tsMs(c.createdAt)>week).length;
+  const vencidas=_pubs.filter(p=>_vigenciaStatus(p)==='vencida').length;
+  const porVencer=_pubs.filter(p=>_vigenciaStatus(p)==='por_vencer').length;
+  const monthUsers=new Set(userPubs.filter(p=>tsMs(p.createdAt)>month).map(p=>p.userId||p.userEmail).filter(Boolean)).size;
+  const histConPrecio=_historicos.filter(p=>p.priceTotal>0).length;
 
-  // User KPIs
-  const uniquePublishers=new Set(allProps.map(p=>p.userId||p.userEmail).filter(Boolean)).size;
-  const uniqueEmails=new Set(allProps.map(p=>p.userEmail).filter(Boolean));
-  const monthUsers=new Set(allProps.filter(p=>tsMs(p.createdAt)>month).map(p=>p.userId||p.userEmail).filter(Boolean)).size;
+  // Publicaciones nuevas de usuarios por mes (últimos 6 meses con datos)
+  const mn=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const porMes={};
+  userPubs.forEach(p=>{const t=tsMs(p.createdAt);if(!t)return;const d=new Date(t);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');porMes[k]=(porMes[k]||0)+1;});
+  const monthEntries=Object.keys(porMes).sort().slice(-6).map(k=>{const[y,m]=k.split('-');return[mn[+m-1]+' '+y.slice(2),porMes[k]];});
 
-  // Avg rental price
-  const alqPricesUSD=alquileres.filter(p=>p.currency==='USD'&&p.price>0).map(p=>p.price);
-  const alqPricesPEN=alquileres.filter(p=>p.currency==='PEN'&&p.price>0).map(p=>p.price);
-  const avgAlqUSD=alqPricesUSD.length?Math.round(alqPricesUSD.reduce((a,b)=>a+b,0)/alqPricesUSD.length):0;
-  const avgAlqPEN=alqPricesPEN.length?Math.round(alqPricesPEN.reduce((a,b)=>a+b,0)/alqPricesPEN.length):0;
-
-  // Avg sale price
-  const ventaPricesUSD=ventas.filter(p=>p.currency==='USD'&&p.price>0).map(p=>p.price);
-  const avgVentaUSD=ventaPricesUSD.length?Math.round(ventaPricesUSD.reduce((a,b)=>a+b,0)/ventaPricesUSD.length):0;
-
-  // USD/m2
-  const ppm2=_pubs.filter(p=>p.currency==='USD'&&p.price>0&&p.area>0).map(p=>Math.round(p.price/p.area));
-  const avgPPM2=ppm2.length?Math.round(ppm2.reduce((a,b)=>a+b,0)/ppm2.length):0;
-
-  // District maps for properties
-  const districtMap={};
-  _pubs.forEach(p=>{const d=p.district||'Sin distrito';districtMap[d]=(districtMap[d]||0)+1;});
-  const topDistricts=Object.entries(districtMap).sort((a,b)=>b[1]-a[1]).slice(0,10);
-
-  // District avg price
-  const districtPriceMap={};
-  _pubs.filter(p=>p.currency==='USD'&&p.price>0).forEach(p=>{
-    const d=p.district||'Sin distrito';
-    if(!districtPriceMap[d])districtPriceMap[d]={sum:0,count:0};
-    districtPriceMap[d].sum+=p.price;districtPriceMap[d].count++;
-  });
-  const topDistrictPrices=Object.entries(districtPriceMap).map(([d,v])=>[d,Math.round(v.sum/v.count)]).sort((a,b)=>b[1]-a[1]).slice(0,10);
-
-  const typeMap={};
-  _pubs.forEach(p=>{const t=p.type||'Otros';typeMap[t]=(typeMap[t]||0)+1;});
-  const typeEntries=Object.entries(typeMap).sort((a,b)=>b[1]-a[1]);
-
-  // recent audit activity
-  const recentAudit=_auditLog.slice(0,8);
-
-  // monthly trend (last 6 months)
-  const monthlyPubs={};
-  _pubs.forEach(p=>{
-    const t=tsMs(p.createdAt);if(!t)return;
-    const d=new Date(t);
-    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    monthlyPubs[key]=(monthlyPubs[key]||0)+1;
-  });
-  const monthKeys=Object.keys(monthlyPubs).sort().slice(-6);
-  const monthLabels=monthKeys.map(k=>{const[y,m]=k.split('-');const mn=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];return mn[parseInt(m)-1]+' '+y.slice(2);});
-  const monthVals=monthKeys.map(k=>monthlyPubs[k]);
-  const monthEntries=monthLabels.map((l,i)=>[l,monthVals[i]]);
-
-  // Key economy KPIs from user profiles
-  const keyBuysByMonth={};
-  const keyPackageTypes={};
-  _auditLog.forEach(e=>{
-    if(!e.action)return;
-    if(e.action==='keys.add'||e.action==='publication.keys_added'||e.action.includes('key')&&e.action.includes('add')){
-      const t=tsMs(e.createdAt);if(!t)return;
-      const d=new Date(t);
-      const mk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-      const qty=(e.extras&&e.extras.amount)?Math.abs(e.extras.amount):0;
-      keyBuysByMonth[mk]=(keyBuysByMonth[mk]||0)+qty;
-      const pkg=(e.extras&&e.extras.package)?e.extras.package:'Manual';
-      keyPackageTypes[pkg]=(keyPackageTypes[pkg]||0)+qty;
-    }
-  });
-  const keyMonthKeys=Object.keys(keyBuysByMonth).sort().slice(-6);
-  const keyMonthLabels=keyMonthKeys.map(k=>{const[y,m]=k.split('-');const mn=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];return mn[parseInt(m)-1]+' '+y.slice(2);});
-  const keyMonthEntries=keyMonthLabels.map((l,i)=>[l,keyBuysByMonth[keyMonthKeys[i]]]);
-  const keyPkgEntries=Object.entries(keyPackageTypes).sort((a,b)=>b[1]-a[1]);
+  const m=_mmCompute();
+  const ins=_mmInsights(m);
+  const b=m.bAnual[m.bAnual.length-1];
+  const accion=(color,icon,label,val,sub,onclick)=>`<div class="kpi-card accent-${color}" style="cursor:pointer" onclick="${onclick}">
+      <div class="kpi-icon">${icon}</div><div class="kpi-label">${label}</div><div class="kpi-value">${val}</div><div class="kpi-sub">${sub}</div></div>`;
+  const mini=(label,val,sub)=>`<div style="flex:1;min-width:150px;padding:12px 14px;background:var(--bg);border-radius:var(--r)"><div style="font-size:.68rem;color:var(--txt-muted);font-weight:600;text-transform:uppercase">${label}</div><div style="font-size:1.15rem;font-weight:800;margin:2px 0">${val}</div><div style="font-size:.7rem;color:var(--txt-muted)">${sub}</div></div>`;
 
   el.innerHTML=`
     <div class="main-header">
       <div>
         <button class="mobile-menu" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
-        <h1>Dashboard</h1>
-        <div class="subtitle">Resumen general de la plataforma Reco</div>
+        <h1>Inicio</h1>
+        <div class="subtitle">Lo que necesita atención hoy y el pulso del mercado</div>
       </div>
       <div class="header-actions">
         <button class="btn btn-outline" onclick="loadAllData()">${IC.refresh} Actualizar</button>
@@ -904,111 +825,16 @@ function renderDashboard(el){
     <div class="main-body">
       ${_dataBanner()}
       <div class="kpi-grid">
-        <div class="kpi-card accent-blue">
-          <div class="kpi-icon">${IC.home}</div>
-          <div class="kpi-label">Total Propiedades</div>
-          <div class="kpi-value">${_pubs.length}</div>
-          <div class="kpi-sub">${_fileProps.length} de Equipo Reco &middot; ${_pubs.filter(p=>!p.readOnly).length} de usuarios (${recentPubs} esta semana)</div>
-        </div>
-        <div class="kpi-card accent-amber">
-          <div class="kpi-icon">${IC.clock}</div>
-          <div class="kpi-label">Pendientes</div>
-          <div class="kpi-value">${pending.length}</div>
-          <div class="kpi-sub">requieren moderaci&oacute;n</div>
-        </div>
-        <div class="kpi-card accent-green">
-          <div class="kpi-icon">${IC.check}</div>
-          <div class="kpi-label">Aprobadas</div>
-          <div class="kpi-value">${approved.length}</div>
-          <div class="kpi-sub">${rejected.length} rechazadas</div>
-        </div>
-        <div class="kpi-card accent-red">
-          <div class="kpi-icon">${IC.mail}</div>
-          <div class="kpi-label">Solicitudes</div>
-          <div class="kpi-value">${_contacts.length}</div>
-          <div class="kpi-sub">${newC.length} nuevas &middot; ${recentContacts} esta semana</div>
-        </div>
+        ${accion('amber',IC.clock,'Por moderar',pending.length,pending.length?'toca para revisarlas':'todo al día',"_pubFilter.status='pending';_pubFilter.vigencia='all';_pubPage=0;navigateTo('publications')")}
+        ${accion('red',IC.mail,'Solicitudes nuevas',newC.length,`${recentContacts} esta semana`,"_contactFilter.status='new';navigateTo('contacts')")}
+        ${accion('purple',IC.clock,'Vigencia',vencidas,`vencidas · ${porVencer} por vencer`,"_pubFilter.status='all';_pubFilter.vigencia='"+(vencidas?'vencida':'por_vencer')+"';_pubPage=0;navigateTo('publications')")}
+        ${accion('blue',IC.home,'Propiedades',_pubs.length,`${_fileProps.length} de Equipo Reco &middot; ${userPubs.length} de usuarios (${recentPubs} esta semana)`,"_pubFilter.status='all';_pubFilter.vigencia='all';_pubPage=0;navigateTo('publications')")}
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card accent-blue">
-          <div class="kpi-icon">${IC.users}</div>
-          <div class="kpi-label">Usuarios Activos</div>
-          <div class="kpi-value">${uniquePublishers}</div>
-          <div class="kpi-sub">${monthUsers} activos este mes</div>
-        </div>
-        <div class="kpi-card accent-green">
-          <div class="kpi-icon">${IC.chart}</div>
-          <div class="kpi-label">Precio Prom. Alquiler</div>
-          <div class="kpi-value">${avgAlqUSD>0?'$'+fmtNum(avgAlqUSD):(avgAlqPEN>0?'S/'+fmtNum(avgAlqPEN):'—')}</div>
-          <div class="kpi-sub">${alquileres.length} alquileres${avgAlqPEN>0&&avgAlqUSD>0?' &middot; S/'+fmtNum(avgAlqPEN)+' PEN':''}</div>
-        </div>
-        <div class="kpi-card accent-blue">
-          <div class="kpi-icon">${IC.home}</div>
-          <div class="kpi-label">Precio Prom. Venta</div>
-          <div class="kpi-value">${avgVentaUSD>0?'$'+fmtNum(avgVentaUSD):'—'}</div>
-          <div class="kpi-sub">${ventas.length} ventas &middot; ${avgPPM2>0?'$'+fmtNum(avgPPM2)+'/m²':''}</div>
-        </div>
-        <div class="kpi-card accent-purple">
-          <div class="kpi-icon">${IC.history}</div>
-          <div class="kpi-label">Hist&oacute;ricos</div>
-          <div class="kpi-value">${fmtNum(_historicos.length)}</div>
-          <div class="kpi-sub">transacciones SUNARP</div>
-        </div>
-      </div>
-
-      <div class="grid-2">
+      <div class="grid-2" style="margin-bottom:20px">
         <div class="section-card">
-          <div class="card-header"><h3>${IC.chart} Publicaciones por Mes</h3></div>
-          <div class="card-body">${monthEntries.length?renderBarChart(monthEntries):'<div class="empty-state"><p>Sin datos suficientes</p></div>'}</div>
-        </div>
-        <div class="section-card">
-          <div class="card-header"><h3>${IC.home} Por Tipo de Propiedad</h3></div>
-          <div class="card-body">${typeEntries.length?renderHorizBars(typeEntries):'<div class="empty-state"><p>Sin datos</p></div>'}</div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="section-card">
-          <div class="card-header"><h3>${IC.search} Top Distritos (cantidad)</h3></div>
-          <div class="card-body">${topDistricts.length?renderHorizBars(topDistricts):'<div class="empty-state"><p>Sin datos</p></div>'}</div>
-        </div>
-        <div class="section-card">
-          <div class="card-header"><h3>${IC.chart} Precio Prom. por Distrito (USD)</h3></div>
-          <div class="card-body">${topDistrictPrices.length?renderHorizBars(topDistrictPrices,null,'linear-gradient(90deg,var(--green),#34d399)'):'<div class="empty-state"><p>Sin datos</p></div>'}</div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="section-card">
-          <div class="card-header"><h3>${IC.key} Llaves Otorgadas por Mes</h3></div>
-          <div class="card-body">${keyMonthEntries.length?renderBarChart(keyMonthEntries,'linear-gradient(180deg,var(--amber),var(--amber2))'):'<div class="empty-state"><p>Sin datos de llaves en el audit log. Las m&eacute;tricas de llaves se poblar&aacute;n a medida que se registren operaciones.</p></div>'}</div>
-        </div>
-        <div class="section-card">
-          <div class="card-header"><h3>${IC.key} Distribuci&oacute;n por Paquete</h3></div>
-          <div class="card-body">${keyPkgEntries.length?renderPieChart(keyPkgEntries):'<div class="empty-state"><p>Sin datos de paquetes. Se actualizar&aacute; con las operaciones de llaves.</p></div>'}</div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="section-card">
-          <div class="card-header"><h3>${IC.clock} Actividad Reciente</h3></div>
-          <div class="card-body" style="padding:0">
-            <div class="activity-feed" style="padding:8px 18px">
-              ${recentAudit.length?recentAudit.map(e=>{
-                const isReject=(e.action||'').includes('reject');
-                const isApprove=(e.action||'').includes('approve');
-                const isMail=(e.action||'').startsWith('mail.');
-                const dot=isReject||isMail?'dot-red':isApprove?'dot-green':'dot-blue';
-                return`<div class="activity-item"><div class="activity-dot ${dot}"></div><div class="activity-content"><strong style="font-size:.78rem">${esc(e.action||'—')}</strong><br><span style="font-size:.72rem;color:var(--txt-muted)">${esc(e.adminEmail||'sistema')} &middot; ${esc(e.targetType||'')}${e.targetId?' / '+esc(truncate(e.targetId,16)):''}</span><div class="activity-time">${fmtDate(e.createdAt)}</div></div></div>`;
-              }).join(''):'<div class="empty-state" style="padding:24px"><p>Sin actividad reciente</p></div>'}
-            </div>
-          </div>
-        </div>
-
-        ${pending.length>0?`<div class="section-card">
-          <div class="card-header"><h3>${IC.clock} Pendientes de Moderaci&oacute;n</h3><button class="btn btn-primary btn-sm" onclick="navigateTo('publications')">Ver todas</button></div>
-          <div class="card-body no-pad" style="overflow-x:auto">
+          <div class="card-header"><h3>${IC.clock} Por moderar</h3>${pending.length?`<button class="btn btn-primary btn-sm" onclick="_pubFilter.status='pending';_pubPage=0;navigateTo('publications')">Ver todas</button>`:''}</div>
+          ${pending.length?`<div class="card-body no-pad" style="overflow-x:auto">
             <table class="data-table"><thead><tr><th>Propiedad</th><th>Distrito</th><th>Precio</th><th>Acciones</th></tr></thead><tbody>
               ${pending.sort((a,b)=>tsMs(b.createdAt)-tsMs(a.createdAt)).slice(0,5).map(p=>`<tr>
                 <td><strong style="cursor:pointer;color:var(--primary)" onclick="showPubDetail('${esc(p.id)}')">${esc(truncate(p.address||p.title||'—',30))}</strong></td>
@@ -1016,11 +842,99 @@ function renderDashboard(el){
                 <td style="white-space:nowrap">${fmtPrice(p.price,p.currency)}</td>
                 <td style="white-space:nowrap"><button class="btn btn-success btn-xs" onclick="approvePub('${esc(p.id)}')">${IC.check}</button> <button class="btn btn-error btn-xs" onclick="rejectPub('${esc(p.id)}')">${IC.x}</button></td>
               </tr>`).join('')}
-            </tbody></table>
+            </tbody></table></div>`:'<div class="card-body"><div class="empty-state" style="padding:24px"><p>No hay publicaciones por moderar.</p></div></div>'}
+        </div>
+        <div class="section-card">
+          <div class="card-header"><h3>${IC.mail} Solicitudes nuevas</h3>${newC.length?`<button class="btn btn-primary btn-sm" onclick="_contactFilter.status='new';navigateTo('contacts')">Ver todas</button>`:''}</div>
+          <div class="card-body" style="padding:0 18px">${newC.length?newC.sort((a,b)=>tsMs(b.createdAt)-tsMs(a.createdAt)).slice(0,5).map(c=>`<div class="stat-row" style="cursor:pointer" onclick="showContactDetail('${esc(c.id)}')"><div style="flex:1;min-width:0"><strong>${esc(c.fromName||'—')}</strong><div style="font-size:.72rem;color:var(--txt-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(truncate([c.propertyAddress,c.propertyDistrict].filter(Boolean).join(' · ')||c.propertyId||'',40))}</div></div><div style="font-size:.7rem;color:var(--txt-muted);white-space:nowrap">${fmtShortDate(c.createdAt)}</div></div>`).join(''):'<div class="empty-state" style="padding:24px"><p>No hay solicitudes nuevas.</p></div>'}</div>
+        </div>
+      </div>
+
+      <div class="section-card" style="margin-bottom:20px">
+        <div class="card-header"><h3>${IC.trendUp} El mercado en breve</h3><button class="btn btn-outline btn-sm" onclick="_mmTab='resumen';_mmDist='';navigateTo('market')">Ver mercado</button></div>
+        <div class="card-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:${ins.length?'14px':'0'}">
+            ${mini('Venta · m² depto.',m.venta.ok?_mmUsd(m.venta.med):'—',m.venta.ok?fmtNum(m.venta.n)+' publicaciones':'pocos datos')}
+            ${mini('Alquiler · depto.',m.alq.ok?_mmPen(m.alq.med)+' /mes':'—',m.alq.ok?fmtNum(m.alq.n)+' publicaciones':'pocos datos')}
+            ${mini('Cierre · m² depto.',m.cierre.ok?_mmUsd(m.cierre.med):'—',m.cierre.ok?`ventas ${m.cierreDesde}–${m.cierreHasta}`:'pocos datos')}
+            ${b?mini('BCRP '+b.yr+(b.est?' (est.)':''),_mmPctTxt(b.varPct),_mmUsd(b.precio)+' por m²'):''}
           </div>
-        </div>`:`<div class="section-card"><div class="card-header"><h3>${IC.check} Estado</h3></div><div class="card-body"><div class="empty-state" style="padding:24px"><p>No hay propiedades pendientes de moderaci&oacute;n</p></div></div></div>`}
+          ${ins.length?`<div style="font-size:.84rem;line-height:1.5;padding:10px 14px;border-left:3px solid var(--primary);background:var(--primary-light);border-radius:0 var(--r) var(--r) 0">${ins[1]||ins[0]}</div>`:''}
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="section-card">
+          <div class="card-header"><h3>${IC.chart} Publicaciones nuevas de usuarios</h3><span style="font-size:.68rem;color:var(--txt-muted)">${monthUsers} usuario${monthUsers===1?'':'s'} publicaron este mes · ${fmtNum(histConPrecio)} ventas registradas con precio</span></div>
+          <div class="card-body">${monthEntries.length?renderBarChart(monthEntries):'<div class="empty-state" style="padding:24px"><p>Todavía no hay publicaciones de usuarios.</p></div>'}</div>
+        </div>
+        <div class="section-card">
+          <div class="card-header"><h3>${IC.clock} Actividad reciente</h3><button class="btn btn-outline btn-sm" onclick="navigateTo('audit')">Ver auditoría</button></div>
+          <div class="card-body" style="padding:0">
+            <div class="activity-feed" style="padding:8px 18px">
+              ${_auditLog.length?_auditLog.slice(0,6).map(e=>{
+                const a=e.action||'';
+                const dot=a.includes('reject')||a.startsWith('mail.')?'dot-red':a.includes('approve')?'dot-green':'dot-blue';
+                return`<div class="activity-item"><div class="activity-dot ${dot}"></div><div class="activity-content"><strong style="font-size:.78rem">${esc(a||'—')}</strong><br><span style="font-size:.72rem;color:var(--txt-muted)">${esc(e.adminEmail||'sistema')}${e.targetId?' · '+esc(truncate(e.targetId,16)):''}</span><div class="activity-time">${fmtDate(e.createdAt)}</div></div></div>`;
+              }).join(''):'<div class="empty-state" style="padding:24px"><p>Sin actividad reciente</p></div>'}
+            </div>
+          </div>
+        </div>
       </div>
     </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EMBUDO DE PUBLICACIÓN (antes en Moderación de la web → 📈 Publicar)
+// Resumen de publishStats: cuántos abren Publicar, importan, revisan y publican.
+// ═══════════════════════════════════════════════════════════════
+let _embDias=30,_embData=null,_embErr=null,_embLoading=false;
+const _EMB_PASOS={inicio:'Abrió publicar',importado:'Importó con IA',fotos:'Fotos sin nota',manual:'Llenó a mano',revisar:'Llegó a revisar',publicado:'Publicó',fallo:'Falló una importación'};
+const _EMB_CANALES={url:'Enlace',text:'Texto pegado',whatsapp:'Chat de WhatsApp',fotos:'Fotos',video:'Video',audio:'Audio',documento:'Documento',excel:'Excel',redes:'Redes sociales',feed:'Feed / XML',email:'Correo',single:'A mano'};
+async function _embLoad(dias){
+  _embDias=dias;_embLoading=true;_embErr=null;renderEmbudo(document.getElementById('mainContent'));
+  try{_embData=(await fns.httpsCallable('publishStats')({dias})).data;}
+  catch(e){_embData=null;_embErr=(e&&(e.message||e.code))||'error';}
+  _embLoading=false;
+  if(_currentView==='embudo')renderEmbudo(document.getElementById('mainContent'));
+}
+function renderEmbudo(el){
+  if(!_embData&&!_embErr&&!_embLoading){_embLoad(_embDias);return;}
+  const r=_embData;
+  const dias=[7,30,90].map(d=>`<button class="btn btn-sm ${_embDias===d?'btn-primary':'btn-outline'}" onclick="_embLoad(${d})">${d} días</button>`).join(' ');
+  let body;
+  if(_embLoading)body='<div class="loading-center"><div class="spinner"></div> Cargando…</div>';
+  else if(_embErr)body=`<div class="empty-state"><p>No se pudo cargar el embudo: ${esc(_embErr)}</p></div>`;
+  else{
+    const max=Math.max(1,...r.embudo.map(x=>x.usuarios));
+    body=`
+      <div class="mm-kpis">
+        ${_mmKpi('Conversión',r.conversionPct+'%','de quienes abren Publicar, publican','var(--blue)')}
+        ${_mmKpi('Modelo de respaldo',r.respaldoPct+'%','de las lecturas con IA usaron el modelo de respaldo','var(--amber)')}
+      </div>
+      <div class="section-card" style="margin-bottom:20px">
+        <div class="card-header"><h3>${IC.chart} Paso a paso</h3></div>
+        <div class="card-body">${r.embudo.map(x=>`<div class="stat-row"><div class="stat-label" style="min-width:150px">${esc(_EMB_PASOS[x.paso]||x.paso)}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.round(x.usuarios/max*100)}%;${x.paso==='fallo'?'background:var(--red)':''}"></div></div><div class="stat-val" style="min-width:150px;font-weight:500;color:var(--txt-muted)">${x.usuarios} usuario${x.usuarios===1?'':'s'} · ${x.eventos} ${x.eventos===1?'vez':'veces'}</div></div>`).join('')}
+          ${r.truncado?'<p style="font-size:.72rem;color:var(--txt-muted);margin:8px 0 0">Se leyeron los primeros 20 000 eventos.</p>':''}</div>
+      </div>
+      <div class="section-card" style="margin-bottom:20px">
+        <div class="card-header"><h3>${IC.search} Por canal de importación</h3></div>
+        <div class="card-body no-pad" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Canal</th><th>Veces</th><th>Inmuebles</th><th>Sin resultado</th><th>Tiempo medio</th></tr></thead><tbody>
+          ${r.canales.length?r.canales.map(c=>`<tr><td><strong>${esc(_EMB_CANALES[c.canal]||c.canal)}</strong></td><td>${fmtNum(c.veces)}</td><td>${fmtNum(c.inmuebles)}</td><td>${c.vaciasPct}%</td><td>${c.msPromedio!=null?(c.msPromedio/1000).toFixed(1).replace('.',',')+' s':'—'}</td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--txt-muted)">Sin datos</td></tr>'}
+        </tbody></table></div>
+      </div>
+      ${r.bloqueados&&r.bloqueados.length?`<div class="section-card"><div class="card-header"><h3>Sitios que bloquean la importación</h3></div><div class="card-body" style="font-size:.82rem">${r.bloqueados.map(b=>`${esc(b.host)} (${b.veces})`).join(' · ')}</div></div>`:''}`;
+  }
+  el.innerHTML=`
+    <div class="main-header">
+      <div>
+        <button class="mobile-menu" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        <h1>Embudo de publicación</h1>
+        <div class="subtitle">Cómo avanzan los usuarios al publicar y qué canales de importación funcionan</div>
+      </div>
+      <div class="header-actions">${dias}</div>
+    </div>
+    <div class="main-body">${body}</div>`;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2335,1848 +2249,355 @@ async function revokeAdminFn(uid,email){
 }
 
 // ═══════════════════════════════════════════════════════════════
-// MARKET INTELLIGENCE
+// MONITOR DE MERCADO
+// Tres vistas: Resumen, Distritos (ranking + ficha por distrito) y Tendencias.
+// Reglas de cálculo (son la base del material para compartir y del
+// Observatorio público, así que todo pasa por _mmCompute):
+//  · Medianas, no promedios; con 10 o más datos se quitan los extremos (IQR).
+//  · Un valor se muestra solo con MM_MIN datos o más; si no, "pocos datos".
+//  · Precio por m²: solo departamentos (comparables entre sí y con el BCRP).
+//    Terrenos y "Otros" nunca entran al m².
+//  · Venta en US$ y alquiler en S/ al mes. Lo publicado en la otra moneda se
+//    convierte con el tipo de cambio del BCRP (data/tc_pen_usd_bcrp.json).
+//  · Oferta (precio publicado) y cierre (venta registrada) no se mezclan.
 // ═══════════════════════════════════════════════════════════════
-// ═══════════════════════════════════════════════════════════════
-// DATA DE MERCADO — Sprint 1 Core (I-01, I-02, I-06)
-// Normalization · Governance · Calculation · UI
-// ═══════════════════════════════════════════════════════════════
-let _dmView='panorama',_dmDist='',_dmTipo='',_dmPropId='';
+const MM_MIN=10,MM_VAR_MIN=30,MM_VAR_MAX=40;
+let _mmTab='resumen',_mmDist='',_mmSort='venta',_mmQ='',_mmTodos=false;
 
-// ── District Normalization Layer ──
-const _DM_BCRP_MAP={'Surco':'Santiago de Surco','Magdalena':'Magdalena del Mar'};
+function _mktMedian(arr){if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function _mktPct(arr,p){if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b);const i=Math.floor(s.length*p);return s[Math.min(i,s.length-1)];}
+// Quita valores extremos (rango intercuartil) cuando hay 10 o más datos.
+function _dmClean(a){if(a.length<10)return[...a];const s=[...a].sort((x,y)=>x-y),q1=s[Math.floor(s.length*.25)],q3=s[Math.floor(s.length*.75)],iqr=q3-q1;return a.filter(v=>v>=(q1-1.5*iqr)&&v<=(q3+1.5*iqr));}
+// Nombres de distrito: las tasaciones vienen en MAYÚSCULAS y el BCRP usa nombres cortos.
 const _DM_ACCENT_MAP={'JESUS MARIA':'Jesús María','JOSE LUIS BUSTAMANTE Y RIVERO':'José Luis Bustamante y Rivero'};
 const _DM_LOWER=['de','del','la','las','los','y','el'];
 function _dmTC(s){return s.split(' ').map((w,i)=>{const l=w.toLowerCase();return(i>0&&_DM_LOWER.indexOf(l)>=0)?l:l.charAt(0).toUpperCase()+l.slice(1);}).join(' ');}
-function _dmND(n,src){if(!n)return'';const t=n.trim();if(src==='bcrp')return _DM_BCRP_MAP[t]||t;if(src==='tas')return _DM_ACCENT_MAP[t]||_dmTC(t);return t;}
-
-// ── Governance: R-OUT-01 IQR Outlier Removal ──
-function _dmClean(a){if(a.length<10)return[...a];const s=[...a].sort((x,y)=>x-y),q1=s[Math.floor(s.length*.25)],q3=s[Math.floor(s.length*.75)],iqr=q3-q1;return a.filter(v=>v>=(q1-1.5*iqr)&&v<=(q3+1.5*iqr));}
-
-// ── Confidence Score (5 dimensions) ──
-function _dmConf(n,nSrc,geo,fresh,qual){
-  const sv=n>=100?100:n>=50?80:n>=30?60:n>=10?30:0;
-  const cv=nSrc>=3?100:nSrc===2?70:nSrc===1?40:0;
-  const gv=geo==='distrito'?100:geo==='provincia'?60:30;
-  const tv=fresh>=80?100:fresh>=50?60:30;
-  const qv=qual>=80?100:qual>=50?60:30;
-  return Math.round(sv*.30+cv*.20+gv*.20+tv*.15+qv*.15);
+function _dmND(n,src){if(!n)return'';const t=n.trim();if(src==='tas')return _DM_ACCENT_MAP[t]||_dmTC(t);return t;}
+const _MM_ALIAS={'surco':'santiago de surco','magdalena':'magdalena del mar','cercado de lima':'lima','lima cercado':'lima'};
+function _mmKey(n){const k=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();return _MM_ALIAS[k]||k;}
+function _mmStats(vals){
+  const raw=vals.filter(v=>v>0&&isFinite(v));const c=_dmClean(raw);
+  return{n:c.length,raw:raw.length,med:_mktMedian(c),p25:c.length>=4?_mktPct(c,.25):0,p75:c.length>=4?_mktPct(c,.75):0,ok:c.length>=MM_MIN};
 }
-function _dmCBadge(sc){
-  if(sc>=80)return'<span class="badge dm-conf-high">Confianza Alta ('+sc+')</span>';
-  if(sc>=60)return'<span class="badge dm-conf-med">Confianza Media ('+sc+')</span>';
-  if(sc>=40)return'<span class="badge dm-conf-low">Confianza Baja ('+sc+')</span>';
-  return'<span class="badge dm-conf-none">Datos Insuficientes ('+sc+')</span>';
-}
-function _dmSBadge(n){
-  if(n>=30)return'<span class="badge dm-sample-ok">n='+fmtNum(n)+' · Confiable</span>';
-  if(n>=10)return'<span class="badge dm-sample-ind">n='+fmtNum(n)+' · Indicativo</span>';
-  return'<span class="badge dm-sample-low">n='+fmtNum(n)+' · Insuficiente</span>';
-}
-function _dmTrust(conf,nSrc,n,outliers,scope){
-  const dt=new Date().toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric'});
-  return'<div class="dm-trust"><strong>Data Trust</strong> · '+_dmCBadge(conf)+
-    '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px"><span>Fuentes: '+nSrc+'</span><span>Muestra: '+fmtNum(n)+'</span>'+
-    (outliers>0?'<span>Outliers removidos: '+fmtNum(outliers)+' (IQR)</span>':'')+
-    '<span>Ámbito: '+esc(scope)+'</span><span>Consulta: '+dt+'</span></div>'+
-    '<div style="margin-top:6px;font-style:italic">Los valores de oferta reflejan precios de publicación (asking), no precios de transacción. Medianas y percentiles excluyen outliers según política IQR (R-OUT-01). No se mezclan poblaciones oferta/transacción (R-COMP-01).</div></div>';
-}
-function _dmNav(view,dist,tipo,propId){
-  _dmView=view;if(dist!==undefined)_dmDist=dist;if(tipo!==undefined)_dmTipo=tipo;if(propId!==undefined)_dmPropId=propId;
-  const evMap={panorama:'market_view',distrito:'district_view',posicion:'property_market_view',tendBcrp:'market_view',tendTas:'market_view',gap:'market_view',ratio:'market_view'};
-  _ga(evMap[view]||'market_view',{view:view,district:dist||'',type:tipo||''});
-  renderMarket(document.getElementById('mainContent'));
+function _mmTCval(){const t=_marketData.tc;return(t&&t.ultimo&&+t.ultimo.valor)||3.75;}
+function _mmYear(s){const m=String(s||'').match(/(\d{4})/);return m?m[1]:'';}
+function _mmUsd(v){return v>0?'US$ '+fmtNum(Math.round(v)):'—';}
+function _mmPen(v){return v>0?'S/ '+fmtNum(Math.round(v)):'—';}
+function _mmPctTxt(v,dec){if(v==null||!isFinite(v))return'—';const d=dec==null?1:dec;return(v>0?'+':'')+v.toFixed(d).replace('.',',')+'%';}
+// Muestra un valor solo si hay datos suficientes; si no, "pocos datos (n)".
+function _mmCell(st,fmt){
+  if(!st||!st.raw)return'<span style="color:var(--txt-muted)">—</span>';
+  if(!st.ok)return`<span style="color:var(--txt-muted);font-size:.72rem" title="Se necesitan al menos ${MM_MIN} datos">pocos datos (${st.raw})</span>`;
+  return`<strong>${fmt(st.med)}</strong><div style="font-size:.66rem;color:var(--txt-muted)">${fmtNum(st.n)} datos</div>`;
 }
 
-// ── I-01: Panorama de Mercado ──
-function _dmRenderPanorama(){
-  const vLima=_pubs.filter(p=>p.op==='Venta'&&p.department==='Lima'&&p.cur==='$'&&p.price>0);
-  const vArea=vLima.filter(p=>p.area>0);
-  const rawPm2=vArea.map(p=>p.price/p.area);
-  const pm2=_dmClean(rawPm2);
-  const med=_mktMedian(pm2);
-  const totalAct=_pubs.filter(p=>p.op==='Venta'||p.op==='Alquiler').length;
-  const nV=_pubs.filter(p=>p.op==='Venta').length;
-  const nA=_pubs.filter(p=>p.op==='Alquiler').length;
-
-  const hist=_marketData.histMarket?.historicos||[];
-  const hPm2Raw=hist.filter(h=>h.precio_m2_usd>0).map(h=>h.precio_m2_usd);
-  const hPm2=_dmClean(hPm2Raw);
-  const medH=_mktMedian(hPm2);
-
-  const bcrpA=_marketData.bcrp?.data_anual||{};
-  const bYrs=Object.keys(bcrpA).sort();
-  const latB=bYrs.length?bcrpA[bYrs[bYrs.length-1]]:null;
-
-  const nSrc=1+(hPm2.length>=10?1:0)+(_marketData.bcrp?1:0);
-  const qPct=rawPm2.length?(pm2.length/rawPm2.length*100):0;
-  const conf=_dmConf(pm2.length,nSrc,'provincia',90,qPct);
-
-  // District ranking
-  const byDist={};
-  vArea.forEach(p=>{
-    const d=p.district||'';if(!d)return;
-    if(!byDist[d])byDist[d]={pm2:[],n:0,types:{}};
-    byDist[d].pm2.push(p.price/p.area);byDist[d].n++;
-    const t=p.type||'Otro';byDist[d].types[t]=(byDist[d].types[t]||0)+1;
-  });
-  const dRank=Object.entries(byDist).map(([name,d])=>{
-    const c=_dmClean(d.pm2);
-    return{name,med:_mktMedian(c),n:c.length,count:d.n,
-      p25:c.length>=4?_mktPct(c,.25):0,p75:c.length>=4?_mktPct(c,.75):0};
-  }).filter(d=>d.n>=3).sort((a,b)=>b.count-a.count);
-
-  // Type distribution
-  const byType={};
-  vLima.forEach(p=>{const t=p.type||'Otro';byType[t]=(byType[t]||0)+1;});
-  const typeEnt=Object.entries(byType).sort((a,b)=>b[1]-a[1]);
-
-  // Cross-source comparison
-  let crossHtml='';
-  if(med>0){
-    crossHtml='<div class="dm-cross">';
-    crossHtml+='<div class="dm-src"><div class="src-lbl">Oferta Reco</div><div class="src-val" style="color:var(--blue)">$'+fmtNum(Math.round(med))+'</div><div class="src-sub">'+fmtNum(pm2.length)+' registros · Asking</div></div>';
-    if(hPm2.length>=10)crossHtml+='<div class="dm-src"><div class="src-lbl">Transacciones</div><div class="src-val" style="color:var(--amber)">$'+fmtNum(Math.round(medH))+'</div><div class="src-sub">'+fmtNum(hPm2.length)+' registros · Cerradas</div></div>';
-    if(latB)crossHtml+='<div class="dm-src"><div class="src-lbl">BCRP Oficial</div><div class="src-val" style="color:var(--green)">$'+fmtNum(latB.precio_promedio_usd_m2||0)+'</div><div class="src-sub">'+bYrs[bYrs.length-1].replace('_est',' (est.)')+' · Promedio</div></div>';
-    crossHtml+='</div>';
-  }
-
-  // Percentiles
-  const pctHtml=pm2.length>=10?'<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;margin-bottom:8px">'+
-    ['P10',_mktPct(pm2,.1),'P25',_mktPct(pm2,.25),'Mediana',med,'P75',_mktPct(pm2,.75),'P90',_mktPct(pm2,.9)]
-    .reduce((acc,v,i,a)=>{if(i%2===0){const lbl=v,val=a[i+1],isMed=lbl==='Mediana';
-      acc+='<div style="flex:1;min-width:70px;padding:8px;background:'+(isMed?'var(--primary-light)':'var(--bg)')+';border-radius:var(--r);text-align:center"><div style="color:'+(isMed?'var(--blue)':'var(--txt-muted)')+(isMed?';font-weight:600':'')+'">'
-        +lbl+'</div><div style="font-weight:700'+(isMed?';color:var(--blue)':'')+'">$'+fmtNum(Math.round(val))+'</div></div>';}return acc;},'')+'</div>':'';
-
-  return`
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--blue)">$${fmtNum(Math.round(med))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600;margin:4px 0">Mediana USD/m²</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">Oferta Venta · Lima</div>
-        <div style="margin-top:6px">${_dmSBadge(pm2.length)}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--green)">${fmtNum(totalAct)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600;margin:4px 0">Propiedades Activas</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(nV)} venta · ${fmtNum(nA)} alquiler</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--amber)">${fmtNum(hist.length)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600;margin:4px 0">Transacciones Hist.</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(hPm2.length)} con precio/m²</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--purple)">${hPm2.length>=10?'$'+fmtNum(Math.round(medH)):'—'}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600;margin:4px 0">Mediana Hist. USD/m²</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">Transacciones cerradas</div>
-        ${hPm2.length>=10?'<div style="margin-top:6px">'+_dmSBadge(hPm2.length)+'</div>':''}
-      </div></div>
-      ${latB?`<div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--blue)">$${fmtNum(latB.precio_promedio_usd_m2||0)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600;margin:4px 0">BCRP Depto Lima</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${bYrs[bYrs.length-1].replace('_est',' (est.)')} · Fuente oficial</div>
-      </div></div>`:''}
-    </div>
-
-    ${crossHtml?`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.chart} Comparativa Multi-fuente (R-CROSS-01)</h3><span style="font-size:.68rem;color:var(--txt-muted)">Mediana USD/m² por fuente · Lima</span></div>
-      <div class="card-body">${crossHtml}
-        <div style="font-size:.68rem;color:var(--txt-muted);margin-top:8px;font-style:italic">Cada fuente refleja una población diferente. Oferta = precios publicación. Transacciones = precios cerrados. BCRP = promedio departamental oficial.</div>
-      </div>
-    </div>`:''}
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Distribución Precio/m² — Oferta Venta Lima</h3><span style="font-size:.68rem;color:var(--txt-muted)">Percentiles (excl. outliers)</span></div>
-      <div class="card-body">${pctHtml||'<p style="color:var(--txt-muted);font-size:.82rem">Muestra insuficiente para distribución</p>'}</div>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.chart} Por Tipo de Propiedad</h3></div>
-        <div class="card-body">${typeEnt.length?renderPieChart(typeEnt,120):'Sin datos'}</div>
-      </div>
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.trendUp} Ranking Distrital</h3><span style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(dRank.length)} distritos · ≥3 registros</span></div>
-        <div class="card-body no-pad" style="overflow-x:auto;max-height:420px">
-          <table class="data-table"><thead><tr><th>#</th><th>Distrito</th><th>n</th><th>Mediana</th><th>P25–P75</th><th>Muestra</th><th></th></tr></thead><tbody>
-            ${dRank.slice(0,25).map((d,i)=>`<tr style="cursor:pointer" onclick="_dmNav('distrito','${esc(d.name).replace(/'/g,"\\'")}')">
-              <td>${i+1}</td>
-              <td><strong>${esc(d.name)}</strong></td>
-              <td>${fmtNum(d.count)}</td>
-              <td style="font-weight:700;color:var(--blue)">$${fmtNum(Math.round(d.med))}</td>
-              <td style="font-size:.72rem">${d.p25?'$'+fmtNum(Math.round(d.p25))+' — $'+fmtNum(Math.round(d.p75)):'—'}</td>
-              <td>${_dmSBadge(d.n)}</td>
-              <td style="color:var(--primary);font-size:.72rem">Ver →</td>
-            </tr>`).join('')}
-          </tbody></table>
-        </div>
-      </div>
-    </div>
-
-    ${_dmTrust(conf,nSrc,pm2.length,rawPm2.length-pm2.length,'Lima Metropolitana — Oferta Venta')}`;
-}
-
-// ── I-02: District Pricing Benchmark ──
-function _dmRenderDistrito(){
-  // Build district list
-  const allDists=[...new Set(_pubs.filter(p=>p.op==='Venta'&&p.department==='Lima'&&p.cur==='$'&&p.price>0&&p.area>0&&p.district).map(p=>p.district))].sort();
-  if(!allDists.length)return'<div class="dm-empty"><p>No hay datos de oferta para calcular benchmarks distritales.</p></div>';
-
-  const distSel=_dmDist||allDists[0];
-  const tipos=[...new Set(_pubs.filter(p=>p.op==='Venta'&&p.district===distSel&&p.cur==='$'&&p.price>0&&p.area>0).map(p=>p.type||'Otro'))].sort();
-
-  // Selector bar
-  const selBar=`<div class="filter-bar" style="margin-bottom:20px">
-    <select onchange="_dmNav('distrito',this.value,'','')" style="padding:6px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:.82rem;background:var(--bg-card);color:var(--txt)">
-      ${allDists.map(d=>`<option value="${esc(d)}"${d===distSel?' selected':''}>${esc(d)}</option>`).join('')}
-    </select>
-    ${tipos.length>1?`<select onchange="_dmNav('distrito',undefined,this.value,'')" style="padding:6px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:.82rem;background:var(--bg-card);color:var(--txt)">
-      <option value="">Todos los tipos</option>
-      ${tipos.map(t=>`<option value="${esc(t)}"${t===_dmTipo?' selected':''}>${esc(t)}</option>`).join('')}
-    </select>`:''}
-    ${_dmTipo?'<button class="btn btn-outline btn-sm" onclick="_dmNav(\'distrito\',undefined,\'\',\'\')">Limpiar</button>':''}
-  </div>`;
-
-  // Calculate benchmark
-  let vDist=_pubs.filter(p=>p.op==='Venta'&&p.district===distSel&&p.cur==='$'&&p.price>0&&p.area>0);
-  if(_dmTipo)vDist=vDist.filter(p=>p.type===_dmTipo);
-  const rawPm2=vDist.map(p=>p.price/p.area);
-  const pm2=_dmClean(rawPm2);
-  const n=pm2.length;
-
-  // Insufficient data
-  if(n<10){
-    const rawN=rawPm2.length;
-    return selBar+`<div class="section-card"><div class="card-body"><div class="dm-empty">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin-bottom:14px;opacity:.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      <p><strong>Datos insuficientes</strong></p>
-      <p>Se requieren al menos 10 registros para generar un benchmark confiable${_dmTipo?' para '+esc(_dmTipo):''} en ${esc(distSel)}.</p>
-      <p style="font-size:.78rem;margin-top:8px">${_dmSBadge(rawN)}</p>
-      ${_dmTipo?'<p style="margin-top:12px"><button class="btn btn-outline btn-sm" onclick="_dmNav(\'distrito\',undefined,\'\')">Ver todos los tipos</button></p>':''}
-    </div></div></div>`;
-  }
-
-  const med=_mktMedian(pm2);
-  const p10=_mktPct(pm2,.1),p25=_mktPct(pm2,.25),p75=_mktPct(pm2,.75),p90=_mktPct(pm2,.9);
-  const iqr=p75-p25;
-  const disp=med>0?(iqr/med*100):0;
-  const dispFlag=disp>40;
-
-  // By-type breakdown (unfiltered)
-  const byType={};
-  _pubs.filter(p=>p.op==='Venta'&&p.district===distSel&&p.cur==='$'&&p.price>0&&p.area>0).forEach(p=>{
-    const t=p.type||'Otro';
-    if(!byType[t])byType[t]={pm2:[],n:0};
-    byType[t].pm2.push(p.price/p.area);byType[t].n++;
-  });
-  const typeRows=Object.entries(byType).map(([t,d])=>{
-    const c=_dmClean(d.pm2);
-    return{type:t,med:c.length>=3?_mktMedian(c):null,n:c.length,rawN:d.n};
-  }).sort((a,b)=>b.rawN-a.rawN);
-
-  // Cross-reference sources (R-CROSS-01: label each clearly)
-  const crossParts=[];
-  crossParts.push({label:'Oferta Reco',val:med,n:n,sub:'Asking · '+(_dmTipo||'Todos'),color:'var(--blue)'});
-
-  const histAll=_marketData.histMarket?.historicos||[];
-  const histD=histAll.filter(h=>_dmND(h.distrito,'hist')===distSel&&h.precio_m2_usd>0);
-  if(histD.length>=10){
-    const hc=_dmClean(histD.map(h=>h.precio_m2_usd));
-    crossParts.push({label:'Transacciones',val:_mktMedian(hc),n:hc.length,sub:'Cerradas',color:'var(--amber)'});
-  }
-
-  if(_marketData.bcrp?.por_distrito_2025){
-    for(const[bk,bv]of Object.entries(_marketData.bcrp.por_distrito_2025)){
-      if(_dmND(bk,'bcrp')===distSel){
-        crossParts.push({label:'BCRP 2025',val:bv.mediana_usd_m2,n:null,sub:'Depto · Mediana',color:'var(--green)'});
-        break;
-      }
-    }
-  }
-
-  const tas=_marketData.tasFull||_marketData.tasaciones;
-  if(tas?.distritos){
-    for(const[tk,tv]of Object.entries(tas.distritos)){
-      if(_dmND(tk,'tas')===distSel){
-        const yrs=Object.keys(tv.años||{}).sort();
-        const lat=yrs.length?tv.años[yrs[yrs.length-1]]:null;
-        if(lat&&lat.mediana_usd_m2){
-          crossParts.push({label:'Tasación '+yrs[yrs.length-1],val:lat.mediana_usd_m2,n:lat.n||null,sub:'Valor referencial',color:'var(--purple)'});
-        }
-        break;
-      }
-    }
-  }
-
-  const nSrc=crossParts.length;
-  const qPct=rawPm2.length?(pm2.length/rawPm2.length*100):0;
-  const conf=_dmConf(n,nSrc,'distrito',90,qPct);
-
-  // Properties list for I-06 navigation
-  const props=_pubs.filter(p=>p.op==='Venta'&&p.district===distSel&&p.cur==='$'&&p.price>0&&p.area>0)
-    .map(p=>({id:p.id,address:p.address||p.desc||'Sin dirección',type:p.type||'Otro',price:p.price,area:p.area,ppm2:p.price/p.area,beds:p.beds||0}))
-    .sort((a,b)=>b.ppm2-a.ppm2);
-
-  return selBar+`
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--blue)">$${fmtNum(Math.round(med))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Mediana USD/m²</div>
-        <div style="margin-top:6px">${_dmSBadge(n)}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--green)">$${fmtNum(Math.round(p25))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">P25</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--amber)">$${fmtNum(Math.round(p75))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">P75</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:${dispFlag?'var(--red)':'var(--txt)'}">${disp.toFixed(0)}%</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Dispersión IQR</div>
-        ${dispFlag?'<div style="font-size:.68rem;color:var(--red);margin-top:4px">⚠ Alta dispersión</div>':''}
-      </div></div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Distribución Precio/m² — ${esc(distSel)}</h3><span style="font-size:.68rem;color:var(--txt-muted)">${_dmTipo?esc(_dmTipo)+' · ':''}Percentiles (excl. outliers)</span></div>
-      <div class="card-body">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem">
-          ${[['P10',p10],['P25',p25],['Mediana',med],['P75',p75],['P90',p90]].map(([lbl,v])=>{
-            const isM=lbl==='Mediana';
-            return'<div style="flex:1;min-width:70px;padding:8px;background:'+(isM?'var(--primary-light)':'var(--bg)')+';border-radius:var(--r);text-align:center"><div style="color:'+(isM?'var(--blue)':'var(--txt-muted)')+(isM?';font-weight:600':'')+'">'
-              +lbl+'</div><div style="font-weight:700'+(isM?';color:var(--blue)':'')+'">$'+fmtNum(Math.round(v))+'</div></div>';
-          }).join('')}
-        </div>
-      </div>
-    </div>
-
-    ${crossParts.length>1?`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.chart} Comparativa Multi-fuente (R-CROSS-01)</h3><span style="font-size:.68rem;color:var(--txt-muted)">${esc(distSel)} · USD/m²</span></div>
-      <div class="card-body">
-        <div class="dm-cross">${crossParts.map(c=>'<div class="dm-src"><div class="src-lbl">'+esc(c.label)+'</div><div class="src-val" style="color:'+c.color+'">$'+fmtNum(Math.round(c.val))+'</div><div class="src-sub">'+esc(c.sub)+(c.n?' · n='+fmtNum(c.n):'')+'</div></div>').join('')}</div>
-        <div style="font-size:.68rem;color:var(--txt-muted);margin-top:8px;font-style:italic">Cada fuente refleja una población diferente. Las medianas no son directamente comparables entre fuentes (R-COMP-01).</div>
-      </div>
-    </div>`:''}
-
-    ${typeRows.length>1?`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Segmentación por Tipo</h3><span style="font-size:.68rem;color:var(--txt-muted)">${esc(distSel)}</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Tipo</th><th>Propiedades</th><th>Mediana USD/m²</th><th>Muestra</th></tr></thead><tbody>
-          ${typeRows.map(t=>`<tr${t.n>=3?' style="cursor:pointer" onclick="_dmNav(\'distrito\',undefined,\''+esc(t.type).replace(/'/g,"\\'")+'\')"':''}>
-            <td><strong>${esc(t.type)}</strong></td>
-            <td>${fmtNum(t.rawN)}</td>
-            <td style="font-weight:700">${t.med!==null?'$'+fmtNum(Math.round(t.med)):'<span style="color:var(--txt-muted)">n<3</span>'}</td>
-            <td>${_dmSBadge(t.n)}</td>
-          </tr>`).join('')}
-        </tbody></table>
-      </div>
-    </div>`:''}
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Propiedades en ${esc(distSel)}</h3><span style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(props.length)} propiedades · Seleccionar para ver posición</span></div>
-      <div class="card-body no-pad" style="max-height:400px;overflow-y:auto">
-        ${props.length?props.slice(0,30).map(p=>{
-          const inRange=p.ppm2>=p25&&p.ppm2<=p75;
-          const above=p.ppm2>p75;
-          const clr=inRange?'var(--green)':above?'var(--amber)':'var(--blue)';
-          return`<div class="dm-prop-row" onclick="_dmNav('posicion',undefined,undefined,'${esc(p.id).replace(/'/g,"\\'")}')">
-            <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(truncate(p.address,50))}</div><div style="font-size:.72rem;color:var(--txt-muted)">${esc(p.type)} · ${p.beds?p.beds+' dorm · ':''}${fmtNum(Math.round(p.area))} m²</div></div>
-            <div style="text-align:right;min-width:100px"><div style="font-weight:700">$${fmtNum(p.price)}</div><div style="font-weight:700;color:${clr};font-size:.78rem">$${fmtNum(Math.round(p.ppm2))}/m²</div></div>
-            <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0;font-size:.72rem"><span style="color:var(--primary);cursor:pointer" onclick="event.stopPropagation();_dmNav('posicion',undefined,undefined,'${esc(p.id).replace(/'/g,"\\'")}')">Posición →</span><span style="color:var(--amber);cursor:pointer" onclick="event.stopPropagation();_dmNav('gap',undefined,undefined,'${esc(p.id).replace(/'/g,"\\'")}')">Brecha →</span></div>
-          </div>`;
-        }).join(''):'<div class="dm-empty"><p>Sin propiedades en este distrito</p></div>'}
-        ${props.length>30?'<div style="padding:10px 14px;font-size:.72rem;color:var(--txt-muted);text-align:center">Mostrando 30 de '+fmtNum(props.length)+'</div>':''}
-      </div>
-    </div>
-
-    ${_dmTrust(conf,nSrc,n,rawPm2.length-pm2.length,distSel+(_dmTipo?' · '+_dmTipo:''))}`;
-}
-
-// ── I-06: Market Position ──
-function _dmRenderPosicion(){
-  if(!_dmDist){_dmView='distrito';return _dmRenderDistrito();}
-
-  const props=_pubs.filter(p=>p.op==='Venta'&&p.district===_dmDist&&p.cur==='$'&&p.price>0&&p.area>0)
-    .map(p=>({id:p.id,address:p.address||p.desc||'Sin dirección',type:p.type||'Otro',price:p.price,area:p.area,ppm2:p.price/p.area,beds:p.beds||0}))
-    .sort((a,b)=>a.ppm2-b.ppm2);
-  if(!props.length)return'<div class="dm-empty"><p>No hay propiedades en '+esc(_dmDist)+' para analizar posición.</p></div>';
-
-  const selId=_dmPropId||props[0].id;
-  const prop=props.find(p=>p.id===selId)||props[0];
-
-  // Build benchmark from district data
-  let vDist=_pubs.filter(p=>p.op==='Venta'&&p.district===_dmDist&&p.cur==='$'&&p.price>0&&p.area>0);
-  const sameType=vDist.filter(p=>p.type===prop.type);
-  const useType=sameType.length>=10;
-  const benchPop=useType?sameType:vDist;
-  const rawPm2=benchPop.map(p=>p.price/p.area);
-  const pm2=_dmClean(rawPm2);
-  const n=pm2.length;
-
-  const propSel=`<div class="filter-bar" style="margin-bottom:20px">
-    <select onchange="_dmNav('posicion',undefined,undefined,this.value)" style="padding:6px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:.82rem;background:var(--bg-card);color:var(--txt);max-width:500px">
-      ${props.map(p=>`<option value="${esc(p.id)}"${p.id===selId?' selected':''}>${esc(truncate(p.address,40))} — $${fmtNum(Math.round(p.ppm2))}/m²</option>`).join('')}
-    </select>
-  </div>`;
-
-  if(n<10){
-    return propSel+`<div class="section-card"><div class="card-body"><div class="dm-empty">
-      <p><strong>Datos insuficientes</strong></p>
-      <p>Se requieren al menos 10 propiedades comparables para determinar posición de mercado en ${esc(_dmDist)}.</p>
-      <p style="margin-top:8px">${_dmSBadge(n)}</p>
-    </div></div></div>`;
-  }
-
-  const med=_mktMedian(pm2);
-  const p25=_mktPct(pm2,.25),p75=_mktPct(pm2,.75);
-  const p10=_mktPct(pm2,.1),p90=_mktPct(pm2,.9);
-  const iqr=p75-p25;
-  const disp=med>0?(iqr/med*100):0;
-  const dispFlag=disp>40;
-  const ppm2=prop.ppm2;
-
-  // Calculate percentile
-  const sorted=[...pm2].sort((a,b)=>a-b);
-  let rank=0;
-  for(let i=0;i<sorted.length;i++){if(sorted[i]<=ppm2)rank=i+1;}
-  const pctile=Math.round((rank/sorted.length)*100);
-  const diffPct=((ppm2-med)/med*100);
-
-  // Statistical zone (never evaluative)
-  let zone,zoneClr;
-  if(pctile<=10){zone='Significativamente por debajo de la mediana del distrito';zoneClr='var(--blue)';}
-  else if(pctile<=25){zone='Por debajo de la mediana del distrito';zoneClr='var(--blue)';}
-  else if(pctile<=75){zone='Dentro del rango central del mercado (P25–P75)';zoneClr='var(--green)';}
-  else if(pctile<=90){zone='Por encima de la mediana del distrito';zoneClr='var(--amber)';}
-  else{zone='Significativamente por encima de la mediana del distrito';zoneClr='var(--amber)';}
-
-  // Gauge visualization
-  const gaugeMin=Math.max(0,p10*.85);
-  const gaugeMax=p90*1.15;
-  const gaugeRange=gaugeMax-gaugeMin;
-  const propPos=Math.max(0,Math.min(100,((ppm2-gaugeMin)/gaugeRange)*100));
-  const medPos=((med-gaugeMin)/gaugeRange)*100;
-  const p25Pos=((p25-gaugeMin)/gaugeRange)*100;
-  const p75Pos=((p75-gaugeMin)/gaugeRange)*100;
-
-  const nSrc=1;
-  const qPct=rawPm2.length?(pm2.length/rawPm2.length*100):0;
-  const conf=_dmConf(n,nSrc,'distrito',90,qPct);
-
-  return propSel+`
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Propiedad Seleccionada</h3></div>
-      <div class="card-body">
-        <div style="display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center">
-          <div>
-            <div style="font-weight:700;font-size:1rem">${esc(prop.address)}</div>
-            <div style="color:var(--txt-muted);font-size:.82rem;margin-top:4px">${esc(prop.type)} · ${prop.beds?prop.beds+' dorm · ':''}${fmtNum(Math.round(prop.area))} m² · $${fmtNum(prop.price)}</div>
-          </div>
-          <div style="text-align:right">
-            <div style="font-size:2rem;font-weight:800;color:${zoneClr}">$${fmtNum(Math.round(ppm2))}</div>
-            <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">USD/m²</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Posición en el Mercado</h3><span style="font-size:.68rem;color:var(--txt-muted)">${esc(_dmDist)} · ${useType?esc(prop.type):'Todos los tipos'} · ${_dmSBadge(n)}</span></div>
-      <div class="card-body">
-        <div style="text-align:center;margin-bottom:16px">
-          <div style="font-size:1.4rem;font-weight:800;color:${zoneClr}">Percentil ${pctile}</div>
-          <div style="font-size:.88rem;color:var(--txt-muted);margin-top:4px">${esc(zone)}</div>
-          <div style="font-size:.82rem;color:${diffPct>=0?'var(--amber)':'var(--blue)'};font-weight:700;margin-top:4px">${diffPct>=0?'+':''}${diffPct.toFixed(1)}% vs mediana del distrito</div>
-        </div>
-
-        <div class="dm-gauge">
-          <div class="dm-gauge-bg" style="position:relative">
-            <div style="position:absolute;left:${p25Pos}%;top:0;width:${p75Pos-p25Pos}%;height:100%;background:rgba(16,185,129,.15);border:1px dashed var(--green);border-radius:4px" title="Rango P25-P75"></div>
-          </div>
-          <div class="dm-gauge-md" style="left:${medPos}%" title="Mediana"></div>
-          <div class="dm-gauge-mk" style="left:${propPos}%" title="Esta propiedad"></div>
-          <div class="dm-gauge-lbl" style="left:${propPos}%;color:${zoneClr}">$${fmtNum(Math.round(ppm2))}</div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--txt-muted);margin-top:4px">
-          <span>$${fmtNum(Math.round(gaugeMin))}</span>
-          <span>P25: $${fmtNum(Math.round(p25))}</span>
-          <span>Med: $${fmtNum(Math.round(med))}</span>
-          <span>P75: $${fmtNum(Math.round(p75))}</span>
-          <span>$${fmtNum(Math.round(gaugeMax))}</span>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:24px">
-          <div style="padding:12px;background:var(--bg);border-radius:var(--r);text-align:center">
-            <div style="font-size:.68rem;color:var(--txt-muted);font-weight:600">Esta propiedad</div>
-            <div style="font-size:1.2rem;font-weight:800;color:${zoneClr}">$${fmtNum(Math.round(ppm2))}</div>
-          </div>
-          <div style="padding:12px;background:var(--bg);border-radius:var(--r);text-align:center">
-            <div style="font-size:.68rem;color:var(--txt-muted);font-weight:600">Mediana distrito</div>
-            <div style="font-size:1.2rem;font-weight:800">$${fmtNum(Math.round(med))}</div>
-          </div>
-          <div style="padding:12px;background:var(--bg);border-radius:var(--r);text-align:center">
-            <div style="font-size:.68rem;color:var(--txt-muted);font-weight:600">Rango P25–P75</div>
-            <div style="font-size:1rem;font-weight:700">$${fmtNum(Math.round(p25))} — $${fmtNum(Math.round(p75))}</div>
-          </div>
-          <div style="padding:12px;background:var(--bg);border-radius:var(--r);text-align:center">
-            <div style="font-size:.68rem;color:var(--txt-muted);font-weight:600">Diferencia</div>
-            <div style="font-size:1.2rem;font-weight:800;color:${diffPct>=0?'var(--amber)':'var(--blue)'}">${diffPct>=0?'+':''}${diffPct.toFixed(1)}%</div>
-          </div>
-        </div>
-
-        <div style="margin-top:20px;padding:14px;background:var(--bg);border-radius:var(--r);font-size:.78rem;border-left:3px solid ${zoneClr}">
-          <strong>Interpretación estadística:</strong> Esta propiedad se ubica en el <strong>percentil ${pctile}</strong> de las propiedades${useType?' tipo '+esc(prop.type):''} en ${esc(_dmDist)}, con un precio por m² <strong>${diffPct>=0?fmtNum(Math.round(Math.abs(diffPct)))+'% por encima':fmtNum(Math.round(Math.abs(diffPct)))+'% por debajo'}</strong> de la mediana del distrito. ${n>=30?'La muestra es estadísticamente confiable (n='+n+').':'La muestra es indicativa (n='+n+'); interpretar con cautela.'} ${dispFlag?'La alta dispersión ('+disp.toFixed(0)+'%) sugiere un mercado heterogéneo en esta zona.':''}
-        </div>
-      </div>
-    </div>
-
-    <div style="text-align:center;margin-bottom:16px">
-      <button class="btn btn-outline btn-sm" onclick="_dmNav('gap',undefined,undefined,'${esc(prop.id).replace(/'/g,"\\'")}')">Ver Brecha de Valoración →</button>
-    </div>
-
-    ${_dmTrust(conf,nSrc,n,rawPm2.length-pm2.length,_dmDist+(useType?' · '+prop.type:''))}`;
-}
-
-// ── I-04: BCRP Price Trend ──
-function _dmRenderTendBcrp(){
-  const bcrp=_marketData.bcrp;
-  if(!bcrp||!bcrp.data_anual)return'<div class="dm-empty"><p><strong>Sin datos BCRP</strong></p><p>No se encontraron datos de la serie de precios BCRP.</p></div>';
-  const anual=bcrp.data_anual;
-  const years=Object.keys(anual).filter(y=>!y.includes('est')).sort();
-  const estKey=Object.keys(anual).find(y=>y.includes('est'));
-  if(years.length<2)return'<div class="dm-empty"><p><strong>Datos insuficientes</strong></p><p>Se requieren al menos 2 periodos anuales para graficar tendencia.</p></div>';
-
-  const vals=years.map(y=>({year:y,price:anual[y].precio_promedio_usd_m2,idx:anual[y].indice,var:anual[y].variacion_anual_pct}));
-  const first=vals[0],last=vals[vals.length-1];
-  const totalVar=first.price>0?((last.price-first.price)/first.price*100):0;
-  const cagr=years.length>1?(Math.pow(last.price/first.price,1/(years.length-1))-1)*100:0;
-  const maxP=Math.max(...vals.map(v=>v.price));
-  const minP=Math.min(...vals.map(v=>v.price));
-
-  const nSrc=1;
-  const conf=_dmConf(years.length,nSrc,'lima',100,100);
-
-  const chartH=180;
-  const barW=Math.max(28,Math.min(50,Math.floor(600/(vals.length+1))));
-  const chartW=vals.length*(barW+8)+20;
-  const bars=vals.map((v,i)=>{
-    const h=Math.max(6,Math.round(((v.price-minP*0.85)/(maxP*1.05-minP*0.85))*chartH));
-    const clr=v.var>=0?'var(--blue)':'var(--amber)';
-    const x=i*(barW+8)+10;
-    return`<div style="position:absolute;bottom:0;left:${x}px;width:${barW}px;text-align:center">
-      <div style="font-size:.58rem;font-weight:700;color:${clr};margin-bottom:2px">${v.var>=0?'+':''}${v.var.toFixed(1)}%</div>
-      <div style="height:${h}px;background:${clr};border-radius:4px 4px 0 0;transition:opacity .2s;cursor:default" title="${v.year}: $${fmtNum(v.price)}/m² (${v.var>=0?'+':''}${v.var.toFixed(1)}%)"></div>
-      <div style="font-size:.58rem;color:var(--txt-muted);margin-top:3px">${v.year}</div>
-    </div>`;
-  }).join('');
-
-  const distKeys=Object.keys(bcrp.por_distrito_2025||{});
-  const distSection=distKeys.length?`<div class="section-card" style="margin-bottom:20px">
-    <div class="card-header"><h3>Precios por Distrito — BCRP 2025</h3><span style="font-size:.68rem;color:var(--txt-muted)">${distKeys.length} distritos · Mediana USD/m²</span></div>
-    <div class="card-body no-pad" style="overflow-x:auto">
-      <table class="data-table"><thead><tr><th>Distrito</th><th>Mediana USD/m²</th><th>P25</th><th>P75</th><th>Tx (18m)</th></tr></thead><tbody>
-        ${distKeys.sort((a,b)=>(bcrp.por_distrito_2025[b].mediana_usd_m2||0)-(bcrp.por_distrito_2025[a].mediana_usd_m2||0)).map(dk=>{
-          const dv=bcrp.por_distrito_2025[dk];
-          return`<tr><td><strong>${esc(dk)}</strong></td><td style="font-weight:700">$${fmtNum(dv.mediana_usd_m2)}</td><td>$${fmtNum(dv.p25)}</td><td>$${fmtNum(dv.p75)}</td><td>${fmtNum(dv.tx_18m)}</td></tr>`;
-        }).join('')}
-      </tbody></table>
-    </div>
-  </div>`:'';
-
-  return`
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--blue)">$${fmtNum(last.price)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Precio Prom. ${last.year} (USD/m²)</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:${last.var>=0?'var(--green)':'var(--red)'}">${last.var>=0?'+':''}${last.var.toFixed(1)}%</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Variación ${last.year}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--amber)">${totalVar>=0?'+':''}${totalVar.toFixed(1)}%</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Var. Total ${first.year}–${last.year}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--txt)">${cagr>=0?'+':''}${cagr.toFixed(1)}%</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">CAGR Anual</div>
-      </div></div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.trendUp||IC.chart||''} Evolución Precio Departamentos — Lima Metropolitana</h3><span style="font-size:.68rem;color:var(--txt-muted)">BCRP serie PN01289XM · ${first.year}–${last.year} · USD/m²</span></div>
-      <div class="card-body" style="overflow-x:auto">
-        <div style="position:relative;height:${chartH+50}px;min-width:${chartW}px">
-          ${bars}
-        </div>
-        ${estKey?`<div style="margin-top:8px;font-size:.68rem;color:var(--txt-muted);font-style:italic">* ${estKey}: $${fmtNum(anual[estKey].precio_promedio_usd_m2)}/m² (estimado BCRP, ${anual[estKey].variacion_anual_pct>=0?'+':''}${anual[estKey].variacion_anual_pct}%)</div>`:''}
-      </div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Serie Anual Detallada</h3><span style="font-size:.68rem;color:var(--txt-muted)">Índice base 2009 = 100</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Año</th><th>Precio USD/m²</th><th>Índice</th><th>Variación</th></tr></thead><tbody>
-          ${vals.map(v=>{const vc=v.var>=0?'var(--green)':'var(--red)';return`<tr><td><strong>${v.year}</strong></td><td style="font-weight:700">$${fmtNum(v.price)}</td><td>${v.idx.toFixed(1)}</td><td style="color:${vc};font-weight:600">${v.var>=0?'+':''}${v.var.toFixed(1)}%</td></tr>`;}).join('')}
-          ${(()=>{if(!estKey)return'';const ev=anual[estKey];const ec=ev.variacion_anual_pct>=0?'var(--green)':'var(--red)';return`<tr style="opacity:.7"><td><strong>${estKey}</strong> *</td><td style="font-weight:700">$${fmtNum(ev.precio_promedio_usd_m2)}</td><td>${ev.indice.toFixed(1)}</td><td style="color:${ec};font-weight:600">${ev.variacion_anual_pct>=0?'+':''}${ev.variacion_anual_pct}%</td></tr>`;})()}
-        </tbody></table>
-      </div>
-    </div>
-
-    ${distSection}
-
-    <div style="font-size:.72rem;color:var(--txt-muted);margin-bottom:6px"><strong>Fuente:</strong> ${esc(bcrp.metadata?.fuente||'BCRP')} · Serie: ${esc(bcrp.metadata?.serie||'PN01289XM')} · ${esc(bcrp.metadata?.unidad||'USD/m²')}</div>
-    <div style="font-size:.68rem;color:var(--txt-muted);font-style:italic;margin-bottom:12px">Datos oficiales del Banco Central. No mezclar con otras poblaciones (R-COMP-01).</div>
-    ${_dmTrust(conf,nSrc,years.length,0,'Lima Metropolitana · BCRP')}`;
-}
-
-// ── I-03: Tasaciones Trend ──
-function _dmRenderTendTas(){
-  const tas=_marketData.tasFull;
-  if(!tas?.distritos)return'<div class="dm-empty"><p><strong>Sin datos de Tasaciones</strong></p><p>No se encontró tasaciones_full.json.</p></div>';
-
-  const limaDists={};
-  for(const[dk,dv]of Object.entries(tas.distritos)){
-    if(dv.departamento==='LIMA'&&dv.total_tasaciones>=20){
-      limaDists[dk]=dv;
-    }
-  }
-  const distKeys=Object.keys(limaDists).sort();
-  if(!distKeys.length)return'<div class="dm-empty"><p><strong>Datos insuficientes</strong></p><p>No hay distritos de Lima con suficientes tasaciones para tendencia.</p></div>';
-
-  // Aggregate Lima-wide trend by year
-  const allYears={};
-  for(const dv of Object.values(limaDists)){
-    for(const[yr,yv]of Object.entries(dv.años||{})){
-      if(!allYears[yr])allYears[yr]={meds:[],ns:0,totalN:0};
-      if(yv.mediana_usd_m2>0&&yv.n_tasaciones>=5){
-        allYears[yr].meds.push({med:yv.mediana_usd_m2,n:yv.n_tasaciones});
-        allYears[yr].totalN+=yv.n_tasaciones;
-      }
-    }
-  }
-
-  const yearKeys=Object.keys(allYears).sort();
-  const validYears=yearKeys.filter(y=>allYears[y].meds.length>=3&&allYears[y].totalN>=30);
-  if(validYears.length<2)return'<div class="dm-empty"><p><strong>Datos insuficientes</strong></p><p>Se requieren al menos 2 periodos con muestra suficiente para graficar tendencia de tasaciones.</p></div>';
-
-  const yearData=validYears.map(y=>{
-    const d=allYears[y];
-    const totalW=d.meds.reduce((s,m)=>s+m.n,0);
-    const wMed=d.meds.reduce((s,m)=>s+m.med*m.n,0)/totalW;
-    return{year:y,med:Math.round(wMed),n:d.totalN,nDist:d.meds.length};
-  });
-
-  for(let i=1;i<yearData.length;i++){
-    yearData[i].var=yearData[i-1].med>0?((yearData[i].med-yearData[i-1].med)/yearData[i-1].med*100):null;
-  }
-  yearData[0].var=null;
-
-  const first=yearData[0],last=yearData[yearData.length-1];
-  const totalVar=first.med>0?((last.med-first.med)/first.med*100):0;
-  const maxP=Math.max(...yearData.map(v=>v.med));
-  const minP=Math.min(...yearData.map(v=>v.med));
-
-  // District-level detail
-  const distData=distKeys.map(dk=>{
-    const dv=limaDists[dk];
-    const yrs=Object.keys(dv.años||{}).sort();
-    const latest=yrs.length?dv.años[yrs[yrs.length-1]]:null;
-    const earliest=yrs.length?dv.años[yrs[0]]:null;
-    const latestYr=yrs[yrs.length-1]||'';
-    const nYrs=yrs.filter(y=>(dv.años[y].n_tasaciones||0)>=5).length;
-    const varTotal=earliest&&latest&&earliest.mediana_usd_m2>0?((latest.mediana_usd_m2-earliest.mediana_usd_m2)/earliest.mediana_usd_m2*100):null;
-    return{dist:dk,normDist:_dmND(dk,'tas'),total:dv.total_tasaciones,latest:latest?.mediana_usd_m2||0,latestYr,nYrs,varTotal,yrs};
-  }).sort((a,b)=>b.total-a.total);
-
-  const nSrc=1;
-  const totalN=yearData.reduce((s,y)=>s+y.n,0);
-  const conf=_dmConf(totalN,nSrc,'lima',80,90);
-
-  const chartH=180;
-  const barW=Math.max(36,Math.min(60,Math.floor(600/(yearData.length+1))));
-  const chartW=yearData.length*(barW+10)+20;
-  const bars=yearData.map((v,i)=>{
-    const h=Math.max(6,Math.round(((v.med-minP*0.85)/(maxP*1.05-minP*0.85))*chartH));
-    const x=i*(barW+10)+10;
-    const clr=v.var!==null?(v.var>=0?'var(--purple)':'var(--amber)'):'var(--purple)';
-    return`<div style="position:absolute;bottom:0;left:${x}px;width:${barW}px;text-align:center">
-      ${v.var!==null?`<div style="font-size:.58rem;font-weight:700;color:${clr};margin-bottom:2px">${v.var>=0?'+':''}${v.var.toFixed(1)}%</div>`:'<div style="height:14px"></div>'}
-      <div style="height:${h}px;background:var(--purple);border-radius:4px 4px 0 0;opacity:.85;cursor:default" title="${v.year}: $${fmtNum(v.med)}/m² · n=${fmtNum(v.n)} · ${v.nDist} dist."></div>
-      <div style="font-size:.58rem;color:var(--txt-muted);margin-top:3px">${v.year}</div>
-    </div>`;
-  }).join('');
-
-  // Temporal gaps
-  const gapYears=[];
-  for(let i=1;i<validYears.length;i++){
-    const diff=parseInt(validYears[i])-parseInt(validYears[i-1]);
-    if(diff>1){for(let g=1;g<diff;g++)gapYears.push(String(parseInt(validYears[i-1])+g));}
-  }
-
-  return`
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--purple)">$${fmtNum(last.med)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Mediana Pond. ${last.year}</div>
-        <div style="margin-top:6px">${_dmSBadge(last.n)}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:${totalVar>=0?'var(--green)':'var(--red)'}">${totalVar>=0?'+':''}${totalVar.toFixed(1)}%</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Var. ${first.year}–${last.year}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--txt)">${fmtNum(totalN)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Tasaciones Totales</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--txt)">${distKeys.length}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Distritos Lima</div>
-      </div></div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.chart||''} Tendencia Tasaciones — Lima Metropolitana</h3><span style="font-size:.68rem;color:var(--txt-muted)">${first.year}–${last.year} · Mediana ponderada USD/m²</span></div>
-      <div class="card-body" style="overflow-x:auto">
-        <div style="position:relative;height:${chartH+50}px;min-width:${chartW}px">
-          ${bars}
-        </div>
-        ${gapYears.length?'<div style="margin-top:8px;font-size:.68rem;color:var(--amber);font-style:italic">Gaps temporales: '+gapYears.join(', ')+' — sin muestra suficiente, no se interpoló.</div>':''}
-      </div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Serie Anual Detallada</h3><span style="font-size:.68rem;color:var(--txt-muted)">Mediana ponderada por muestra distrital</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Año</th><th>Mediana USD/m²</th><th>Tasaciones</th><th>Distritos</th><th>Variación</th></tr></thead><tbody>
-          ${yearData.map(v=>{const vc=v.var!==null?(v.var>=0?'var(--green)':'var(--red)'):'';return`<tr><td><strong>${v.year}</strong></td><td style="font-weight:700">$${fmtNum(v.med)}</td><td>${fmtNum(v.n)}</td><td>${v.nDist}</td><td>${v.var!==null?'<span style="color:'+vc+';font-weight:600">'+(v.var>=0?'+':'')+v.var.toFixed(1)+'%</span>':'—'}</td></tr>`;}).join('')}
-        </tbody></table>
-      </div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Cobertura por Distrito</h3><span style="font-size:.68rem;color:var(--txt-muted)">${distData.length} distritos con ≥20 tasaciones</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto;max-height:400px;overflow-y:auto">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>Total</th><th>Última Med.</th><th>Año</th><th>Periodos</th><th>Var. Total</th></tr></thead><tbody>
-          ${distData.map(d=>{const dc=d.varTotal!==null?(d.varTotal>=0?'var(--green)':'var(--red)'):'';return`<tr><td><strong>${esc(d.normDist||d.dist)}</strong></td><td>${fmtNum(d.total)}</td><td style="font-weight:700">${d.latest?'$'+fmtNum(d.latest):'—'}</td><td>${d.latestYr}</td><td>${d.nYrs}</td><td>${d.varTotal!==null?'<span style="color:'+dc+';font-weight:600">'+(d.varTotal>=0?'+':'')+d.varTotal.toFixed(1)+'%</span>':'—'}</td></tr>`;}).join('')}
-        </tbody></table>
-      </div>
-    </div>
-
-    <div style="font-size:.72rem;color:var(--txt-muted);margin-bottom:6px"><strong>Fuente:</strong> ${esc(tas.metadata?.fuente||'Tasaciones')} · Periodo: ${esc(tas.metadata?.periodo||'')} · ${fmtNum(tas.metadata?.total_registros_con_valor_unitario||0)} registros con valor unitario</div>
-    <div style="font-size:.68rem;color:var(--txt-muted);font-style:italic;margin-bottom:12px">Valores de tasación representan valor referencial de mercado. No mezclar con precios de oferta (R-COMP-01). Periodos sin muestra suficiente omitidos (sin interpolación).</div>
-    ${_dmTrust(conf,nSrc,totalN,0,'Lima Metropolitana · Tasaciones')}`;
-}
-
-// ── I-05: Valuation Gap ──
-function _dmRenderGap(){
-  if(!_dmDist){_dmView='distrito';return _dmRenderDistrito();}
-
-  const props=_pubs.filter(p=>p.op==='Venta'&&p.district===_dmDist&&p.cur==='$'&&p.price>0&&p.area>0)
-    .map(p=>({id:p.id,address:p.address||p.desc||'Sin dirección',type:p.type||'Otro',price:p.price,area:p.area,ppm2:p.price/p.area,beds:p.beds||0}))
-    .sort((a,b)=>a.ppm2-b.ppm2);
-  if(!props.length)return'<div class="dm-empty"><p>No hay propiedades en '+esc(_dmDist)+' para analizar brecha.</p></div>';
-
-  const selId=_dmPropId||props[0].id;
-  const prop=props.find(p=>p.id===selId)||props[0];
-
-  // Build benchmark from I-02 district data (reuse same logic)
-  let vDist=_pubs.filter(p=>p.op==='Venta'&&p.district===_dmDist&&p.cur==='$'&&p.price>0&&p.area>0);
-  const sameType=vDist.filter(p=>p.type===prop.type);
-  const useType=sameType.length>=10;
-  const benchPop=useType?sameType:vDist;
-  const rawPm2=benchPop.map(p=>p.price/p.area);
-  const pm2=_dmClean(rawPm2);
-  const n=pm2.length;
-
-  const propSel=`<div class="filter-bar" style="margin-bottom:20px">
-    <select onchange="_dmNav('gap',undefined,undefined,this.value)" style="padding:6px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:.82rem;background:var(--bg-card);color:var(--txt);max-width:500px">
-      ${props.map(p=>`<option value="${esc(p.id)}"${p.id===selId?' selected':''}>${esc(truncate(p.address,40))} — $${fmtNum(Math.round(p.ppm2))}/m²</option>`).join('')}
-    </select>
-  </div>`;
-
-  if(n<10){
-    return propSel+`<div class="section-card"><div class="card-body"><div class="dm-empty">
-      <p><strong>Datos insuficientes</strong></p>
-      <p>Se requieren al menos 10 propiedades comparables para calcular brecha de valoración en ${esc(_dmDist)}.</p>
-      <p style="margin-top:8px">${_dmSBadge(n)}</p>
-    </div></div></div>`;
-  }
-
-  const med=_mktMedian(pm2);
-  const p25=_mktPct(pm2,.25),p75=_mktPct(pm2,.75);
-  const ppm2=prop.ppm2;
-  const diffAbs=ppm2-med;
-  const diffPct=med>0?((ppm2-med)/med*100):0;
-
-  // Percentile
-  const sorted=[...pm2].sort((a,b)=>a-b);
-  let rank=0;
-  for(let i=0;i<sorted.length;i++){if(sorted[i]<=ppm2)rank=i+1;}
-  const pctile=Math.round((rank/sorted.length)*100);
-
-  // Gather reference benchmarks from other sources
-  const refs=[];
-  refs.push({label:'Oferta Reco (I-02)',val:med,n:n,source:'Asking prices',color:'var(--blue)'});
-
-  // Tasaciones reference
-  const tas=_marketData.tasFull;
-  let tasMed=null,tasYr='',tasN=0;
-  if(tas?.distritos){
-    for(const[tk,tv]of Object.entries(tas.distritos)){
-      if(_dmND(tk,'tas')===_dmDist){
-        const yrs=Object.keys(tv.años||{}).sort();
-        const lat=yrs.length?tv.años[yrs[yrs.length-1]]:null;
-        if(lat&&lat.mediana_usd_m2&&lat.n_tasaciones>=10){
-          tasMed=lat.mediana_usd_m2;tasYr=yrs[yrs.length-1];tasN=lat.n_tasaciones;
-          refs.push({label:'Tasación '+tasYr,val:tasMed,n:tasN,source:'Valor referencial',color:'var(--purple)'});
-        }
-        break;
-      }
-    }
-  }
-
-  // BCRP reference
-  let bcrpMed=null;
-  if(_marketData.bcrp?.por_distrito_2025){
-    for(const[bk,bv]of Object.entries(_marketData.bcrp.por_distrito_2025)){
-      if(_dmND(bk,'bcrp')===_dmDist){
-        bcrpMed=bv.mediana_usd_m2;
-        refs.push({label:'BCRP 2025',val:bcrpMed,n:null,source:'Mediana departamental',color:'var(--green)'});
-        break;
-      }
-    }
-  }
-
-  const nSrc=refs.length;
-  const qPct=rawPm2.length?(pm2.length/rawPm2.length*100):0;
-  const conf=_dmConf(n,nSrc,'distrito',90,qPct);
-
-  // Gap summary for each reference
-  const gapRows=refs.map(r=>{
-    const gap=ppm2-r.val;
-    const gapPct=r.val>0?((ppm2-r.val)/r.val*100):0;
-    return{...r,gap,gapPct};
-  });
-
-  // Position label (statistical, never evaluative)
-  let posLabel,posClr;
-  if(Math.abs(diffPct)<=5){posLabel='Dentro del rango de referencia del mercado';posClr='var(--green)';}
-  else if(diffPct>20){posLabel='Significativamente por encima de la referencia';posClr='var(--amber)';}
-  else if(diffPct>5){posLabel='Por encima de la referencia del mercado';posClr='var(--amber)';}
-  else if(diffPct<-20){posLabel='Significativamente por debajo de la referencia';posClr='var(--blue)';}
-  else{posLabel='Por debajo de la referencia del mercado';posClr='var(--blue)';}
-
-  // Gauge for gap
-  const gaugeMin=Math.max(0,Math.min(...refs.map(r=>r.val),ppm2)*0.8);
-  const gaugeMax=Math.max(...refs.map(r=>r.val),ppm2)*1.15;
-  const gaugeRange=gaugeMax-gaugeMin;
-  const propPos=Math.max(0,Math.min(100,((ppm2-gaugeMin)/gaugeRange)*100));
-  const medPos=((med-gaugeMin)/gaugeRange)*100;
-
-  return propSel+`
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Propiedad Analizada</h3></div>
-      <div class="card-body">
-        <div style="display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center">
-          <div>
-            <div style="font-weight:700;font-size:1rem">${esc(prop.address)}</div>
-            <div style="color:var(--txt-muted);font-size:.82rem;margin-top:4px">${esc(prop.type)} · ${prop.beds?prop.beds+' dorm · ':''}${fmtNum(Math.round(prop.area))} m² · $${fmtNum(prop.price)}</div>
-          </div>
-          <div style="text-align:right">
-            <div style="font-size:2rem;font-weight:800;color:${posClr}">$${fmtNum(Math.round(ppm2))}</div>
-            <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">USD/m²</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Brecha de Valoración</h3><span style="font-size:.68rem;color:var(--txt-muted)">${esc(_dmDist)} · ${useType?esc(prop.type):'Todos los tipos'} · Percentil ${pctile}</span></div>
-      <div class="card-body">
-        <div style="text-align:center;margin-bottom:16px">
-          <div style="font-size:1.4rem;font-weight:800;color:${posClr}">${diffPct>=0?'+':''}${diffPct.toFixed(1)}%</div>
-          <div style="font-size:.78rem;color:var(--txt-muted);margin-top:2px">vs. mediana de oferta del distrito</div>
-          <div style="font-size:.88rem;color:${posClr};margin-top:8px;font-weight:600">${esc(posLabel)}</div>
-        </div>
-
-        <div class="dm-gauge">
-          <div class="dm-gauge-bg" style="position:relative">
-            ${refs.map(r=>{
-              const pos=((r.val-gaugeMin)/gaugeRange)*100;
-              return'<div style="position:absolute;left:'+pos.toFixed(1)+'%;top:0;width:2px;height:100%;background:'+r.color+';opacity:.6" title="'+esc(r.label)+': $'+fmtNum(Math.round(r.val))+'"></div>';
-            }).join('')}
-          </div>
-          <div class="dm-gauge-mk" style="left:${propPos}%" title="Precio observado"></div>
-          <div class="dm-gauge-lbl" style="left:${propPos}%;color:${posClr}">$${fmtNum(Math.round(ppm2))}</div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--txt-muted);margin-top:4px">
-          <span>$${fmtNum(Math.round(gaugeMin))}</span>
-          <span>$${fmtNum(Math.round(gaugeMax))}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Comparativa con Referencias (R-CROSS-01)</h3><span style="font-size:.68rem;color:var(--txt-muted)">Diferencia entre precio observado y cada fuente</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Referencia</th><th>Valor Ref.</th><th>Precio Obs.</th><th>Diferencia</th><th>%</th><th>Fuente</th></tr></thead><tbody>
-          ${gapRows.map(r=>{
-            const clr=r.gapPct>=0?'var(--amber)':'var(--blue)';
-            return`<tr><td><strong style="color:${r.color}">${esc(r.label)}</strong></td><td style="font-weight:700">$${fmtNum(Math.round(r.val))}</td><td>$${fmtNum(Math.round(ppm2))}</td><td style="font-weight:700;color:${clr}">${r.gap>=0?'+':''}$${fmtNum(Math.abs(Math.round(r.gap)))}</td><td style="font-weight:700;color:${clr}">${r.gapPct>=0?'+':''}${r.gapPct.toFixed(1)}%</td><td style="font-size:.72rem;color:var(--txt-muted)">${esc(r.source)}${r.n?' · n='+fmtNum(r.n):''}</td></tr>`;
-          }).join('')}
-        </tbody></table>
-      </div>
-    </div>
-
-    <div style="margin-bottom:20px;padding:14px;background:var(--bg);border-radius:var(--r);font-size:.78rem;border-left:3px solid ${posClr}">
-      <strong>Explicación estadística:</strong> El precio observado de esta propiedad ($${fmtNum(Math.round(ppm2))}/m²) se sitúa en el <strong>percentil ${pctile}</strong>${useType?' entre propiedades tipo '+esc(prop.type):''} en ${esc(_dmDist)}, con una diferencia de <strong>${diffPct>=0?'+':''}${diffPct.toFixed(1)}%</strong> respecto a la mediana de oferta del distrito ($${fmtNum(Math.round(med))}/m²).
-      ${tasMed!==null?' La referencia de tasaciones ('+tasYr+') para este distrito es $'+fmtNum(Math.round(tasMed))+'/m², diferencia de '+(ppm2-tasMed>=0?'+':'')+((ppm2-tasMed)/tasMed*100).toFixed(1)+'%.':''}
-      ${bcrpMed!==null?' El BCRP reporta $'+fmtNum(Math.round(bcrpMed))+'/m² para este distrito.':''}
-      ${n>=30?' La muestra es estadísticamente confiable (n='+n+').':' La muestra es indicativa (n='+n+'); interpretar con cautela.'}
-      <div style="margin-top:8px;font-style:italic;color:var(--txt-muted)">Cada fuente refleja una población diferente (R-COMP-01). Las diferencias no implican valoración correcta o incorrecta; son posiciones relativas respecto a cada referencia.</div>
-    </div>
-
-    ${_dmTrust(conf,nSrc,n,rawPm2.length-pm2.length,_dmDist+(useType?' · '+prop.type:''))}`;
-}
-
-// ── I-07: Ratio Market / Arancelario ──
-function _dmRenderRatio(){
-  const mef=_marketData.mef;
-  if(!mef?.lima_zonas)return'<div class="dm-empty"><p><strong>Sin datos arancelarios</strong></p><p>No se encontraron datos de valores arancelarios MEF.</p></div>';
-
-  // Group arancelario zones by district
-  const aranByDist={};
-  for(const[k,v]of Object.entries(mef.lima_zonas)){
-    if(!aranByDist[v.distrito])aranByDist[v.distrito]={zones:[],vals:[]};
-    aranByDist[v.distrito].zones.push({key:k,val:v.valor_usd_m2,uso:v.uso,zona:v.zona_arancel});
-    aranByDist[v.distrito].vals.push(v.valor_usd_m2);
-  }
-
-  // Calculate ratio for each district with governance
-  const rows=[];
-  const insufficient=[];
-  for(const[dist,aran]of Object.entries(aranByDist)){
-    const dProps=_pubs.filter(p=>p.op==='Venta'&&p.district===dist&&p.cur==='$'&&p.price>0&&p.area>0);
-    const rawPm2=dProps.map(p=>p.price/p.area);
-    const pm2=_dmClean(rawPm2);
-    const n=pm2.length;
-    if(n<10){insufficient.push({dist,n,rawN:rawPm2.length});continue;}
-
-    const mktMed=_mktMedian(pm2);
-    const aranMed=_mktMedian(aran.vals);
-    if(aranMed<=0)continue;
-    const ratio=mktMed/aranMed;
-    const diffAbs=mktMed-aranMed;
-    const diffPct=(diffAbs/aranMed)*100;
-    const p25=_mktPct(pm2,.25),p75=_mktPct(pm2,.75);
-    const iqr=p75-p25;
-    const disp=mktMed>0?(iqr/mktMed*100):0;
-    const nSrc=2;
-    const qPct=rawPm2.length?(pm2.length/rawPm2.length*100):0;
-    const conf=_dmConf(n,nSrc,'distrito',90,qPct);
-    rows.push({dist,n,rawN:rawPm2.length,mktMed,aranMed,ratio,diffAbs,diffPct,p25,p75,disp,conf,zones:aran.zones,outliers:rawPm2.length-pm2.length});
-  }
-  rows.sort((a,b)=>b.ratio-a.ratio);
-
-  if(!rows.length)return'<div class="dm-empty"><p><strong>Datos insuficientes</strong></p><p>Ningún distrito cumple los requisitos mínimos de muestra (n≥10) para calcular el ratio.</p></div>';
-
-  const avgRatio=rows.reduce((s,r)=>s+r.ratio,0)/rows.length;
-  const maxRatio=rows[0];
-  const minRatio=rows[rows.length-1];
-  const totalN=rows.reduce((s,r)=>s+r.n,0);
-
-  const overallConf=_dmConf(totalN,2,'lima',90,90);
-
-  // Ratio category (descriptive, not evaluative)
-  const ratioLabel=(r)=>{
-    if(r>=3)return{label:'Mercado >3x arancelario',clr:'var(--red)'};
-    if(r>=2)return{label:'Mercado 2-3x arancelario',clr:'var(--amber)'};
-    if(r>=1.5)return{label:'Mercado 1.5-2x arancelario',clr:'var(--amber2,var(--amber))'};
-    if(r>=1)return{label:'Mercado cercano al arancelario',clr:'var(--green)'};
-    return{label:'Mercado por debajo del arancelario',clr:'var(--blue)'};
+function _mmCompute(){
+  const tc=_mmTCval();
+  const isDepa=p=>(p.type||'')==='Departamento';
+  const usd=p=>p.cur==='S/'?p.price/tc:p.price;   // venta → US$
+  const pen=p=>p.cur==='S/'?p.price:p.price*tc;   // alquiler → S/
+  const D={};
+  // prioridad del nombre que se muestra: oferta > cierres > BCRP > tasaciones/MEF
+  const dist=(name,prio)=>{
+    const k=_mmKey(name);if(!k)return null;
+    if(!D[k])D[k]={key:k,name:'',prio:-1,dept:'',venta:[],alq:[],alqM2:[],cierre:[],nVenta:0,nAlq:0,nHist:0,types:{},tasSerie:[],tas:null,bcrp:null,mef:[]};
+    const d=D[k];if(prio>d.prio){d.prio=prio;d.name=name;}return d;
   };
 
-  // Ranking chart
-  const maxR=Math.max(...rows.map(r=>r.ratio));
-  const rankBars=rows.map(r=>{
-    const rl=ratioLabel(r.ratio);
-    const w=Math.max(8,Math.round((r.ratio/maxR)*100));
-    return`<div class="stat-row" style="cursor:pointer" onclick="_dmNav('distrito','${esc(r.dist).replace(/'/g,"\\'")}')">
-      <div class="stat-label" style="min-width:130px" title="${esc(r.dist)}">${esc(r.dist.length>18?r.dist.slice(0,16)+'…':r.dist)}</div>
-      <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${w}%;background:${rl.clr}"></div></div>
-      <div class="stat-val" style="min-width:50px;font-weight:700">${r.ratio.toFixed(2)}x</div>
-    </div>`;
-  }).join('');
-
-  return`
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--amber)">${avgRatio.toFixed(2)}x</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Ratio Promedio</div>
-        <div style="font-size:.66rem;color:var(--txt-muted);margin-top:4px">Mercado / Arancelario</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--red)">${maxRatio.ratio.toFixed(2)}x</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Ratio Máximo</div>
-        <div style="font-size:.66rem;color:var(--txt-muted);margin-top:4px">${esc(maxRatio.dist)}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--green)">${minRatio.ratio.toFixed(2)}x</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Ratio Mínimo</div>
-        <div style="font-size:.66rem;color:var(--txt-muted);margin-top:4px">${esc(minRatio.dist)}</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--txt)">${rows.length}/${rows.length+insufficient.length}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Distritos Disponibles</div>
-        <div style="margin-top:6px">${_dmSBadge(totalN)}</div>
-      </div></div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.chart||''} Ranking Ratio Mercado / Arancelario</h3><span style="font-size:.68rem;color:var(--txt-muted)">${rows.length} distritos · Valor de oferta / valor arancelario MEF 2025</span></div>
-      <div class="card-body">
-        ${rankBars}
-      </div>
-    </div>
-
-    <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Detalle por Distrito</h3><span style="font-size:.68rem;color:var(--txt-muted)">Ratio = Mediana oferta USD/m² / Mediana arancelario USD/m²</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>Mercado (med.)</th><th>Arancelario (med.)</th><th>Ratio</th><th>Diferencia</th><th>n</th><th>Confianza</th></tr></thead><tbody>
-          ${rows.map(r=>{const rl=ratioLabel(r.ratio);return`<tr style="cursor:pointer" onclick="_dmNav('distrito','${esc(r.dist).replace(/'/g,"\\'")}')">
-            <td><strong>${esc(r.dist)}</strong></td>
-            <td style="font-weight:700">$${fmtNum(Math.round(r.mktMed))}</td>
-            <td>$${fmtNum(Math.round(r.aranMed))}</td>
-            <td style="font-weight:800;color:${rl.clr}">${r.ratio.toFixed(2)}x</td>
-            <td style="color:${r.diffPct>=0?'var(--amber)':'var(--blue)'};font-weight:600">${r.diffPct>=0?'+':''}${r.diffPct.toFixed(0)}%</td>
-            <td>${_dmSBadge(r.n)}</td>
-            <td>${_dmCBadge(r.conf)}</td>
-          </tr>`;}).join('')}
-        </tbody></table>
-      </div>
-    </div>
-
-    ${rows.length>=3?`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Zonas Arancelarias por Distrito</h3><span style="font-size:.68rem;color:var(--txt-muted)">Detalle de zonas MEF utilizadas en el cálculo</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto;max-height:400px;overflow-y:auto">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>Zona</th><th>Arancel.</th><th>Uso</th><th>Zona MEF</th></tr></thead><tbody>
-          ${rows.map(r=>r.zones.map(z=>'<tr><td><strong>'+esc(r.dist)+'</strong></td><td>'+esc(z.key.replace(/_/g,' '))+'</td><td style="font-weight:700">$'+fmtNum(z.val)+'</td><td style="font-size:.72rem;color:var(--txt-muted)">'+esc(z.uso)+'</td><td>'+esc(z.zona)+'</td></tr>').join('')).join('')}
-        </tbody></table>
-      </div>
-    </div>`:''}
-
-    ${insufficient.length?`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>Distritos No Disponibles</h3><span style="font-size:.68rem;color:var(--txt-muted)">${insufficient.length} distritos con muestra insuficiente (n<10)</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>Propiedades</th><th>Estado</th></tr></thead><tbody>
-          ${insufficient.sort((a,b)=>b.n-a.n).map(r=>'<tr><td>'+esc(r.dist)+'</td><td>'+r.rawN+'</td><td>'+_dmSBadge(r.n)+'</td></tr>').join('')}
-        </tbody></table>
-      </div>
-    </div>`:''}
-
-    <div style="margin-bottom:20px;padding:14px;background:var(--bg);border-radius:var(--r);font-size:.78rem;border-left:3px solid var(--amber)">
-      <strong>Metodología:</strong> El ratio se calcula como Mediana de oferta USD/m² (fuente: publicaciones Reco) dividido por Mediana de valor arancelario USD/m² (fuente: MEF RM N°255-2025-EF/15, vigencia 2025). Cada fuente representa una población diferente: los valores arancelarios son valores de referencia oficiales para autoavalúo, mientras que los precios de oferta son asking prices del mercado (R-CROSS-02). El ratio describe cuántas veces el valor observado de mercado representa respecto al valor arancelario oficial. Se aplicó remoción de outliers por IQR y un mínimo de 10 registros por distrito.
-      <div style="margin-top:8px;font-style:italic;color:var(--txt-muted)">Nota B2B: Los ratios con mayor diferencia sugieren zonas donde los valores oficiales están más desactualizados respecto al mercado. No implica valoración correcta o incorrecta de ninguna fuente.</div>
-    </div>
-
-    <div style="font-size:.72rem;color:var(--txt-muted);margin-bottom:6px"><strong>Fuente arancelario:</strong> ${esc(mef.metadata?.fuente||'MEF')} · ${esc(mef.metadata?.resolucion||'')} · Vigencia: ${esc(mef.metadata?.vigencia||'')}</div>
-    <div style="font-size:.72rem;color:var(--txt-muted);margin-bottom:6px"><strong>Fuente mercado:</strong> Publicaciones Reco · Tipo: asking prices · Moneda: USD/m² · TC ref: ${mef.metadata?.tipo_cambio_ref||'N/A'}</div>
-    <div style="font-size:.68rem;color:var(--txt-muted);font-style:italic;margin-bottom:12px">I-10 Propiedades Similares → V2 (pendiente). Comparable Finder no implementado en este sprint.</div>
-    ${_dmTrust(overallConf,2,totalN,rows.reduce((s,r)=>s+r.outliers,0),'Lima Metropolitana · Ratio Market/Arancelario')}`;
-}
-
-// ── Admin Raw wrapper ──
-function _dmRenderRaw(){
-  const a=computeMarketAnalytics();
-  const tabFn=(t)=>`_marketTab='${t}';_mktFilters={tipo:'',distrito:'',departamento:''};renderMarket(document.getElementById('mainContent'))`;
-  return`
-    <div class="tab-bar" style="flex-wrap:wrap;margin-bottom:0;border-bottom:1px solid var(--border)">
-      <button class="tab-btn${_marketTab==='resumen'?' active':''}" onclick="${tabFn('resumen')}">Resumen</button>
-      <button class="tab-btn${_marketTab==='venta'?' active':''}" onclick="${tabFn('venta')}">Venta</button>
-      <button class="tab-btn${_marketTab==='alquiler'?' active':''}" onclick="${tabFn('alquiler')}">Alquiler</button>
-      <button class="tab-btn${_marketTab==='transacciones'?' active':''}" onclick="${tabFn('transacciones')}">Transacciones</button>
-      <button class="tab-btn${_marketTab==='tasaciones'?' active':''}" onclick="${tabFn('tasaciones')}">Tasaciones</button>
-      <button class="tab-btn${_marketTab==='tendencias'?' active':''}" onclick="${tabFn('tendencias')}">Tendencias</button>
-      <button class="tab-btn${_marketTab==='valorizacion'?' active':''}" onclick="${tabFn('valorizacion')}">Valorización</button>
-    </div>
-    <div style="margin-top:16px">${renderMarketTab(a)}</div>`;
-}
-
-// ═══════════════════════════════════════════════════════════════
-// MARKET DATA (Admin Raw — preserved original)
-// ═══════════════════════════════════════════════════════════════
-let _marketTab='resumen';
-let _mktFilters={tipo:'',distrito:'',departamento:''};
-
-function _mktMedian(arr){if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
-
-function _mktPct(arr,p){if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b);const i=Math.floor(s.length*p);return s[Math.min(i,s.length-1)];}
-
-function _mktSetFilter(key,val){_mktFilters[key]=val;renderMarket(document.getElementById('mainContent'));}
-
-function _mktFilterBar(opts){
-  const tipos=(opts.tipos||[]).sort();
-  const distritos=(opts.distritos||[]).sort();
-  const departamentos=(opts.departamentos||[]).sort();
-  const parts=[];
-  if(tipos.length>1)parts.push(`<select onchange="_mktSetFilter('tipo',this.value)" style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:.78rem;background:var(--bg-card);color:var(--txt)"><option value="">Todos los tipos</option>${tipos.map(t=>`<option value="${esc(t)}"${_mktFilters.tipo===t?' selected':''}>${esc(t)}</option>`).join('')}</select>`);
-  if(departamentos.length>1)parts.push(`<select onchange="_mktSetFilter('departamento',this.value)" style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:.78rem;background:var(--bg-card);color:var(--txt)"><option value="">Todos los departamentos</option>${departamentos.map(d=>`<option value="${esc(d)}"${_mktFilters.departamento===d?' selected':''}>${esc(d)}</option>`).join('')}</select>`);
-  if(distritos.length>1){
-    const filtered=_mktFilters.departamento?distritos.filter(d=>(opts.distDept||{})[d]===_mktFilters.departamento):distritos;
-    parts.push(`<select onchange="_mktSetFilter('distrito',this.value)" style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:.78rem;background:var(--bg-card);color:var(--txt)"><option value="">Todos los distritos</option>${filtered.map(d=>`<option value="${esc(d)}"${_mktFilters.distrito===d?' selected':''}>${esc(d)}</option>`).join('')}</select>`);
-  }
-  const hasFilter=_mktFilters.tipo||_mktFilters.distrito||_mktFilters.departamento;
-  if(hasFilter)parts.push(`<button onclick="_mktFilters={tipo:'',distrito:'',departamento:''};renderMarket(document.getElementById('mainContent'))" class="btn btn-outline btn-sm" style="font-size:.72rem">Limpiar filtros</button>`);
-  if(!parts.length)return'';
-  return`<div class="filter-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">${parts.join('')}${opts.countLabel?`<span style="margin-left:auto;font-size:.72rem;color:var(--txt-muted);align-self:center">${opts.countLabel}</span>`:''}</div>`;
-}
-
-function _mktApplyFilters(items,getType,getDist,getDept){
-  let r=items;
-  if(_mktFilters.tipo)r=r.filter(x=>getType(x)===_mktFilters.tipo);
-  if(_mktFilters.departamento)r=r.filter(x=>getDept(x)===_mktFilters.departamento);
-  if(_mktFilters.distrito)r=r.filter(x=>getDist(x)===_mktFilters.distrito);
-  return r;
-}
-
-function computeMarketAnalytics(){
-  const ventas=_pubs.filter(p=>p.op==='Venta');
-  const alquileres=_pubs.filter(p=>p.op==='Alquiler');
-  const hist=_historicos;
-  const d=_marketData;
-  const tasFull=d.tasFull;
-  const tas=tasFull||d.tasaciones;
-  const bcrp=d.bcrp;
-  const histMarket=d.histMarket;
-
-  const ventasUsd=ventas.filter(p=>p.cur==='$'&&p.price>0);
-  const ventasArea=ventasUsd.filter(p=>p.area>0);
-  const ventasPpm2=ventasArea.map(p=>p.price/p.area).filter(v=>v>10&&v<50000);
-
-  const alqUsd=alquileres.filter(p=>p.cur==='$'&&p.price>0&&p.price<20000);
-  const alqPen=alquileres.filter(p=>p.cur==='S/'&&p.price>0&&p.price<50000);
-
-  const byDistrict={};
-  ventasUsd.forEach(p=>{const dd=p.district||'Otro';if(!byDistrict[dd])byDistrict[dd]={ventas:[],alq:[],ppm2:[],count:0};byDistrict[dd].ventas.push(p.price);byDistrict[dd].count++;if(p.area>0){const pm=p.price/p.area;if(pm>10&&pm<50000)byDistrict[dd].ppm2.push(pm);}});
-  alqUsd.forEach(p=>{const dd=p.district||'Otro';if(!byDistrict[dd])byDistrict[dd]={ventas:[],alq:[],ppm2:[],count:0};byDistrict[dd].alq.push(p.price);});
-
-  const byType={};
-  ventas.forEach(p=>{const t=p.type||'Otro';byType[t]=(byType[t]||0)+1;});
-
-  const byBeds={};
-  ventas.filter(p=>p.beds>0&&p.beds<=6).forEach(p=>{const b=p.beds>=5?'5+':String(p.beds);byBeds[b]=(byBeds[b]||0)+1;});
-
-  let totalTas=0,totalDistritos=0;
-  const tasDistData=[];
-  if(tas&&tas.distritos){
-    const distNames=Object.keys(tas.distritos);
-    totalDistritos=distNames.length;
-    distNames.forEach(name=>{
-      const dd=tas.distritos[name];
-      const yrs=Object.keys(dd.años||{}).sort();
-      const total=dd.total_tasaciones||0;
-      totalTas+=total;
-      const latestYr=yrs[yrs.length-1]||'';
-      const latest=latestYr?(dd.años||{})[latestYr]:null;
-      const prevYrs=yrs.filter(y=>y<latestYr);
-      const prevYr=prevYrs[prevYrs.length-1]||'';
-      const prev=prevYr?(dd.años||{})[prevYr]:null;
-      tasDistData.push({name,dep:dd.departamento||'',total,latestYr,latest,prevYr,prev,years:yrs});
-    });
-  }
-
-  const histData=histMarket?.historicos||[];
-  const histWithPm2=histData.filter(h=>h.precio_m2_usd>0);
-  const histByDistrict={};
-  const histByYear={};
-  const histByType={};
-  histData.forEach(h=>{
-    const dd=h.distrito||'Otro';
-    if(!histByDistrict[dd])histByDistrict[dd]={count:0,pm2:[],prices:[],dept:h.departamento};
-    histByDistrict[dd].count++;
-    if(h.precio_m2_usd>0)histByDistrict[dd].pm2.push(h.precio_m2_usd);
-    if(h.precio_prop_usd>0)histByDistrict[dd].prices.push(h.precio_prop_usd);
-    const ym=(h.fecha_venta||'').match(/(\d{4})/);
-    const yr=ym?ym[1]:'?';
-    if(!histByYear[yr])histByYear[yr]={count:0,pm2:[],prices:[]};
-    histByYear[yr].count++;
-    if(h.precio_m2_usd>0)histByYear[yr].pm2.push(h.precio_m2_usd);
-    if(h.precio_prop_usd>0)histByYear[yr].prices.push(h.precio_prop_usd);
-    const t=h.tipo||'Otro';
-    if(!histByType[t])histByType[t]={count:0,pm2:[]};
-    histByType[t].count++;
-    if(h.precio_m2_usd>0)histByType[t].pm2.push(h.precio_m2_usd);
+  // ── Oferta (publicaciones aprobadas: inventario de Equipo Reco + usuarios)
+  const act=_pubs.filter(p=>p.status==='approved'&&p.price>0);
+  const ventas=act.filter(p=>p.op==='Venta'),alqs=act.filter(p=>p.op==='Alquiler');
+  const ventaPm2=[],alqPen=[],alqM2=[];
+  ventas.forEach(p=>{
+    const d=dist(p.district,3);if(d){d.nVenta++;if(!d.dept&&p.department)d.dept=p.department;}
+    const t=p.type||'Otros';
+    if(d&&t!=='Terreno'&&t!=='Otros'&&p.area>0){const v=usd(p)/p.area;if(v>100&&v<20000)(d.types[t]=d.types[t]||[]).push(v);}
+    if(isDepa(p)&&p.area>0){const v=usd(p)/p.area;if(v>100&&v<20000){ventaPm2.push(v);if(d)d.venta.push(v);}}
+  });
+  alqs.forEach(p=>{
+    const d=dist(p.district,3);if(d)d.nAlq++;
+    if(!isDepa(p))return;const v=pen(p);if(!(v>300&&v<100000))return;
+    alqPen.push(v);if(d)d.alq.push(v);
+    if(p.area>0){const m=v/p.area;alqM2.push(m);if(d)d.alqM2.push(m);}
   });
 
-  const priceRanges=[{label:'< $50K',min:0,max:50000},{label:'$50K-150K',min:50000,max:150000},{label:'$150K-300K',min:150000,max:300000},{label:'$300K-500K',min:300000,max:500000},{label:'$500K-1M',min:500000,max:1000000},{label:'> $1M',min:1000000,max:Infinity}];
-  const priceRangeCounts=priceRanges.map(r=>({label:r.label,count:ventasUsd.filter(p=>p.price>=r.min&&p.price<r.max).length}));
+  // ── Cierres (ventas registradas, precio protegido): departamentos, últimos 5 años
+  const recs=(_marketData.histMarket&&_marketData.histMarket.historicos)||[];
+  const yrs=recs.map(r=>+_mmYear(r.fecha_venta)).filter(Boolean);
+  const lastYr=yrs.length?Math.max(...yrs):0,fromYr=lastYr-4;
+  const cierrePm2=[],cierreYr={};
+  recs.forEach(r=>{
+    const d=dist(r.distrito,2);if(d){d.nHist++;if(!d.dept&&r.departamento)d.dept=r.departamento;}
+    if(r.tipo!=='Departamento'||!(r.precio_m2_usd>0))return;
+    const y=+_mmYear(r.fecha_venta);if(!y)return;
+    (cierreYr[y]=cierreYr[y]||[]).push(r.precio_m2_usd);
+    if(y>=fromYr){cierrePm2.push(r.precio_m2_usd);if(d)d.cierre.push(r.precio_m2_usd);}
+  });
 
-  return{ventas,alquileres,hist,ventasUsd,ventasPpm2,alqUsd,alqPen,byDistrict,byType,byBeds,
-    totalTas:tas?.metadata?.total_registros_raw||totalTas,totalDistritos,tasDistData,
-    priceRangeCounts,bcrp,tas,mef:d.mef,zoni:d.zoni,
-    histData,histWithPm2,histByDistrict,histByYear,histByType,histMarket};
+  // ── BCRP: índice anual y precio por distrito
+  const bcrp=_marketData.bcrp||{};
+  Object.entries(bcrp.por_distrito_2025||{}).forEach(([n,v])=>{const d=dist(n,1);if(d)d.bcrp=v;});
+
+  // ── Tasaciones: valor de terreno por distrito y año (solo años con ≥ MM_MIN)
+  const tas=_marketData.tasFull||_marketData.tasaciones;
+  Object.entries((tas&&tas.distritos)||{}).forEach(([n,v])=>{
+    const d=dist(_dmND(n,'tas'),0);if(!d)return;
+    if(!d.dept&&v.departamento)d.dept=_dmTC(v.departamento);
+    d.tasSerie=Object.entries(v.años||{}).map(([y,a])=>({yr:y,med:a.mediana_usd_m2||0,n:a.n_tasaciones||0})).filter(a=>a.med>0&&a.n>=MM_MIN).sort((a,b)=>a.yr.localeCompare(b.yr));
+    // variación: los dos últimos años con 30+ tasaciones. Un salto de 40% o más
+    // en un año suele ser por la mezcla de inmuebles tasados: se marca "atípica".
+    const s20=d.tasSerie.filter(a=>a.n>=MM_VAR_MIN);
+    const last=d.tasSerie[d.tasSerie.length-1];
+    if(last)d.tas={yr:last.yr,med:last.med,n:last.n,varPct:null,varDesde:''};
+    if(s20.length>=2){const a=s20[s20.length-2],b=s20[s20.length-1],v=(b.med/a.med-1)*100;d.tas=d.tas||{};Object.assign(d.tas,Math.abs(v)<MM_VAR_MAX?{varPct:v,varDesde:a.yr,varHasta:b.yr}:{varAtipica:true,varDesde:a.yr,varHasta:b.yr});}
+  });
+
+  // ── MEF: valor arancelario (mediana de las zonas del distrito)
+  Object.values((_marketData.mef&&_marketData.mef.lima_zonas)||{}).forEach(z=>{if(z&&z.distrito&&z.valor_usd_m2>0){const d=dist(z.distrito,0);if(d)d.mef.push(z.valor_usd_m2);}});
+
+  const dists=Object.values(D).map(d=>{
+    const venta=_mmStats(d.venta),alq=_mmStats(d.alq),am2=_mmStats(d.alqM2),cierre=_mmStats(d.cierre);
+    const rent=venta.ok&&am2.ok?(am2.med*12/tc)/venta.med*100:null;
+    const types=Object.entries(d.types).map(([t,v])=>({tipo:t,st:_mmStats(v)})).sort((a,b)=>b.st.raw-a.st.raw);
+    return{...d,venta,alq,am2,cierre,rent,types,mefMed:d.mef.length?_mktMedian(d.mef):0};
+  }).filter(d=>d.name);
+
+  // ── Series de Lima
+  const bAnual=Object.entries(bcrp.data_anual||{}).map(([y,v])=>({yr:y.replace('_est',''),est:/_est/.test(y),precio:v.precio_promedio_usd_m2||0,varPct:v.variacion_anual_pct,indice:v.indice})).sort((a,b)=>a.yr.localeCompare(b.yr));
+  const cierreSerie=Object.entries(cierreYr).map(([y,v])=>({yr:y,..._mmStats(v)})).filter(s=>s.ok).sort((a,b)=>a.yr.localeCompare(b.yr));
+  const tasVar=dists.filter(d=>d.tas&&d.tas.varPct!=null).sort((a,b)=>b.tas.varPct-a.tas.varPct);
+
+  const venta=_mmStats(ventaPm2),alq=_mmStats(alqPen),am2=_mmStats(alqM2),cierre=_mmStats(cierrePm2);
+  // Brecha publicado vs. cierre: se compara dentro de cada distrito (la mezcla de
+  // distritos de cada fuente es distinta) y se toma la mediana.
+  const gaps=dists.filter(d=>d.venta.ok&&d.cierre.ok).map(d=>(d.venta.med/d.cierre.med-1)*100);
+  const brecha=gaps.length>=3?{pct:_mktMedian(gaps),n:gaps.length,min:Math.min(...gaps),max:Math.max(...gaps)}:null;
+  return{brecha,tc,venta,alq,am2,cierre,rent:venta.ok&&am2.ok?(am2.med*12/tc)/venta.med*100:null,
+    cierreDesde:fromYr,cierreHasta:lastYr,dists,bAnual,cierreSerie,tasVar,
+    nVentas:ventas.length,nAlqs:alqs.length,nHist:recs.length,
+    excluidos:{otros:ventas.filter(p=>!isDepa(p)).length,sinArea:ventas.filter(p=>isDepa(p)&&!(p.area>0)).length}};
+}
+
+// Frases listas para leer (y luego compartir). Solo usan valores con datos suficientes.
+function _mmInsights(m){
+  const out=[];
+  if(m.venta.ok)out.push(`El m² de un departamento en venta en Lima se ofrece a <strong>${_mmUsd(m.venta.med)}</strong> (mediana de ${fmtNum(m.venta.n)} publicaciones; la mitad está entre ${_mmUsd(m.venta.p25)} y ${_mmUsd(m.venta.p75)}).`);
+  const rk=m.dists.filter(d=>d.venta.ok).sort((a,b)=>b.venta.med-a.venta.med);
+  if(rk.length>=4){
+    out.push(`Distritos más caros por m²: ${rk.slice(0,3).map(d=>`<strong>${esc(d.name)}</strong> (${_mmUsd(d.venta.med)})`).join(', ')}. Más accesibles: ${rk.slice(-3).reverse().map(d=>`<strong>${esc(d.name)}</strong> (${_mmUsd(d.venta.med)})`).join(', ')}.`);
+  }
+  if(m.alq.ok)out.push(`Alquilar un departamento cuesta típicamente <strong>${_mmPen(m.alq.med)} al mes</strong> (${fmtNum(m.alq.n)} publicaciones).`);
+  if(m.rent!=null)out.push(`Rentabilidad bruta por alquiler estimada: <strong>${_mmPctTxt(m.rent).replace('+','')} al año</strong> (alquiler anual ÷ precio de venta, por m²).`);
+  if(m.brecha)out.push(`En los ${m.brecha.n} distritos con ambos datos, el precio publicado por m² está típicamente <strong>${_mmPctTxt(Math.abs(m.brecha.pct),0).replace('+','')} ${m.brecha.pct>=0?'por encima':'por debajo'}</strong> del de las ventas registradas ${m.cierreDesde}–${m.cierreHasta} (va de ${_mmPctTxt(m.brecha.min,0)} a ${_mmPctTxt(m.brecha.max,0)} según el distrito).`);
+  const b=m.bAnual[m.bAnual.length-1];
+  if(b&&b.varPct!=null)out.push(`Según el BCRP, el precio de departamentos en Lima ${b.varPct>=0?'subió':'bajó'} <strong>${_mmPctTxt(Math.abs(b.varPct)).replace('+','')}</strong> en ${b.yr}${b.est?' (estimado)':''}, a ${_mmUsd(b.precio)} por m².`);
+  const up=m.tasVar[0];
+  if(up&&up.tas.varPct>0)out.push(`Mayor alza del valor de terreno (tasaciones): <strong>${esc(up.name)}</strong>, ${_mmPctTxt(up.tas.varPct)} entre ${up.tas.varDesde} y ${up.tas.varHasta}.`);
+  return out;
+}
+
+function _mmNav(tab,dist){
+  _mmTab=tab;if(dist!==undefined)_mmDist=dist;
+  _ga(tab==='distritos'&&_mmDist?'district_view':'market_view',{view:tab,district:_mmDist||''});
+  renderMarket(document.getElementById('mainContent'));
+  const mc=document.getElementById('mainContent');if(mc&&mc.scrollTo)mc.scrollTo(0,0);
 }
 
 function renderMarket(el){
-  const tabs=[
-    {id:'panorama',label:'Panorama'},
-    {id:'distrito',label:'Distrito'},
-    {id:'posicion',label:'Posición'},
-    {id:'tendBcrp',label:'Tendencia BCRP'},
-    {id:'tendTas',label:'Tendencia Tas.'},
-    {id:'gap',label:'Brecha'},
-    {id:'ratio',label:'Ratio M/A'},
-    {id:'raw',label:'Admin Raw'}
-  ];
-  const tabBtns=tabs.map(t=>`<button class="tab-btn${_dmView===t.id?' active':''}" onclick="_dmNav('${t.id}')">${t.label}</button>`).join('');
-  const escD=_dmDist?_dmDist.replace(/'/g,"\\'"):'';
-  const crumb=_dmView==='distrito'&&_dmDist?`<div class="dm-crumb"><a href="#" onclick="_dmNav('panorama');return false">Panorama</a><span class="sep">›</span>${_dmDist}${_dmTipo?' · '+_dmTipo:''}</div>`:
-    _dmView==='posicion'?`<div class="dm-crumb"><a href="#" onclick="_dmNav('panorama');return false">Panorama</a><span class="sep">›</span>${_dmDist?`<a href="#" onclick="_dmNav('distrito','${escD}');return false">${_dmDist}</a><span class="sep">›</span>`:''} Posición</div>`:
-    _dmView==='gap'?`<div class="dm-crumb"><a href="#" onclick="_dmNav('panorama');return false">Panorama</a><span class="sep">›</span>${_dmDist?`<a href="#" onclick="_dmNav('distrito','${escD}');return false">${_dmDist}</a><span class="sep">›</span>`:''} Brecha</div>`:'';
-
+  const m=_mmCompute();
+  const tabs=[{id:'resumen',label:'Resumen'},{id:'distritos',label:'Distritos'},{id:'tendencias',label:'Tendencias'}];
+  let body='';
+  if(_mmTab==='distritos')body=_mmDist?_mmRenderFicha(m):_mmRenderDistritos(m);
+  else if(_mmTab==='tendencias')body=_mmRenderTendencias(m);
+  else body=_mmRenderResumen(m);
   el.innerHTML=`
     <div class="main-header">
-      <div><h1>Data de Mercado</h1><div class="subtitle">Inteligencia de mercado inmobiliario — análisis multi-fuente con gobernanza de datos</div></div>
+      <div>
+        <button class="mobile-menu" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        <h1>Mercado</h1>
+        <div class="subtitle">Precios, alquileres y tendencias por distrito · tipo de cambio S/ ${String(m.tc).replace('.',',')} por US$</div>
+      </div>
     </div>
     <div class="main-body">
       ${_dataBanner()}
-      <div class="tab-bar" style="flex-wrap:wrap">${tabBtns}</div>
-      ${crumb}
-      <div id="dmContent"></div>
+      <div class="tab-bar">${tabs.map(t=>`<button class="tab-btn${_mmTab===t.id?' active':''}" onclick="_mmNav('${t.id}','')">${t.label}</button>`).join('')}</div>
+      <div id="mmContent">${body}</div>
+      ${_mmMetodo(m)}
     </div>`;
-
-  const ct=document.getElementById('dmContent');
-  if(!ct)return;
-  if(_dmView==='panorama')ct.innerHTML=_dmRenderPanorama();
-  else if(_dmView==='distrito')ct.innerHTML=_dmRenderDistrito();
-  else if(_dmView==='posicion')ct.innerHTML=_dmRenderPosicion();
-  else if(_dmView==='tendBcrp')ct.innerHTML=_dmRenderTendBcrp();
-  else if(_dmView==='tendTas')ct.innerHTML=_dmRenderTendTas();
-  else if(_dmView==='gap')ct.innerHTML=_dmRenderGap();
-  else if(_dmView==='ratio')ct.innerHTML=_dmRenderRatio();
-  else if(_dmView==='raw')ct.innerHTML=_dmRenderRaw();
 }
 
-function renderMarketTab(a){
-  if(_marketTab==='resumen')return renderMktResumen(a);
-  if(_marketTab==='venta')return renderMktVenta(a);
-  if(_marketTab==='alquiler')return renderMktAlquiler(a);
-  if(_marketTab==='transacciones')return renderMktTransacciones(a);
-  if(_marketTab==='tasaciones')return renderMktTasaciones(a);
-  if(_marketTab==='tendencias')return renderMktTendencias(a);
-  if(_marketTab==='valorizacion')return renderMktValorizacion(a);
-  return'';
+function _mmKpi(label,val,sub,color){
+  return`<div class="section-card"><div class="card-body" style="padding:16px 14px">
+    <div style="font-size:.7rem;color:var(--txt-muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em">${label}</div>
+    <div style="font-size:1.45rem;font-weight:800;color:${color||'var(--txt)'};margin:4px 0">${val}</div>
+    <div style="font-size:.72rem;color:var(--txt-muted);line-height:1.4">${sub}</div>
+  </div></div>`;
+}
+function _mmKpiStat(label,st,fmt,sub,color,fmtRango){
+  if(!st.ok)return _mmKpi(label,'—',st.raw?`Pocos datos (${st.raw}); se necesitan ${MM_MIN}.`:'Sin datos',color);
+  const fr=fmtRango||fmt;
+  return _mmKpi(label,fmt(st.med),sub+(st.p25?`<br>Rango típico: ${fr(st.p25)} – ${fr(st.p75)}`:''),color);
 }
 
-function renderMktResumen(a){
-  const medPpm2=_mktMedian(a.ventasPpm2);
-  const bcrpYears=a.bcrp?Object.keys(a.bcrp.data_anual||{}).sort():[];
-  const latestBcrp=bcrpYears.length?a.bcrp.data_anual[bcrpYears[bcrpYears.length-1]]:null;
-  const histPm2=a.histWithPm2.map(h=>h.precio_m2_usd);
-  const medHistPm2=_mktMedian(histPm2);
-
-  const srcCards=[
-    {label:'Oferta Venta',count:a.ventas.length,color:'var(--blue)',detail:`${fmtNum(a.ventasUsd.length)} en USD`},
-    {label:'Oferta Alquiler',count:a.alquileres.length,color:'var(--green)',detail:`${fmtNum(a.alqUsd.length)} USD · ${fmtNum(a.alqPen.length)} PEN`},
-    {label:'Transacciones Hist.',count:a.histData.length,color:'var(--amber)',detail:`${fmtNum(a.histWithPm2.length)} con precio/m²`},
-    {label:'Tasaciones',count:a.totalTas,color:'var(--purple)',detail:`${fmtNum(a.totalDistritos)} distritos`},
-    {label:'Mediana Venta USD/m²',count:0,color:'var(--blue)',val:'$'+fmtNum(Math.round(medPpm2)),detail:`${fmtNum(a.ventasPpm2.length)} con área`},
-    {label:'Mediana Hist. USD/m²',count:0,color:'var(--amber)',val:'$'+fmtNum(Math.round(medHistPm2)),detail:'Transacciones cerradas'},
-  ];
-
-  const typeBreakdown={};
-  a.ventas.forEach(p=>{const t=p.type||'Otro';if(!typeBreakdown[t])typeBreakdown[t]={venta:0,alquiler:0,hist:0};typeBreakdown[t].venta++;});
-  a.alquileres.forEach(p=>{const t=p.type||'Otro';if(!typeBreakdown[t])typeBreakdown[t]={venta:0,alquiler:0,hist:0};typeBreakdown[t].alquiler++;});
-  a.histData.forEach(h=>{const t=h.tipo||'Otro';if(!typeBreakdown[t])typeBreakdown[t]={venta:0,alquiler:0,hist:0};typeBreakdown[t].hist++;});
-  const typeRows=Object.entries(typeBreakdown).sort((x,y)=>(y[1].venta+y[1].alquiler+y[1].hist)-(x[1].venta+x[1].alquiler+x[1].hist));
-
-  const topApprec=a.tasDistData.filter(d=>d.latest&&d.prev&&d.total>=50).map(d=>({name:d.name,var:((d.latest.mediana_usd_m2||0)/(d.prev.mediana_usd_m2||1)-1)*100,median:d.latest.mediana_usd_m2||0,total:d.total})).filter(d=>Math.abs(d.var)<200).sort((x,y)=>y.var-x.var);
-  const topUp=topApprec.slice(0,5);
-  const topDown=topApprec.filter(d=>d.var<0).sort((x,y)=>x.var-y.var).slice(0,5);
-
+function _mmRenderResumen(m){
+  const b=m.bAnual[m.bAnual.length-1];
+  const ins=_mmInsights(m);
+  const rk=m.dists.filter(d=>d.venta.ok).sort((a,b)=>b.venta.med-a.venta.med);
+  const maxV=rk.length?rk[0].venta.med:1;
   return`
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:20px">
-      ${srcCards.map(c=>`<div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:1.8rem;font-weight:800;color:${c.color}">${c.val||fmtNum(c.count)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">${c.label}</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${c.detail}</div>
-      </div></div>`).join('')}
+    <div class="mm-kpis">
+      ${_mmKpiStat('Venta · m² de departamento',m.venta,_mmUsd,`Precio publicado · ${fmtNum(m.venta.n)} datos`,'var(--blue)')}
+      ${_mmKpiStat('Alquiler · departamento',m.alq,v=>_mmPen(v)+'<span style="font-size:.8rem;font-weight:600"> /mes</span>',`${fmtNum(m.alq.n)} datos${m.am2.ok?' · S/ '+fmtNum(Math.round(m.am2.med))+' por m²':''}`,'var(--green)',_mmPen)}
+      ${_mmKpiStat('Cierre · m² de departamento',m.cierre,_mmUsd,`Ventas registradas ${m.cierreDesde}–${m.cierreHasta} · ${fmtNum(m.cierre.n)} datos`,'var(--amber)')}
+      ${b?_mmKpi('Índice BCRP · Lima',_mmUsd(b.precio),`Promedio por m² de departamentos ${b.yr}${b.est?' (estimado)':''}<br>Variación anual: <strong>${_mmPctTxt(b.varPct)}</strong>`,'var(--purple)'):''}
     </div>
     <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.chart} Distribución por Tipo y Fuente</h3><span style="font-size:.68rem;color:var(--txt-muted)">Cruce tipo de propiedad × fuente de datos</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Tipo</th><th>Venta</th><th>Alquiler</th><th>Históricos</th><th>Total</th></tr></thead><tbody>
-          ${typeRows.map(([t,c])=>{const tot=c.venta+c.alquiler+c.hist;return`<tr>
-            <td><strong>${esc(t)}</strong></td>
-            <td style="color:var(--blue);font-weight:600">${fmtNum(c.venta)}</td>
-            <td style="color:var(--green);font-weight:600">${fmtNum(c.alquiler)}</td>
-            <td style="color:var(--amber);font-weight:600">${fmtNum(c.hist)}</td>
-            <td style="font-weight:700">${fmtNum(tot)}</td>
-          </tr>`;}).join('')}
-        </tbody></table>
+      <div class="card-header"><h3>${IC.trendUp} Lo más destacado</h3><span style="font-size:.68rem;color:var(--txt-muted)">Frases listas para usar en redes, notas de prensa o reuniones</span></div>
+      <div class="card-body">${ins.length?`<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px;font-size:.84rem;line-height:1.5">${ins.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p style="color:var(--txt-muted);font-size:.82rem">Todavía no hay datos suficientes.</p>'}</div>
+    </div>
+    <div class="section-card">
+      <div class="card-header"><h3>${IC.chart} Precio de venta por m² · departamentos</h3><button class="btn btn-outline btn-sm" onclick="_mmNav('distritos','')">Ver todos los distritos</button></div>
+      <div class="card-body">${rk.length?rk.slice(0,12).map(d=>`<div class="stat-row" style="cursor:pointer" onclick="_mmNav('distritos','${esc(d.key)}')"><div class="stat-label">${esc(truncate(d.name,22))}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(4,Math.round(d.venta.med/maxV*100))}%"></div></div><div class="stat-val" style="min-width:90px">${_mmUsd(d.venta.med)}</div></div>`).join(''):`<p style="color:var(--txt-muted);font-size:.82rem">Ningún distrito tiene ${MM_MIN} departamentos en venta con área.</p>`}</div>
+    </div>`;
+}
+
+const _MM_SORTS={
+  venta:{label:'Precio de venta por m²',val:d=>d.venta.ok?d.venta.med:-1},
+  alquiler:{label:'Alquiler mensual',val:d=>d.alq.ok?d.alq.med:-1},
+  cierre:{label:'Cierre por m²',val:d=>d.cierre.ok?d.cierre.med:-1},
+  rent:{label:'Rentabilidad por alquiler',val:d=>d.rent!=null?d.rent:-1},
+  valorizacion:{label:'Alza del valor de terreno',val:d=>d.tas&&d.tas.varPct!=null?d.tas.varPct:-999},
+  datos:{label:'Cantidad de publicaciones',val:d=>d.nVenta+d.nAlq},
+  nombre:{label:'Nombre',val:null}
+};
+function _mmRenderDistritos(m){
+  const q=_mmKey(_mmQ);
+  // Por defecto, distritos con precios de venta, alquiler, cierre o BCRP; con
+  // "todos" se suman los que solo tienen tasaciones (cubren todo el país).
+  const conPrecios=d=>d.venta.ok||d.alq.ok||d.cierre.ok||!!d.bcrp;
+  const soloTas=m.dists.filter(d=>!conPrecios(d)&&d.tas&&d.tas.n>=MM_MIN);
+  let rows=m.dists.filter(conPrecios).concat(_mmTodos?soloTas:[]);
+  if(q)rows=rows.filter(d=>d.key.includes(q));
+  const s=_MM_SORTS[_mmSort]||_MM_SORTS.venta;
+  rows.sort((a,b)=>s.val?(s.val(b)-s.val(a))||a.name.localeCompare(b.name):a.name.localeCompare(b.name));
+  const tasCell=d=>!d.tas||!d.tas.med?'<span style="color:var(--txt-muted)">—</span>':`<strong>${_mmUsd(d.tas.med)}</strong><div style="font-size:.66rem;color:var(--txt-muted)">${d.tas.yr}${d.tas.varPct!=null?` · <span style="color:${d.tas.varPct>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(d.tas.varPct)}</span>`:d.tas.varAtipica?' · <span title="Cambio de 40% o más en un año: probablemente por la mezcla de inmuebles tasados">var. atípica</span>':''}</div>`;
+  return`
+    <div class="filter-bar">
+      <div class="search-input">${IC.search}<input type="search" placeholder="Buscar distrito…" value="${esc(_mmQ)}" oninput="_mmQ=this.value;clearTimeout(window._mmT);window._mmT=setTimeout(()=>{renderMarket(document.getElementById('mainContent'));const i=document.querySelector('#mmContent input[type=search]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>
+      <select onchange="_mmSort=this.value;renderMarket(document.getElementById('mainContent'))">${Object.entries(_MM_SORTS).map(([k,v])=>`<option value="${k}"${_mmSort===k?' selected':''}>Ordenar: ${v.label}</option>`).join('')}</select>
+      ${soloTas.length?`<label style="display:flex;align-items:center;gap:6px;font-size:.78rem;cursor:pointer"><input type="checkbox" style="min-width:0"${_mmTodos?' checked':''} onchange="_mmTodos=this.checked;renderMarket(document.getElementById('mainContent'))"> Incluir ${fmtNum(soloTas.length)} distritos que solo tienen tasaciones</label>`:''}
+      <span style="margin-left:auto;font-size:.72rem;color:var(--txt-muted)">${fmtNum(rows.length)} distritos · toca uno para ver su ficha</span>
+    </div>
+    <div class="section-card"><div class="card-body no-pad" style="overflow-x:auto">
+      <table class="data-table mm-rank"><thead><tr><th>Distrito</th><th>Venta m²<br><span style="font-weight:400">depto. publicado</span></th><th>Alquiler<br><span style="font-weight:400">depto. al mes</span></th><th>Cierre m²<br><span style="font-weight:400">ventas registradas</span></th><th>BCRP m²<br><span style="font-weight:400">2025</span></th><th>Valor terreno<br><span style="font-weight:400">tasaciones</span></th><th>Rentab.<br><span style="font-weight:400">bruta</span></th></tr></thead><tbody>
+        ${rows.length?rows.map(d=>`<tr style="cursor:pointer" onclick="_mmNav('distritos','${esc(d.key)}')">
+          <td><strong style="color:var(--primary)">${esc(d.name)}</strong>${d.dept&&!/^lima$/i.test(d.dept)?`<div style="font-size:.66rem;color:var(--txt-muted)">${esc(d.dept)}</div>`:''}</td>
+          <td>${_mmCell(d.venta,_mmUsd)}</td>
+          <td>${_mmCell(d.alq,_mmPen)}</td>
+          <td>${_mmCell(d.cierre,_mmUsd)}</td>
+          <td>${d.bcrp?`<strong>${_mmUsd(d.bcrp.mediana_usd_m2)}</strong>`:'<span style="color:var(--txt-muted)">—</span>'}</td>
+          <td>${tasCell(d)}</td>
+          <td>${d.rent!=null?`<strong>${_mmPctTxt(d.rent).replace('+','')}</strong>`:'<span style="color:var(--txt-muted)">—</span>'}</td>
+        </tr>`).join(''):'<tr><td colspan="7"><div class="empty-state" style="padding:24px"><p>Ningún distrito coincide con la búsqueda.</p></div></td></tr>'}
+      </tbody></table>
+    </div></div>`;
+}
+
+function _mmRenderFicha(m){
+  const d=m.dists.find(x=>x.key===_mmDist);
+  const back=`<button class="btn btn-outline btn-sm" style="margin-bottom:14px" onclick="_mmNav('distritos','')">← Todos los distritos</button>`;
+  if(!d)return back+'<div class="empty-state"><p>No hay datos de este distrito.</p></div>';
+  const cmp=[
+    ['Publicado (venta)',d.venta.ok?d.venta.med:0,'var(--blue)'],
+    ['Cierre (registrado)',d.cierre.ok?d.cierre.med:0,'var(--amber)'],
+    ['BCRP 2025',d.bcrp?d.bcrp.mediana_usd_m2:0,'var(--purple)'],
+    ['Valor de terreno',d.tas&&d.tas.med||0,'var(--green)'],
+    ['Arancel MEF',d.mefMed,'var(--txt-muted)']
+  ].filter(x=>x[1]>0);
+  const maxC=Math.max(1,...cmp.map(x=>x[1]));
+  const gap=d.venta.ok&&d.cierre.ok?(d.venta.med/d.cierre.med-1)*100:null;
+  return`${back}
+    <h2 style="font-size:1.25rem;font-weight:800;margin:0 0 4px">${esc(d.name)}</h2>
+    <div style="font-size:.78rem;color:var(--txt-muted);margin-bottom:16px">${d.dept?esc(d.dept)+' · ':''}${fmtNum(d.nVenta)} en venta · ${fmtNum(d.nAlq)} en alquiler · ${fmtNum(d.nHist)} ventas registradas</div>
+    <div class="mm-kpis">
+      ${_mmKpiStat('Venta · m² de departamento',d.venta,_mmUsd,`Precio publicado · ${fmtNum(d.venta.n)} datos`,'var(--blue)')}
+      ${_mmKpiStat('Alquiler · departamento',d.alq,v=>_mmPen(v)+'<span style="font-size:.8rem;font-weight:600"> /mes</span>',`${fmtNum(d.alq.n)} datos${d.am2.ok?' · S/ '+fmtNum(Math.round(d.am2.med))+' por m²':''}`,'var(--green)',_mmPen)}
+      ${_mmKpiStat('Cierre · m² de departamento',d.cierre,_mmUsd,`Ventas registradas ${m.cierreDesde}–${m.cierreHasta}`,'var(--amber)')}
+      ${d.bcrp?_mmKpi('BCRP 2025 · m²',_mmUsd(d.bcrp.mediana_usd_m2),`Rango: ${_mmUsd(d.bcrp.p25)} – ${_mmUsd(d.bcrp.p75)}${d.bcrp.tx_18m?`<br>${fmtNum(d.bcrp.tx_18m)} operaciones en 18 meses`:''}`,'var(--purple)'):''}
+      ${d.tas&&d.tas.med?_mmKpi('Valor de terreno · m²',_mmUsd(d.tas.med),`Tasaciones ${d.tas.yr} · ${fmtNum(d.tas.n)} datos${d.tas.varPct!=null?`<br>Variación ${d.tas.varDesde}→${d.tas.varHasta}: <strong style="color:${d.tas.varPct>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(d.tas.varPct)}</strong>`:d.tas.varAtipica?`<br>Variación ${d.tas.varDesde}→${d.tas.varHasta}: atípica (40% o más), no se usa`:''}`,'var(--green)'):''}
+      ${d.rent!=null?_mmKpi('Rentabilidad bruta',_mmPctTxt(d.rent).replace('+','')+'<span style="font-size:.8rem;font-weight:600"> /año</span>','Alquiler anual ÷ precio de venta (por m²)','var(--txt)'):''}
+    </div>
+    ${gap!=null?`<div style="margin:0 0 20px;padding:10px 14px;border-radius:10px;background:var(--primary-light);font-size:.82rem">En ${esc(d.name)} los precios publicados están <strong>${_mmPctTxt(Math.abs(gap),0).replace('+','')} ${gap>=0?'por encima':'por debajo'}</strong> de los de ventas registradas (${m.cierreDesde}–${m.cierreHasta}).</div>`:''}
+    <div class="grid-2" style="margin-bottom:20px">
+      <div class="section-card">
+        <div class="card-header"><h3>${IC.chart} Comparación por m² (US$)</h3></div>
+        <div class="card-body">${cmp.length?cmp.map(x=>`<div class="stat-row"><div class="stat-label">${x[0]}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(4,Math.round(x[1]/maxC*100))}%;background:${x[2]}"></div></div><div class="stat-val" style="min-width:90px">${_mmUsd(x[1])}</div></div>`).join(''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos suficientes.</p>'}
+          <p style="font-size:.7rem;color:var(--txt-muted);margin:10px 0 0">El valor de terreno y el arancel son por m² de terreno; los demás, por m² construido.</p></div>
       </div>
+      <div class="section-card">
+        <div class="card-header"><h3>${IC.trendUp} Valor de terreno por año</h3><span style="font-size:.68rem;color:var(--txt-muted)">Tasaciones · años con ${MM_MIN}+ datos</span></div>
+        <div class="card-body">${d.tasSerie.length>=2?renderBarChart(d.tasSerie.map(a=>[a.yr,Math.round(a.med)]),'linear-gradient(180deg,var(--green),#34d399)'):'<p style="color:var(--txt-muted);font-size:.82rem">No hay suficientes años con datos.</p>'}</div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="card-header"><h3>${IC.home} Venta por tipo de inmueble</h3></div>
+      <div class="card-body no-pad" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Tipo</th><th>Publicaciones con área</th><th>Mediana por m²</th><th>Rango típico</th></tr></thead><tbody>
+        ${d.types.length?d.types.map(t=>`<tr><td><strong>${esc(t.tipo)}</strong></td><td>${fmtNum(t.st.raw)}</td><td>${t.st.ok?'<strong>'+_mmUsd(t.st.med)+'</strong>':'<span style="color:var(--txt-muted);font-size:.72rem">pocos datos</span>'}</td><td style="font-size:.75rem">${t.st.ok&&t.st.p25?_mmUsd(t.st.p25)+' – '+_mmUsd(t.st.p75):'—'}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--txt-muted)">Sin publicaciones en venta con área.</td></tr>'}
+      </tbody></table></div>
+    </div>`;
+}
+
+function _mmRenderTendencias(m){
+  const up=m.tasVar.filter(d=>d.tas.varPct>0).slice(0,5);
+  const down=m.tasVar.filter(d=>d.tas.varPct<0).slice(-5).reverse();
+  const varRows=(arr,color)=>arr.length?arr.map(d=>`<div class="stat-row" style="cursor:pointer" onclick="_mmNav('distritos','${esc(d.key)}')"><div class="stat-label">${esc(truncate(d.name,22))}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.min(100,Math.max(5,Math.abs(d.tas.varPct)*2))}%;background:${color}"></div></div><div class="stat-val" style="min-width:110px;color:${color}">${_mmPctTxt(d.tas.varPct)} <span style="font-weight:400;font-size:.66rem;color:var(--txt-muted)">${d.tas.varDesde}→${d.tas.varHasta}</span></div></div>`).join(''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos suficientes.</p>';
+  return`
+    <div class="grid-2" style="margin-bottom:20px">
+      <div class="section-card">
+        <div class="card-header"><h3>${IC.trendUp} Precio de departamentos · BCRP</h3><span style="font-size:.68rem;color:var(--txt-muted)">Promedio US$/m², Lima</span></div>
+        <div class="card-body">${m.bAnual.length?renderBarChart(m.bAnual.map(b=>[b.yr+(b.est?'*':''),b.precio]),'linear-gradient(180deg,var(--purple),#a78bfa)')+(m.bAnual.some(b=>b.est)?'<p style="font-size:.68rem;color:var(--txt-muted);margin:6px 0 0">* estimado</p>':''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos.</p>'}</div>
+      </div>
+      <div class="section-card">
+        <div class="card-header"><h3>${IC.trendUp} Precio de cierre · departamentos</h3><span style="font-size:.68rem;color:var(--txt-muted)">Mediana US$/m² · años con ${MM_MIN}+ ventas</span></div>
+        <div class="card-body">${m.cierreSerie.length>=2?renderBarChart(m.cierreSerie.map(s=>[s.yr,Math.round(s.med)]),'linear-gradient(180deg,var(--amber),var(--amber2))'):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos suficientes.</p>'}</div>
+      </div>
+    </div>
+    <div class="section-card" style="margin-bottom:20px">
+      <div class="card-header"><h3>${IC.chart} Serie anual</h3></div>
+      <div class="card-body no-pad" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Año</th><th>BCRP m²</th><th>Var. BCRP</th><th>Cierre m² (deptos.)</th><th>Ventas registradas</th></tr></thead><tbody>
+        ${[...new Set([...m.bAnual.map(b=>b.yr),...m.cierreSerie.map(s=>s.yr)])].sort().reverse().map(y=>{
+          const b=m.bAnual.find(x=>x.yr===y),c=m.cierreSerie.find(x=>x.yr===y);
+          return`<tr><td><strong>${y}</strong>${b&&b.est?' <span style="font-size:.66rem;color:var(--txt-muted)">(est.)</span>':''}</td><td>${b?_mmUsd(b.precio):'—'}</td><td>${b&&b.varPct!=null?`<span style="color:${b.varPct>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(b.varPct)}</span>`:'—'}</td><td>${c?_mmUsd(c.med):'—'}</td><td>${c?fmtNum(c.n):'—'}</td></tr>`;
+        }).join('')}
+      </tbody></table></div>
     </div>
     <div class="grid-2">
       <div class="section-card">
-        <div class="card-header"><h3>${IC.trendUp} Mayor Apreciación</h3><span style="font-size:.68rem;color:var(--txt-muted)">Variación interanual (≥50 tasaciones)</span></div>
-        <div class="card-body">${topUp.length?topUp.map(d=>`<div class="stat-row"><div class="stat-label">${esc(d.name)}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.min(100,Math.max(5,d.var*2))}%;background:linear-gradient(90deg,var(--green),#34d399)"></div></div><div class="stat-val" style="color:var(--green);font-weight:700">+${d.var.toFixed(1)}%</div></div>`).join(''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos suficientes</p>'}</div>
+        <div class="card-header"><h3>${IC.trendUp} Mayor alza del valor de terreno</h3><span style="font-size:.68rem;color:var(--txt-muted)">Tasaciones · 30+ datos en ambos años</span></div>
+        <div class="card-body">${varRows(up,'var(--green)')}</div>
       </div>
       <div class="section-card">
-        <div class="card-header"><h3>${IC.chart} Mayor Depreciación</h3><span style="font-size:.68rem;color:var(--txt-muted)">Alertas para evaluación de riesgo</span></div>
-        <div class="card-body">${topDown.length?topDown.map(d=>`<div class="stat-row"><div class="stat-label">${esc(d.name)}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.min(100,Math.max(5,Math.abs(d.var)*2))}%;background:linear-gradient(90deg,var(--red),#f87171)"></div></div><div class="stat-val" style="color:var(--red);font-weight:700">${d.var.toFixed(1)}%</div></div>`).join(''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos suficientes</p>'}</div>
+        <div class="card-header"><h3>${IC.chart} Mayor baja del valor de terreno</h3><span style="font-size:.68rem;color:var(--txt-muted)">Tasaciones · 30+ datos en ambos años</span></div>
+        <div class="card-body">${varRows(down,'var(--red)')}</div>
       </div>
     </div>`;
 }
 
-function renderMktVenta(a){
-  const allV=a.ventas;
-  const tipos=[...new Set(allV.map(p=>p.type||'Otro'))];
-  const dists=[...new Set(allV.map(p=>p.district).filter(Boolean))];
-  const depts=[...new Set(allV.map(p=>p.department).filter(Boolean))];
-  const distDept={};allV.forEach(p=>{if(p.district&&p.department)distDept[p.district]=p.department;});
-
-  const filt=_mktApplyFilters(allV,p=>p.type||'Otro',p=>p.district||'',p=>p.department||'');
-  const filtUsd=filt.filter(p=>p.cur==='$'&&p.price>0);
-  const filtArea=filtUsd.filter(p=>p.area>0);
-  const filtPpm2=filtArea.map(p=>p.price/p.area).filter(v=>v>10&&v<50000);
-  const medPpm2=_mktMedian(filtPpm2);
-  const medPrice=_mktMedian(filtUsd.map(p=>p.price));
-  const newProps=filt.filter(p=>p.isNew).length;
-
-  const byType={};
-  filt.forEach(p=>{const t=p.type||'Otro';byType[t]=(byType[t]||0)+1;});
-  const typeEntries=Object.entries(byType).sort((x,y)=>y[1]-x[1]);
-
-  const byBeds={};
-  filt.filter(p=>p.beds>0&&p.beds<=6).forEach(p=>{const b=p.beds>=5?'5+':String(p.beds);byBeds[b]=(byBeds[b]||0)+1;});
-  const bedsEntries=Object.entries(byBeds).sort((x,y)=>Number(x[0])-Number(y[0]));
-
-  const distMap={};
-  filtUsd.forEach(p=>{const dd=p.district||'Otro';if(!distMap[dd])distMap[dd]={count:0,ppm2:[],prices:[]};distMap[dd].count++;if(p.area>0){const pm=p.price/p.area;if(pm>10&&pm<50000)distMap[dd].ppm2.push(pm);}distMap[dd].prices.push(p.price);});
-  const distEntries=Object.entries(distMap).map(([n,d])=>({name:n,count:d.count,med:d.ppm2.length?Math.round(_mktMedian(d.ppm2)):0})).sort((x,y)=>y.count-x.count);
-  const top15=distEntries.slice(0,15);
-
-  const priceRanges=[{label:'< $50K',min:0,max:50000},{label:'$50K-150K',min:50000,max:150000},{label:'$150K-300K',min:150000,max:300000},{label:'$300K-500K',min:300000,max:500000},{label:'$500K-1M',min:500000,max:1000000},{label:'> $1M',min:1000000,max:Infinity}];
-  const priceRangeCounts=priceRanges.map(r=>({label:r.label,count:filtUsd.filter(p=>p.price>=r.min&&p.price<r.max).length}));
-
-  return`
-    ${_mktFilterBar({tipos,distritos:dists,departamentos:depts,distDept,countLabel:fmtNum(filt.length)+' de '+fmtNum(allV.length)+' propiedades'})}
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--blue)">${fmtNum(filt.length)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Propiedades en Venta</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--green)">$${fmtNum(Math.round(medPpm2))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Mediana USD/m²</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(filtPpm2.length)} con área</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--amber)">$${fmtNum(Math.round(medPrice))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Precio Mediano</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--purple)">${fmtNum(newProps)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Proyectos Nuevos</div>
-      </div></div>
-    </div>
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.chart} Distribución por Tipo</h3></div>
-        <div class="card-body">${typeEntries.length?renderPieChart(typeEntries,120):'Sin datos'}</div>
-      </div>
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.home} Por Dormitorios</h3></div>
-        <div class="card-body">${bedsEntries.length?renderHorizBars(bedsEntries.map(([b,c])=>[b+' dorm.',c]),null,'linear-gradient(90deg,var(--blue),var(--blue2))'):'Sin datos'}</div>
-      </div>
-    </div>
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.chart} Distribución por Rango de Precio</h3></div>
-        <div class="card-body">${priceRangeCounts.filter(r=>r.count>0).length?renderHorizBars(priceRangeCounts.filter(r=>r.count>0).map(r=>[r.label,r.count]),null,'linear-gradient(90deg,var(--amber),var(--amber2))'):'Sin datos'}</div>
-      </div>
-      <div class="section-card">
-        <div class="card-header"><h3>Percentiles Precio/m²</h3></div>
-        <div class="card-body">
-          ${filtPpm2.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem">
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P10</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(filtPpm2,.1)))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P25</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(filtPpm2,.25)))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--primary-light);border-radius:var(--r);text-align:center"><div style="color:var(--blue);font-weight:600">Med</div><div style="font-weight:700;color:var(--blue)">$${fmtNum(Math.round(medPpm2))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P75</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(filtPpm2,.75)))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P90</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(filtPpm2,.9)))}</div></div>
-          </div>`:'Sin datos'}
-        </div>
-      </div>
-    </div>
-    <div class="section-card">
-      <div class="card-header"><h3>Venta por Distrito</h3><span style="font-size:.68rem;color:var(--txt-muted)">Top ${top15.length} distritos</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto;max-height:500px">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>Propiedades</th><th>Mediana USD/m²</th><th>Participación</th></tr></thead><tbody>
-          ${top15.map(d=>`<tr>
-            <td><strong>${esc(d.name)}</strong></td>
-            <td>${fmtNum(d.count)}</td>
-            <td style="font-weight:700">${d.med?'$'+fmtNum(d.med):'—'}</td>
-            <td><div style="display:flex;align-items:center;gap:6px"><div style="width:80px;height:6px;background:var(--bg);border-radius:3px;overflow:hidden"><div style="height:100%;width:${Math.round(d.count/(distEntries[0]?.count||1)*100)}%;background:var(--blue);border-radius:3px"></div></div><span style="font-size:.72rem">${filt.length?(d.count/filt.length*100).toFixed(1)+'%':'0%'}</span></div></td>
-          </tr>`).join('')}
-        </tbody></table>
-      </div>
-    </div>`;
+function _mmMetodo(m){
+  return`<details style="margin-top:20px;font-size:.76rem;color:var(--txt-muted);background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px">
+    <summary style="cursor:pointer;font-weight:700;color:var(--txt)">Cómo se calcula</summary>
+    <ul style="margin:10px 0 0;padding-left:18px;line-height:1.6">
+      <li><strong>Venta y alquiler (precio publicado):</strong> publicaciones aprobadas en ReCo (${fmtNum(m.nVentas)} en venta, ${fmtNum(m.nAlqs)} en alquiler). El precio por m² usa solo departamentos con área; se dejaron fuera ${fmtNum(m.excluidos.otros)} publicaciones de casas, terrenos y otros tipos, y ${fmtNum(m.excluidos.sinArea)} departamentos sin área.</li>
+      <li><strong>Cierre:</strong> ventas registradas de departamentos entre ${m.cierreDesde} y ${m.cierreHasta} (${fmtNum(m.nHist)} ventas registradas en total, de todos los tipos y años).</li>
+      <li><strong>BCRP:</strong> Índice de precios de departamentos en Lima Metropolitana (promedio por m²) y mediana por distrito 2025.</li>
+      <li><strong>Valor de terreno:</strong> tasaciones profesionales; se muestra el último año con ${MM_MIN} o más tasaciones. La variación compara los dos últimos años con ${MM_VAR_MIN} o más; un cambio de ${MM_VAR_MAX}% o más en un año se marca como atípico y no se usa.</li>
+      <li><strong>Arancel MEF:</strong> valores arancelarios oficiales para el autoavalúo.</li>
+      <li>Siempre se usa la <strong>mediana</strong> (el valor del medio), no el promedio, y se quitan los valores extremos. Un dato se muestra solo si hay ${MM_MIN} o más registros.</li>
+      <li>Moneda: venta en US$ y alquiler en S/. Lo publicado en la otra moneda se convierte a S/ ${String(m.tc).replace('.',',')} por US$ (BCRP).</li>
+    </ul>
+  </details>`;
 }
 
-function renderMktAlquiler(a){
-  const allA=a.alquileres;
-  const tipos=[...new Set(allA.map(p=>p.type||'Otro'))];
-  const dists=[...new Set(allA.map(p=>p.district).filter(Boolean))];
-  const depts=[...new Set(allA.map(p=>p.department).filter(Boolean))];
-  const distDept={};allA.forEach(p=>{if(p.district&&p.department)distDept[p.district]=p.department;});
-
-  const filt=_mktApplyFilters(allA,p=>p.type||'Otro',p=>p.district||'',p=>p.department||'');
-  const filtUsd=filt.filter(p=>p.cur==='$'&&p.price>0&&p.price<20000);
-  const filtPen=filt.filter(p=>p.cur==='S/'&&p.price>0&&p.price<50000);
-  const medAlqUsd=_mktMedian(filtUsd.map(p=>p.price));
-  const medAlqPen=_mktMedian(filtPen.map(p=>p.price));
-
-  const alqByType={};
-  filt.filter(p=>p.cur==='$'&&p.price>0&&p.price<20000).forEach(p=>{const t=p.type||'Otro';if(!alqByType[t])alqByType[t]=[];alqByType[t].push(p.price);});
-  const typeYield=Object.entries(alqByType).map(([type,prices])=>({type,median:Math.round(_mktMedian(prices)),count:prices.length})).sort((x,y)=>y.median-x.median);
-
-  const distYield=[];
-  const distAlq={};
-  filtUsd.forEach(p=>{const dd=p.district||'Otro';if(!distAlq[dd])distAlq[dd]={alq:[],count:0};distAlq[dd].alq.push(p.price);distAlq[dd].count++;});
-  Object.entries(distAlq).forEach(([name,d])=>{
-    const medAlq=_mktMedian(d.alq);
-    const distVentas=a.byDistrict[name];
-    if(distVentas&&distVentas.ventas.length>=2){
-      const medVenta=_mktMedian(distVentas.ventas);
-      if(medVenta>0&&medAlq>0){
-        const grossYield=(medAlq*12/medVenta)*100;
-        if(grossYield>0&&grossYield<30)distYield.push({name,medVenta,medAlq,grossYield,nVenta:distVentas.ventas.length,nAlq:d.count});
-      }
-    }
-  });
-  distYield.sort((x,y)=>y.grossYield-x.grossYield);
-
-  const medVentaGlobal=_mktMedian(a.ventasUsd.map(p=>p.price));
-  const globalYield=medVentaGlobal>0?(medAlqUsd*12/medVentaGlobal)*100:0;
-
-  return`
-    ${_mktFilterBar({tipos,distritos:dists,departamentos:depts,distDept,countLabel:fmtNum(filt.length)+' de '+fmtNum(allA.length)+' propiedades'})}
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--green)">${fmtNum(filt.length)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">En Alquiler</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(filtUsd.length)} USD · ${fmtNum(filtPen.length)} PEN</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--blue)">$${fmtNum(Math.round(medAlqUsd))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Mediana USD/mes</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--amber)">S/${fmtNum(Math.round(medAlqPen))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Mediana PEN/mes</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:16px 10px">
-        <div style="font-size:1.6rem;font-weight:800;color:var(--purple)">${globalYield.toFixed(1)}%</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Rent. Bruta Global</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">Alquiler×12 / Precio venta</div>
-      </div></div>
-    </div>
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>Alquiler Mediano por Tipo (USD)</h3></div>
-        <div class="card-body">${typeYield.length?renderHorizBars(typeYield.map(t=>[t.type+' ('+t.count+')',t.median]),null,'linear-gradient(90deg,var(--green),#34d399)'):'Sin datos'}</div>
-      </div>
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.chart} Distribución por Tipo</h3></div>
-        <div class="card-body">${filt.length?renderPieChart(Object.entries(alqByType).map(([t,p])=>[t,p.length]).sort((a,b)=>b[1]-a[1]),120):'Sin datos'}</div>
-      </div>
-    </div>
-    ${distYield.length?`<div class="section-card">
-      <div class="card-header"><h3>${IC.trendUp} Rentabilidad Bruta por Distrito</h3><span style="font-size:.68rem;color:var(--txt-muted)">Distritos con oferta de venta y alquiler · Rent = (Alquiler×12) / Precio venta</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>Rent. Bruta</th><th>Med. Venta</th><th>Med. Alquiler</th><th>Propiedades</th></tr></thead><tbody>
-          ${distYield.map(d=>{const yc=d.grossYield>=6?'var(--green)':d.grossYield>=4?'var(--amber)':'var(--red)';return`<tr>
-            <td><strong>${esc(d.name)}</strong></td>
-            <td style="font-weight:800;color:${yc}">${d.grossYield.toFixed(1)}%</td>
-            <td>$${fmtNum(Math.round(d.medVenta))}</td>
-            <td>$${fmtNum(Math.round(d.medAlq))}/mes</td>
-            <td style="font-size:.72rem">${d.nVenta} venta · ${d.nAlq} alq.</td>
-          </tr>`;}).join('')}
-        </tbody></table>
-      </div>
-    </div>`:`<div class="section-card"><div class="card-body"><div class="empty-state"><p>Se requiere oferta de venta y alquiler en un mismo distrito para calcular rentabilidad.</p></div></div></div>`}`;
-}
-
-function renderMktTransacciones(a){
-  if(!a.histData.length)return'<div class="empty-state"><p>Datos de transacciones históricas no disponibles. Ejecuta <code>node scripts/enrich-historicos.js</code> para procesar.</p></div>';
-
-  const allH=a.histData;
-  const tipos=[...new Set(allH.map(h=>h.tipo||'Otro'))];
-  const dists=[...new Set(allH.map(h=>h.distrito).filter(Boolean))];
-  const depts=[...new Set(allH.map(h=>h.departamento).filter(Boolean))];
-  const distDept={};allH.forEach(h=>{if(h.distrito&&h.departamento)distDept[h.distrito]=h.departamento;});
-
-  const filt=_mktApplyFilters(allH,h=>h.tipo||'Otro',h=>h.distrito||'',h=>h.departamento||'');
-  const filtPm2=filt.filter(h=>h.precio_m2_usd>0);
-  const pm2All=filtPm2.map(h=>h.precio_m2_usd);
-  const medPm2=_mktMedian(pm2All);
-  const pricesAll=filt.filter(h=>h.precio_prop_usd>0).map(h=>h.precio_prop_usd);
-  const medPrice=_mktMedian(pricesAll);
-  const penConverted=a.histMarket?.metadata?.convertidos_pen_a_usd||0;
-
-  const filtByYear={};
-  filt.forEach(h=>{
-    const ym=(h.fecha_venta||'').match(/(\d{4})/);
-    const yr=ym?ym[1]:'?';
-    if(!filtByYear[yr])filtByYear[yr]={count:0,pm2:[]};
-    filtByYear[yr].count++;
-    if(h.precio_m2_usd>0)filtByYear[yr].pm2.push(h.precio_m2_usd);
-  });
-  const yearKeys=Object.keys(filtByYear).filter(y=>y!=='?').sort();
-  const yearVolumeEntries=yearKeys.map(y=>[y,filtByYear[y].count]);
-  const yearPriceEntries=yearKeys.filter(y=>filtByYear[y].pm2.length>=3).map(y=>[y,Math.round(_mktMedian(filtByYear[y].pm2))]);
-
-  const filtByType={};
-  filt.forEach(h=>{const t=h.tipo||'Otro';if(!filtByType[t])filtByType[t]={count:0,pm2:[]};filtByType[t].count++;if(h.precio_m2_usd>0)filtByType[t].pm2.push(h.precio_m2_usd);});
-  const typeEntries=Object.entries(filtByType).map(([t,d])=>({type:t,count:d.count,medPm2:d.pm2.length?Math.round(_mktMedian(d.pm2)):0})).sort((x,y)=>y.count-x.count);
-
-  const filtByDist={};
-  filt.forEach(h=>{
-    const dd=h.distrito||'Otro';
-    if(!filtByDist[dd])filtByDist[dd]={count:0,pm2:[],prices:[],dept:h.departamento};
-    filtByDist[dd].count++;
-    if(h.precio_m2_usd>0)filtByDist[dd].pm2.push(h.precio_m2_usd);
-    if(h.precio_prop_usd>0)filtByDist[dd].prices.push(h.precio_prop_usd);
-  });
-  const distEntries=Object.entries(filtByDist).map(([name,d])=>({name,count:d.count,medPm2:d.pm2.length?Math.round(_mktMedian(d.pm2)):0,medPrice:d.prices.length?Math.round(_mktMedian(d.prices)):0,dept:d.dept})).sort((x,y)=>y.count-x.count);
-  const top15Dist=distEntries.slice(0,15);
-
-  return`
-    ${_mktFilterBar({tipos,distritos:dists,departamentos:depts,distDept,countLabel:fmtNum(filt.length)+' de '+fmtNum(allH.length)+' transacciones'})}
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:2rem;font-weight:800;color:var(--blue)">${fmtNum(filt.length)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Transacciones</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(Object.keys(filtByDist).length)} distritos</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:2rem;font-weight:800;color:var(--green)">$${fmtNum(Math.round(medPm2))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Mediana USD/m²</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(filtPm2.length)} registros</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:2rem;font-weight:800;color:var(--amber)">$${fmtNum(Math.round(medPrice))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Precio Mediano</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:2rem;font-weight:800;color:var(--purple)">${fmtNum(penConverted)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">PEN → USD</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">TC BCRP mensual</div>
-      </div></div>
-    </div>
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.chart} Volumen por Año</h3></div>
-        <div class="card-body">${yearVolumeEntries.length?renderBarChart(yearVolumeEntries):'Sin datos'}</div>
-      </div>
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.trendUp} Mediana USD/m² por Año</h3></div>
-        <div class="card-body">${yearPriceEntries.length?renderBarChart(yearPriceEntries,'var(--green)'):'Sin datos'}</div>
-      </div>
-    </div>
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.home} Por Tipo de Propiedad</h3></div>
-        <div class="card-body no-pad" style="overflow-x:auto">
-          <table class="data-table"><thead><tr><th>Tipo</th><th>Transacciones</th><th>Mediana USD/m²</th><th>%</th></tr></thead><tbody>
-            ${typeEntries.map(t=>`<tr>
-              <td><strong>${esc(t.type)}</strong></td>
-              <td>${fmtNum(t.count)}</td>
-              <td style="font-weight:700">${t.medPm2?'$'+fmtNum(t.medPm2):'—'}</td>
-              <td>${filt.length?(t.count/filt.length*100).toFixed(1)+'%':'0%'}</td>
-            </tr>`).join('')}
-          </tbody></table>
-        </div>
-      </div>
-      <div class="section-card">
-        <div class="card-header"><h3>Percentiles USD/m²</h3></div>
-        <div class="card-body">
-          ${pm2All.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem">
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P10</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(pm2All,.1)))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P25</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(pm2All,.25)))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--primary-light);border-radius:var(--r);text-align:center"><div style="color:var(--blue);font-weight:600">Med</div><div style="font-weight:700;color:var(--blue)">$${fmtNum(Math.round(medPm2))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P75</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(pm2All,.75)))}</div></div>
-            <div style="flex:1;min-width:70px;padding:8px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted)">P90</div><div style="font-weight:700">$${fmtNum(Math.round(_mktPct(pm2All,.9)))}</div></div>
-          </div>`:'Sin datos'}
-        </div>
-      </div>
-    </div>
-    <div class="section-card">
-      <div class="card-header"><h3>Transacciones por Distrito</h3><span style="font-size:.68rem;color:var(--txt-muted)">Top ${top15Dist.length}</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto;max-height:500px">
-        <table class="data-table"><thead><tr><th>#</th><th>Distrito</th><th>Depto.</th><th>Transacciones</th><th>Med. USD/m²</th><th>Med. Total</th><th>%</th></tr></thead><tbody>
-          ${top15Dist.map((d,i)=>`<tr>
-            <td>${i+1}</td>
-            <td><strong>${esc(d.name)}</strong></td>
-            <td style="font-size:.72rem">${esc(d.dept||'')}</td>
-            <td style="font-weight:700">${fmtNum(d.count)}</td>
-            <td>${d.medPm2?'$'+fmtNum(d.medPm2):'—'}</td>
-            <td>${d.medPrice?'$'+fmtNum(d.medPrice):'—'}</td>
-            <td><div style="display:flex;align-items:center;gap:6px"><div style="width:80px;height:6px;background:var(--bg);border-radius:3px;overflow:hidden"><div style="height:100%;width:${Math.round(d.count/(distEntries[0]?.count||1)*100)}%;background:var(--blue);border-radius:3px"></div></div><span style="font-size:.72rem">${filt.length?(d.count/filt.length*100).toFixed(1)+'%':'0%'}</span></div></td>
-          </tr>`).join('')}
-        </tbody></table>
-      </div>
-    </div>`;
-}
-
-function renderMktTasaciones(a){
-  if(!a.tasDistData.length)return'<div class="empty-state"><p>Datos de tasaciones no disponibles. Ejecuta <code>node scripts/process-tasaciones-full.js</code>.</p></div>';
-
-  const allDists=a.tasDistData;
-  const depts=[...new Set(allDists.map(d=>d.dep).filter(Boolean))];
-
-  let filtDists=allDists;
-  if(_mktFilters.departamento)filtDists=filtDists.filter(d=>d.dep===_mktFilters.departamento);
-  if(_mktFilters.distrito)filtDists=filtDists.filter(d=>d.name===_mktFilters.distrito);
-
-  const distNames=filtDists.map(d=>d.name);
-  const distDept={};filtDists.forEach(d=>{distDept[d.name]=d.dep;});
-
-  const filtTotal=filtDists.reduce((s,d)=>s+d.total,0);
-  const withLatest=filtDists.filter(d=>d.latest);
-  const medians=withLatest.map(d=>d.latest.mediana_usd_m2||0).filter(v=>v>0);
-  const medTas=_mktMedian(medians);
-  const distSummary=withLatest.filter(d=>d.total>=20).sort((x,y)=>(y.latest.mediana_usd_m2||0)-(x.latest.mediana_usd_m2||0));
-
-  const bcrpDist=a.bcrp&&a.bcrp.por_distrito_2025?Object.entries(a.bcrp.por_distrito_2025).sort((x,y)=>(y[1].mediana_usd_m2||0)-(x[1].mediana_usd_m2||0)):[];
-  const crossRef=[];
-  if(bcrpDist.length&&!_mktFilters.departamento&&!_mktFilters.distrito){
-    bcrpDist.forEach(([name,bv])=>{
-      const entry={name,bcrp:bv.mediana_usd_m2,tas:null,hist:null,tx18m:bv.tx_18m||0};
-      const tasD=a.tasDistData.find(d=>d.name.toUpperCase()===name.toUpperCase());
-      if(tasD&&tasD.latest)entry.tas=tasD.latest.mediana_usd_m2;
-      const histD=a.histByDistrict[name];
-      if(histD&&histD.pm2.length>=3)entry.hist=Math.round(_mktMedian(histD.pm2));
-      crossRef.push(entry);
-    });
-  }
-
-  return`
-    ${_mktFilterBar({tipos:[],distritos:distNames,departamentos:depts,distDept,countLabel:fmtNum(filtDists.length)+' de '+fmtNum(allDists.length)+' distritos · '+fmtNum(filtTotal)+' tasaciones'})}
-    <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px">
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:2rem;font-weight:800;color:var(--purple)">${fmtNum(filtTotal)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Tasaciones</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(filtDists.length)} distritos</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:2rem;font-weight:800;color:var(--green)">$${fmtNum(Math.round(medTas))}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Mediana USD/m²</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">Último año disponible</div>
-      </div></div>
-      <div class="section-card"><div class="card-body" style="text-align:center;padding:18px 12px">
-        <div style="font-size:2rem;font-weight:800;color:var(--blue)">${fmtNum(depts.length)}</div>
-        <div style="font-size:.72rem;color:var(--txt-muted);font-weight:600">Departamentos</div>
-        <div style="font-size:.68rem;color:var(--txt-muted)">Cobertura nacional</div>
-      </div></div>
-    </div>
-    ${crossRef.length?`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.home} Comparativa Multi-fuente Lima</h3><span style="font-size:.68rem;color:var(--txt-muted)">BCRP vs Tasaciones vs Históricos — USD/m²</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>BCRP Depto.</th><th>Tasación</th><th>Hist. Transacc.</th><th>Tx 18m</th></tr></thead><tbody>
-          ${crossRef.map(c=>`<tr>
-            <td><strong>${esc(c.name)}</strong></td>
-            <td style="font-weight:700;color:var(--blue)">$${fmtNum(c.bcrp)}</td>
-            <td>${c.tas?'$'+fmtNum(c.tas):'<span style="color:var(--txt-muted)">—</span>'}</td>
-            <td>${c.hist?'$'+fmtNum(c.hist):'<span style="color:var(--txt-muted)">—</span>'}</td>
-            <td>${fmtNum(c.tx18m)}</td>
-          </tr>`).join('')}
-        </tbody></table>
-      </div>
-    </div>`:''}
-    <div class="section-card">
-      <div class="card-header"><h3>Ranking por Mediana USD/m²</h3><span style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(distSummary.length)} distritos con ≥20 tasaciones</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto;max-height:500px">
-        <table class="data-table"><thead><tr><th>#</th><th>Distrito</th><th>Depto.</th><th>Total</th><th>Año</th><th>Mediana</th><th>Promedio</th><th>P25</th><th>P75</th><th>Var%</th></tr></thead><tbody>
-          ${distSummary.map((d,i)=>{const l=d.latest;const vp=l.var_pct;const hasVar=vp!==undefined&&vp!==null;const vc=hasVar?(vp>=0?'var(--green)':'var(--red)'):'var(--txt-muted)';return`<tr>
-            <td>${i+1}</td>
-            <td><strong>${esc(d.name)}</strong></td>
-            <td style="font-size:.72rem">${esc(d.dep)}</td>
-            <td>${fmtNum(d.total)}</td>
-            <td>${esc(d.latestYr)}</td>
-            <td style="font-weight:700">$${fmtNum(l.mediana_usd_m2||0)}</td>
-            <td>$${fmtNum(Math.round(l.promedio_usd_m2||0))}</td>
-            <td style="font-size:.72rem">${l.p25?'$'+fmtNum(l.p25):'—'}</td>
-            <td style="font-size:.72rem">${l.p75?'$'+fmtNum(l.p75):'—'}</td>
-            <td style="color:${vc};font-weight:600">${hasVar?(vp>=0?'+':'')+vp.toFixed(1)+'%':'—'}</td>
-          </tr>`;}).join('')}
-        </tbody></table>
-      </div>
-    </div>`;
-}
-function renderMktTendencias(a){
-  if(!a.bcrp)return'<div class="empty-state"><p>Datos BCRP no disponibles. Carga los archivos JSON en /data/.</p></div>';
-  const anual=a.bcrp.data_anual||{};
-  const years=Object.keys(anual).sort();
-  const priceEntries=years.map(y=>[y.replace('_est','*'),anual[y].precio_promedio_usd_m2||0]);
-  const indexEntries=years.map(y=>[y.replace('_est','*'),anual[y].indice||0]);
-
-  const tasYearTotals={};
-  a.tasDistData.forEach(d=>{
-    d.years.forEach(y=>{
-      const yd=(d.latest&&d.latestYr===y?d.latest:(d.prev&&d.prevYr===y?d.prev:null));
-      if(!yd)return;
-      const n=yd.n_tasaciones||0;
-      tasYearTotals[y]=(tasYearTotals[y]||0)+n;
-    });
-  });
-  const tasVolumeEntries=Object.entries(tasYearTotals).sort((x,y)=>x[0].localeCompare(y[0]));
-
-  const histYearKeys=Object.keys(a.histByYear).filter(y=>y!=='?').sort();
-  const histVolumeEntries=histYearKeys.map(y=>[y,a.histByYear[y].count]);
-
-  const cycleAnalysis=years.filter(y=>!y.includes('est')).map(y=>{const d=anual[y];return{year:y,price:d.precio_promedio_usd_m2||0,var:d.variacion_anual_pct||0,index:d.indice||0};});
-  const upYears=cycleAnalysis.filter(c=>c.var>0).length;
-  const downYears=cycleAnalysis.filter(c=>c.var<0).length;
-  const avgVar=cycleAnalysis.length?cycleAnalysis.reduce((s,c)=>s+c.var,0)/cycleAnalysis.length:0;
-
-  return`
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.chart} Precio Promedio Deptos Lima (USD/m²)</h3><span style="font-size:.68rem;color:var(--txt-muted)">Fuente: BCRP · * = Estimado</span></div>
-        <div class="card-body">${priceEntries.length?renderBarChart(priceEntries):'Sin datos'}</div>
-      </div>
-      <div class="section-card">
-        <div class="card-header"><h3>${IC.trendUp} Índice de Precios BCRP</h3><span style="font-size:.68rem;color:var(--txt-muted)">Base 2009 = 100</span></div>
-        <div class="card-body">${indexEntries.length?renderBarChart(indexEntries,'var(--green)'):'Sin datos'}</div>
-      </div>
-    </div>
-    <div class="grid-2" style="margin-bottom:20px">
-      <div class="section-card">
-        <div class="card-header"><h3>Análisis del Ciclo Inmobiliario</h3></div>
-        <div class="card-body">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:.82rem">
-            <div style="padding:10px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted);font-size:.72rem">Var. promedio anual</div><div style="font-weight:700;color:${avgVar>=0?'var(--green)':'var(--red)'}">${avgVar>=0?'+':''}${avgVar.toFixed(1)}%</div></div>
-            <div style="padding:10px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted);font-size:.72rem">Años al alza / baja</div><div style="font-weight:700"><span style="color:var(--green)">${upYears}</span> / <span style="color:var(--red)">${downYears}</span></div></div>
-            <div style="padding:10px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted);font-size:.72rem">Precio mín / máx</div><div style="font-weight:700">$${fmtNum(Math.min(...cycleAnalysis.map(c=>c.price)))} / $${fmtNum(Math.max(...cycleAnalysis.map(c=>c.price)))}</div></div>
-            <div style="padding:10px;background:var(--bg);border-radius:var(--r);text-align:center"><div style="color:var(--txt-muted);font-size:.72rem">Apreciación total</div><div style="font-weight:700;color:var(--green)">+${cycleAnalysis.length>=2?((cycleAnalysis[cycleAnalysis.length-1].price/cycleAnalysis[0].price-1)*100).toFixed(1):0}%</div></div>
-          </div>
-        </div>
-      </div>
-      ${tasVolumeEntries.length?`<div class="section-card">
-        <div class="card-header"><h3>Volumen de Tasaciones por Año</h3><span style="font-size:.68rem;color:var(--txt-muted)">Indicador de actividad del mercado</span></div>
-        <div class="card-body">${renderBarChart(tasVolumeEntries,'linear-gradient(180deg,var(--amber),var(--amber2))')}</div>
-      </div>`:''}
-    </div>
-    ${histVolumeEntries.length?`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.history} Volumen de Transacciones por Año</h3><span style="font-size:.68rem;color:var(--txt-muted)">${fmtNum(a.histData.length)} transacciones · Fuente: Data Consolidada</span></div>
-      <div class="card-body">${renderBarChart(histVolumeEntries,'linear-gradient(180deg,var(--purple),#a78bfa)')}</div>
-    </div>`:''}
-    <div class="section-card">
-      <div class="card-header"><h3>Serie Histórica Completa BCRP</h3><span style="font-size:.68rem;color:var(--txt-muted)">${esc(a.bcrp.metadata?.fuente||'')} — Base: ${esc(a.bcrp.metadata?.base||'')}</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Año</th><th>Índice</th><th>Precio USD/m²</th><th>Var. Anual</th><th>Tendencia</th></tr></thead><tbody>
-          ${years.map(y=>{const v=anual[y];const vc=(v.variacion_anual_pct||0)>=0?'var(--green)':'var(--red)';const barW=Math.min(100,Math.max(5,Math.abs(v.variacion_anual_pct||0)*8));return`<tr>
-            <td><strong>${y.replace('_est','*')}</strong></td>
-            <td>${v.indice||'—'}</td>
-            <td style="font-weight:700">$${fmtNum(v.precio_promedio_usd_m2||0)}</td>
-            <td style="color:${vc};font-weight:600">${(v.variacion_anual_pct||0)>=0?'+':''}${v.variacion_anual_pct||0}%</td>
-            <td><div style="width:100px;height:6px;background:var(--bg);border-radius:3px;overflow:hidden"><div style="height:100%;width:${barW}%;background:${vc};border-radius:3px"></div></div></td>
-          </tr>`;}).join('')}
-        </tbody></table>
-      </div>
-    </div>`;
-}
-
-function renderMktValorizacion(a){
-  let mefHtml='';
-  if(a.mef){
-    const zonas=a.mef.lima_zonas||{};
-    const entries=Object.entries(zonas).sort((x,y)=>(y[1].valor_usd_m2||0)-(x[1].valor_usd_m2||0));
-    const byDist={};
-    entries.forEach(([key,z])=>{const d=z.distrito||'Otro';if(!byDist[d])byDist[d]={min:Infinity,max:0,zones:[]};byDist[d].min=Math.min(byDist[d].min,z.valor_usd_m2||0);byDist[d].max=Math.max(byDist[d].max,z.valor_usd_m2||0);byDist[d].zones.push({key:key.replace(/_/g,' '),uso:z.uso,zona:z.zona_arancel,val:z.valor_usd_m2});});
-    const distList=Object.entries(byDist).sort((x,y)=>y[1].max-x[1].max);
-
-    mefHtml=`<div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.home} Valores Arancelarios MEF por Distrito</h3><span style="font-size:.68rem;color:var(--txt-muted)">${esc(a.mef.metadata?.resolucion||'')} · Valores de referencia para autoavalúo</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Distrito</th><th>Rango USD/m²</th><th>Zonas</th><th>Detalle</th></tr></thead><tbody>
-          ${distList.map(([name,d])=>`<tr>
-            <td><strong>${esc(name)}</strong></td>
-            <td style="font-weight:700">$${fmtNum(d.min)} — $${fmtNum(d.max)}</td>
-            <td>${d.zones.length}</td>
-            <td style="font-size:.72rem">${d.zones.map(z=>'<span class="badge badge-info" style="margin:1px">'+esc(z.zona)+': $'+fmtNum(z.val)+'</span>').join(' ')}</td>
-          </tr>`).join('')}
-        </tbody></table>
-      </div>
-    </div>`;
-  }
-
-  let gapHtml='';
-  if(a.bcrp&&a.bcrp.por_distrito_2025&&a.mef){
-    const bcrpDist=a.bcrp.por_distrito_2025;
-    const mefZones=a.mef.lima_zonas||{};
-    const mefByDist={};
-    Object.entries(mefZones).forEach(([k,z])=>{const d=z.distrito;if(!mefByDist[d])mefByDist[d]=[];mefByDist[d].push(z.valor_usd_m2||0);});
-
-    const gaps=[];
-    Object.entries(bcrpDist).forEach(([name,b])=>{
-      const mefVals=mefByDist[name];
-      if(!mefVals||!mefVals.length)return;
-      const mefMax=Math.max(...mefVals);
-      const gap=b.mediana_usd_m2-mefMax;
-      const gapPct=mefMax>0?((b.mediana_usd_m2/mefMax-1)*100):0;
-      gaps.push({name,bcrp:b.mediana_usd_m2,mef:mefMax,gap,gapPct});
-    });
-    gaps.sort((x,y)=>y.gapPct-x.gapPct);
-
-    if(gaps.length){
-      gapHtml=`<div class="section-card" style="margin-bottom:20px">
-        <div class="card-header"><h3>${IC.trendUp} Brecha Mercado vs. Arancel (Oportunidad)</h3><span style="font-size:.68rem;color:var(--txt-muted)">Precio mercado (BCRP) vs. valor arancelario MEF — mayor brecha = mayor potencial de plusvalía fiscal</span></div>
-        <div class="card-body no-pad" style="overflow-x:auto">
-          <table class="data-table"><thead><tr><th>Distrito</th><th>Mercado (BCRP)</th><th>Arancel (MEF)</th><th>Brecha</th><th>% sobre arancel</th></tr></thead><tbody>
-            ${gaps.map(g=>{const gc=g.gapPct>50?'var(--green)':g.gapPct>20?'var(--amber)':'var(--txt-muted)';return`<tr>
-              <td><strong>${esc(g.name)}</strong></td>
-              <td style="font-weight:700">$${fmtNum(g.bcrp)}</td>
-              <td>$${fmtNum(g.mef)}</td>
-              <td style="font-weight:700;color:var(--green)">+$${fmtNum(g.gap)}</td>
-              <td><span style="color:${gc};font-weight:700">+${g.gapPct.toFixed(0)}%</span></td>
-            </tr>`;}).join('')}
-          </tbody></table>
-        </div>
-      </div>`;
-    }
-  }
-
-  let zoniHtml='';
-  if(a.zoni){
-    const tipos=a.zoni.tipos_zonificacion||{};
-    const entries=Object.entries(tipos);
-    zoniHtml=`<div class="section-card">
-      <div class="card-header"><h3>${IC.home} Parámetros de Zonificación Lima (IMP)</h3><span style="font-size:.68rem;color:var(--txt-muted)">Potencial de edificación por zona</span></div>
-      <div class="card-body no-pad" style="overflow-x:auto">
-        <table class="data-table"><thead><tr><th>Código</th><th>Nombre</th><th>Densidad</th><th>Lote mín</th><th>Altura</th><th>Coef. Edif.</th><th>Área Libre</th><th>Distritos</th></tr></thead><tbody>
-          ${entries.map(([code,z])=>`<tr>
-            <td><strong>${esc(code)}</strong></td>
-            <td>${esc(z.nombre||'—')}</td>
-            <td>${fmtNum(z.densidad_neta_hab_ha||0)} hab/ha</td>
-            <td>${fmtNum(z.area_lote_min_m2||0)} m²</td>
-            <td>${z.altura_max_pisos||'—'} pisos</td>
-            <td style="font-weight:700">${z.coeficiente_edificacion||'—'}</td>
-            <td>${z.porcentaje_area_libre||'—'}%</td>
-            <td style="max-width:200px;font-size:.72rem">${(z.distritos_tipicos||[]).map(d=>esc(d)).join(', ')}</td>
-          </tr>`).join('')}
-        </tbody></table>
-      </div>
-    </div>`;
-  }
-
-  return(mefHtml||'')+gapHtml+(zoniHtml||'')+(!mefHtml&&!zoniHtml?'<div class="empty-state"><p>Datos MEF/Zonificación no disponibles. Carga los archivos JSON en /data/.</p></div>':'');
-}
 // ═══════════════════════════════════════════════════════════════
 // AUDIT LOG
 // ═══════════════════════════════════════════════════════════════
