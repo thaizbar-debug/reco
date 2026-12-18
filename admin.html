@@ -483,6 +483,14 @@ input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px}
 // ═══════════════════════════════════════════════════════════════
 const firebaseConfig={apiKey:"AIzaSyCri1KjwpUKfYMhjYf0nPU9KD1LipVbh3M",authDomain:"reco-5a5dd.firebaseapp.com",projectId:"reco-5a5dd",storageBucket:"reco-5a5dd.firebasestorage.app",messagingSenderId:"553146114942",appId:"1:553146114942:web:3dcba5bb9bd1276c6b892f"};
 firebase.initializeApp(firebaseConfig);
+// App Check: Firestore exige el token de App Check (igual que la web). Sin esto
+// todas las lecturas del panel fallan con "permission-denied". Misma clave
+// reCAPTCHA v3 que index.html (RECAPTCHA_V3_SITE_KEY).
+const RECAPTCHA_V3_SITE_KEY='6LeiqVItAAAAAGetmfxZfyeharbBORuUE02hG6t2';
+if(RECAPTCHA_V3_SITE_KEY&&firebase.appCheck){
+  try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(RECAPTCHA_V3_SITE_KEY),true);}
+  catch(e){console.warn('AppCheck activate failed:',e&&e.message);}
+}
 const auth=firebase.auth();
 auth.languageCode='es';
 const db=firebase.firestore();
@@ -594,7 +602,7 @@ let _pubs=[],_historicos=[],_contacts=[],_auditLog=[],_dataLoaded=false,_marketD
 // web). Ahí están las propiedades de Comprar/Alquilar y los históricos SIN precio;
 // los precios de los históricos están en Firestore (_marketProtected/historicos,
 // solo admin). Son de solo lectura en el panel: se editan en ese archivo.
-let _fileProps=[],_fileHist=[],_fileErr=null,_fsPubs=[];
+let _fileProps=[],_fileHist=[],_fileErr=null,_fsPubs=[],_fsErr=null;
 const _MESES={enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,setiembre:8,octubre:9,noviembre:10,diciembre:11};
 function _fechaVentaMs(s){const m=String(s||'').toLowerCase().match(/([a-záéíóú]+)\s+(?:de(?:l)?\s+)?(\d{4})/);if(!m||_MESES[m[1]]==null)return 0;return Date.UTC(+m[2],_MESES[m[1]],1);}
 function _fileToPub(x){const usd=x.cur!=='S/';return{...x,readOnly:true,source:'archivo',status:'approved',currency:usd?'USD':'PEN',cur:usd?'$':'S/',parking:x.park,userName:'Equipo Reco',createdAt:x.publishedAt||null};}
@@ -623,6 +631,7 @@ function _rebuildPubs(fsAll){
 function _histSinPrecio(){const recs=(_marketData.histMarket&&_marketData.histMarket.historicos)||[];return recs.length>0&&!recs.some(r=>r&&r.id);}
 function _dataBanner(){
   const m=[];
+  if(_fsErr)m.push('No se pudieron leer las publicaciones/solicitudes de Firestore: '+esc(_fsErr)+(String(_fsErr).includes('permission')?' (revisa que tu cuenta sea admin y que App Check esté activo).':''));
   if(_fileErr)m.push('No se pudo leer el inventario de Equipo Reco (data/properties.json): '+esc(_fileErr));
   if(_marketData.histErr)m.push('No se pudieron leer los históricos protegidos (Firestore _marketProtected): '+esc(_marketData.histErr));
   else if(!_marketData.histMarket)m.push('Todavía no hay históricos protegidos en Firestore (_marketProtected/historicos).');
@@ -636,13 +645,20 @@ async function loadAllData(){
   try{
     // Se espera también al inventario y a la data de mercado (históricos con
     // precio) para no dibujar la pantalla con ceros antes de tiempo.
-    const[pubSnap,contactSnap,auditSnap]=await Promise.all([
+    // allSettled: si Firestore falla (permisos, App Check), igual se muestra el
+    // inventario y el error queda a la vista en el aviso amarillo.
+    const res=await Promise.allSettled([
       db.collection('publications').get(),
       db.collection('contactRequests').get(),
       db.collection('adminAuditLog').orderBy('createdAt','desc').limit(200).get(),
       _loadInventory(),
       loadMarketData()
     ]);
+    const vacio={docs:[]};
+    const fallos=res.slice(0,3).filter(r=>r.status==='rejected').map(r=>(r.reason&&(r.reason.code||r.reason.message))||'error');
+    _fsErr=fallos.length?[...new Set(fallos)].join(', '):null;
+    if(_fsErr)console.error('Firestore:',res.slice(0,3).map(r=>r.reason));
+    const[pubSnap,contactSnap,auditSnap]=res.slice(0,3).map(r=>r.status==='fulfilled'?r.value:vacio);
     const allPubs=pubSnap.docs.map(d=>{const o={id:d.id,...d.data()};if(!o.cur&&o.currency)o.cur=o.currency==='PEN'?'S/':'$';return o;});
     _rebuildPubs(allPubs);
     _contacts=contactSnap.docs.map(d=>({id:d.id,...d.data()}));
@@ -892,7 +908,7 @@ function renderDashboard(el){
           <div class="kpi-icon">${IC.home}</div>
           <div class="kpi-label">Total Propiedades</div>
           <div class="kpi-value">${_pubs.length}</div>
-          <div class="kpi-sub">${_fileProps.length} de Equipo Reco &middot; ${_pubs.length-_fileProps.length} de usuarios (${recentPubs} esta semana)</div>
+          <div class="kpi-sub">${_fileProps.length} de Equipo Reco &middot; ${_pubs.filter(p=>!p.readOnly).length} de usuarios (${recentPubs} esta semana)</div>
         </div>
         <div class="kpi-card accent-amber">
           <div class="kpi-icon">${IC.clock}</div>
