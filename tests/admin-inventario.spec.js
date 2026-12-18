@@ -11,16 +11,16 @@ const nVenta = props.filter((p) => p.op === 'Venta').length;
 const nAlq = props.filter((p) => p.op === 'Alquiler').length;
 const hist = props.filter((p) => p.op === 'Histórico');
 
-async function abrirPanel(page, { records, histError } = {}) {
+async function abrirPanel(page, { records, histError, fsError } = {}) {
   await routeStubs(page);
   await page.goto('http://localhost:3123/admin.html', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof loadAllData === 'function' && typeof db !== 'undefined');
-  await page.evaluate(({ records, histError }) => {
+  await page.evaluate(({ records, histError, fsError }) => {
     const vacio = { docs: [], exists: false, data: () => ({}) };
     const coleccion = (nombre) => {
       const q = {
         orderBy: () => q, limit: () => q, where: () => q,
-        get: async () => vacio,
+        get: async () => { if (fsError) { const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; } return vacio; },
         add: async () => ({}),
         doc: (id) => ({
           get: async () => {
@@ -38,7 +38,7 @@ async function abrirPanel(page, { records, histError } = {}) {
     };
     db.collection = coleccion;
     window._currentUser = { uid: 'admin1', email: 'admin@x.y' };
-  }, { records, histError });
+  }, { records, histError, fsError });
   await page.evaluate(() => loadAllData());
 }
 
@@ -92,4 +92,22 @@ test('históricos subidos sin id: pide volver a subirlos', async ({ page }) => {
   await abrirPanel(page, { records: [{ distrito: 'Miraflores', tipo: 'Departamento', fecha_venta: 'Enero 2020', precio_total_usd: 1 }] });
   await page.evaluate(() => navigateTo('historicos'));
   await expect(page.locator('#mainContent')).toContainText('vuelve a subirlos');
+});
+
+test('si Firestore niega el acceso, igual muestra el inventario y el error', async ({ page }) => {
+  await abrirPanel(page, { fsError: true, histError: true });
+  const n = await page.evaluate(() => _pubs.length);
+  expect(n).toBe(nVenta + nAlq);
+  await page.evaluate(() => navigateTo('dashboard'));
+  await expect(page.locator('#mainContent')).toContainText('No se pudieron leer las publicaciones/solicitudes de Firestore: permission-denied');
+  await expect(page.locator('#mainContent')).toContainText(`${nVenta + nAlq} de Equipo Reco · 0 de usuarios`);
+});
+
+test('admin.html activa App Check con la misma clave que la web', async () => {
+  const admin = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
+  const web = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const clave = (t) => (t.match(/RECAPTCHA_V3_SITE_KEY\s*=\s*'([^']+)'/) || [])[1];
+  expect(clave(admin)).toBeTruthy();
+  expect(clave(admin)).toBe(clave(web));
+  expect(admin).toMatch(/appCheck\(\)\.activate\(/);
 });
