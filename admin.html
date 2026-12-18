@@ -344,6 +344,42 @@ input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px}
 @media(max-width:640px){.mm-kpis{grid-template-columns:1fr 1fr;gap:10px}.mm-kpis .card-body{padding:12px 10px!important}.mm-kpis .card-body>div:nth-child(2){font-size:1.15rem!important}.kpi-card .kpi-icon{display:none}}
 @media(max-width:640px){.mm-rank td:first-child{max-width:120px}}
 
+/* ── Compartir ── */
+.sh-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.sh-grid{grid-template-columns:1fr}}
+#shInforme{display:none;position:fixed;inset:0;z-index:200;background:#e2e8f0;overflow:auto}
+.ri-bar{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--border);z-index:1}
+.ri-page{background:#fff;width:210mm;max-width:calc(100% - 24px);margin:16px auto;padding:12mm 13mm;box-sizing:border-box;color:#0f172a;font-size:10pt;line-height:1.4;box-shadow:0 4px 18px rgba(15,23,42,.12)}
+.ri-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0891b2;padding-bottom:8px;margin-bottom:12px}
+.ri-head h1{font-size:19pt;margin:0;line-height:1.15}
+.ri-k{font-size:8.5pt;color:#0891b2;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ri-url{font-weight:800;color:#0e7490;font-size:11pt}
+.ri-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
+.ri-kpi{border:1px solid #cffafe;background:#ecfeff;border-radius:8px;padding:7px 9px}
+.ri-kpi .l{font-size:7pt;color:#475569;font-weight:700;text-transform:uppercase}
+.ri-kpi .v{font-size:14pt;font-weight:800;color:#0e7490}
+.ri-kpi .s{font-size:7pt;color:#64748b}
+.ri-page h2{font-size:10.5pt;margin:10px 0 5px}
+.ri-ins{margin:0;padding-left:16px;font-size:8.6pt}
+.ri-ins li{margin-bottom:2px}
+.ri-t{width:100%;border-collapse:collapse;font-size:8.2pt}
+.ri-t th{background:#0f172a;color:#fff;text-align:left;padding:3px 6px;font-weight:600;line-height:1.2}
+.ri-t td{padding:2.5px 6px;border-bottom:1px solid #e2e8f0}
+.ri-t tr:nth-child(even) td{background:#f8fafc}
+.ri-foot{margin-top:8px;font-size:7pt;color:#475569;border-top:1px solid #e2e8f0;padding-top:5px}
+@media(max-width:640px){.ri-kpis{grid-template-columns:1fr 1fr}.ri-page{padding:16px;font-size:9pt}.ri-t{font-size:7.5pt}.ri-url{display:none}.ri-head h1{font-size:16pt}}
+.sh-grid select{max-width:100%;min-width:0}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{height:auto!important;background:#fff!important}
+  body.sh-printing>*:not(#shInforme){display:none!important}
+  body.sh-printing #shInforme{position:static!important;background:#fff;overflow:visible}
+  .no-print{display:none!important}
+  .ri-page{margin:0!important;box-shadow:none!important;width:210mm!important;max-width:none!important}
+  .ri-kpis{grid-template-columns:repeat(4,1fr)!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
 /* ── Responsive ── */
 @media(max-width:900px){
   .sidebar{position:fixed;left:calc(-1*var(--sidebar-w));z-index:50;height:100%;transition:left .25s}
@@ -400,6 +436,10 @@ input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px}
       <button class="nav-item" onclick="navigateTo('market')" data-nav="market">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         Mercado
+      </button>
+      <button class="nav-item" onclick="navigateTo('compartir')" data-nav="compartir">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Compartir
       </button>
       <button class="nav-item" onclick="navigateTo('embudo')" data-nav="embudo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>
@@ -574,7 +614,7 @@ function navigateTo(view){
 }
 function renderView(){
   const c=document.getElementById('mainContent');
-  const views={dashboard:renderDashboard,embudo:renderEmbudo,publications:renderPublications,historicos:renderHistoricos,contacts:renderContacts,users:renderUsers,admins:renderAdmins,market:renderMarket,audit:renderAudit};
+  const views={dashboard:renderDashboard,embudo:renderEmbudo,compartir:renderCompartir,publications:renderPublications,historicos:renderHistoricos,contacts:renderContacts,users:renderUsers,admins:renderAdmins,market:renderMarket,audit:renderAudit};
   (views[_currentView]||renderDashboard)(c);
 }
 
@@ -2452,8 +2492,8 @@ function _mmRenderResumen(m){
       ${b?_mmKpi('Índice BCRP · Lima',_mmUsd(b.precio),`Promedio por m² de departamentos ${b.yr}${b.est?' (estimado)':''}<br>Variación anual: <strong>${_mmPctTxt(b.varPct)}</strong>`,'var(--purple)'):''}
     </div>
     <div class="section-card" style="margin-bottom:20px">
-      <div class="card-header"><h3>${IC.trendUp} Lo más destacado</h3><span style="font-size:.68rem;color:var(--txt-muted)">Frases listas para usar en redes, notas de prensa o reuniones</span></div>
-      <div class="card-body">${ins.length?`<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px;font-size:.84rem;line-height:1.5">${ins.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p style="color:var(--txt-muted);font-size:.82rem">Todavía no hay datos suficientes.</p>'}</div>
+      <div class="card-header"><h3>${IC.trendUp} Lo más destacado</h3><button class="btn btn-outline btn-sm" onclick="navigateTo('compartir')">Crear imagen o informe</button></div>
+      <div class="card-body">${ins.length?`<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px;font-size:.84rem;line-height:1.5">${ins.map((t,i)=>`<li>${t} <button class="btn btn-outline btn-xs" title="Copiar con la fuente" onclick="_mmCopiarIns(${i})">Copiar</button></li>`).join('')}</ul>`:'<p style="color:var(--txt-muted);font-size:.82rem">Todavía no hay datos suficientes.</p>'}</div>
     </div>
     <div class="section-card">
       <div class="card-header"><h3>${IC.chart} Precio de venta por m² · departamentos</h3><button class="btn btn-outline btn-sm" onclick="_mmNav('distritos','')">Ver todos los distritos</button></div>
@@ -2597,6 +2637,305 @@ function _mmMetodo(m){
     </ul>
   </details>`;
 }
+
+// ═══════════════════════════════════════════════════════════════
+// COMPARTIR: imágenes para redes e informe mensual en PDF
+// Todo sale de _mmCompute (Mercado), así que respeta sus reglas: medianas,
+// mínimo de datos y solo resúmenes por distrito (nunca registros sueltos).
+// ═══════════════════════════════════════════════════════════════
+let _shTpl='precio',_shFmt='cuadrado',_shDist='',_shLogo=null;
+const _SH_FMT={cuadrado:{w:1080,h:1080,label:'Cuadrado 1080×1080 (Instagram, LinkedIn, WhatsApp)'},vertical:{w:1080,h:1920,label:'Vertical 1080×1920 (historias y estados)'}};
+const _SH_TPLS={
+  precio:'Precio por m² en Lima',
+  caros:'Distritos más caros',
+  accesibles:'Distritos más accesibles',
+  alquiler:'Alquiler típico',
+  rentabilidad:'Rentabilidad por alquiler',
+  bcrp:'Tendencia BCRP',
+  valorizacion:'Mayor alza del valor de terreno',
+  distrito:'Ficha de un distrito'
+};
+const _SH_TAGS='#MercadoInmobiliario #Lima #Perú #Inmobiliaria #ReCo';
+function _shMes(){const s=new Date().toLocaleDateString('es-PE',{month:'long',year:'numeric'}).replace(' de ',' ');return s.charAt(0).toUpperCase()+s.slice(1);}
+function _shNum(v){return fmtNum(Math.round(v));}
+
+// Arma el contenido de la tarjeta (y el texto para acompañarla) según la plantilla.
+function _shCard(m,tpl){
+  const fuente='Fuente: ReCo (recosac.com) · '+_shMes();
+  const rk=m.dists.filter(d=>d.venta.ok).sort((a,b)=>b.venta.med-a.venta.med);
+  const bars=(arr,fmt)=>arr.map(d=>({label:d.name,val:d.venta.med,txt:fmt(d.venta.med)}));
+  const b=m.bAnual[m.bAnual.length-1];
+  if(tpl==='precio'&&m.venta.ok)return{
+    kicker:'Departamentos en venta · Lima',titulo:'¿Cuánto cuesta el m²?',big:'US$ '+_shNum(m.venta.med),bigSub:'por m² (mediana)',
+    lines:[`La mitad se ofrece entre US$ ${_shNum(m.venta.p25)} y US$ ${_shNum(m.venta.p75)} por m².`,`Basado en ${fmtNum(m.venta.n)} publicaciones.`],
+    texto:`📊 ¿Cuánto cuesta el m² de un departamento en Lima?\n\nHoy se ofrece a US$ ${_shNum(m.venta.med)} por m² (mediana de ${fmtNum(m.venta.n)} publicaciones). La mitad está entre US$ ${_shNum(m.venta.p25)} y US$ ${_shNum(m.venta.p75)}.\n\n${fuente}\n${_SH_TAGS}`};
+  if(tpl==='caros'&&rk.length>=5){const t=rk.slice(0,5);return{
+    kicker:'Precio por m² · departamentos en venta',titulo:'Los 5 distritos más caros de Lima',bars:bars(t,v=>'US$ '+_shNum(v)),
+    lines:[`Mediana del precio publicado por m². Lima en general: US$ ${_shNum(m.venta.med)}.`],
+    texto:`🏙️ Los 5 distritos más caros de Lima por m² (departamentos en venta):\n\n${t.map((d,i)=>`${i+1}. ${d.name}: US$ ${_shNum(d.venta.med)}`).join('\n')}\n\nLima en general: US$ ${_shNum(m.venta.med)} por m².\n${fuente}\n${_SH_TAGS}`};}
+  if(tpl==='accesibles'&&rk.length>=5){const t=rk.slice(-5).reverse();return{
+    kicker:'Precio por m² · departamentos en venta',titulo:'Los 5 distritos más accesibles',bars:bars(t,v=>'US$ '+_shNum(v)),
+    lines:[`Entre los distritos con datos suficientes. Lima en general: US$ ${_shNum(m.venta.med)} por m².`],
+    texto:`🔑 ¿Buscas comprar? Los 5 distritos más accesibles por m² (departamentos en venta, entre los que tienen datos suficientes):\n\n${t.map((d,i)=>`${i+1}. ${d.name}: US$ ${_shNum(d.venta.med)}`).join('\n')}\n\n${fuente}\n${_SH_TAGS}`};}
+  if(tpl==='alquiler'&&m.alq.ok)return{
+    kicker:'Departamentos en alquiler · Lima',titulo:'¿Cuánto cuesta alquilar?',big:'S/ '+_shNum(m.alq.med),bigSub:'al mes (mediana)',
+    lines:[m.alq.p25?`La mitad se alquila entre S/ ${_shNum(m.alq.p25)} y S/ ${_shNum(m.alq.p75)} al mes.`:'',m.am2.ok?`Equivale a S/ ${_shNum(m.am2.med)} por m² al mes.`:'',`Basado en ${fmtNum(m.alq.n)} publicaciones.`].filter(Boolean),
+    texto:`🏠 ¿Cuánto cuesta alquilar un departamento en Lima?\n\nTípicamente S/ ${_shNum(m.alq.med)} al mes (mediana de ${fmtNum(m.alq.n)} publicaciones)${m.am2.ok?`, unos S/ ${_shNum(m.am2.med)} por m²`:''}.\n\n${fuente}\n${_SH_TAGS}`};
+  if(tpl==='rentabilidad'&&m.rent!=null)return{
+    kicker:'Invertir para alquilar · Lima',titulo:'Rentabilidad bruta por alquiler',big:_mmPctTxt(m.rent).replace('+',''),bigSub:'al año',
+    lines:['Alquiler anual dividido entre el precio de venta, por m² de departamento.',`Venta: US$ ${_shNum(m.venta.med)}/m² · Alquiler: S/ ${_shNum(m.am2.med)}/m² al mes.`],
+    texto:`💰 ¿Conviene comprar para alquilar en Lima?\n\nLa rentabilidad bruta estimada de un departamento es ${_mmPctTxt(m.rent).replace('+','')} al año (alquiler anual ÷ precio de venta, por m²).\n\n${fuente}\n${_SH_TAGS}`};
+  if(tpl==='bcrp'&&b){const s=m.bAnual.slice(-6);return{
+    kicker:'Índice de precios de departamentos · BCRP',fuente:['Fuente: BCRP, Índice de precios de','departamentos · elaborado por ReCo'],titulo:`Lima: ${b.varPct>=0?'+':''}${String(b.varPct).replace('.',',')}% en ${b.yr}${b.est?' (est.)':''}`,
+    cols:s.map(x=>({label:x.yr+(x.est?'*':''),val:x.precio,txt:_shNum(x.precio)})),
+    lines:['Precio promedio por m² en US$, Lima Metropolitana.'+(b.est?' * Estimado.':'')],
+    texto:`📈 El precio de los departamentos en Lima ${b.varPct>=0?'subió':'bajó'} ${String(Math.abs(b.varPct)).replace('.',',')}% en ${b.yr}${b.est?' (estimado)':''}, a US$ ${_shNum(b.precio)} por m², según el BCRP.\n\n${s.map(x=>`${x.yr}${x.est?'*':''}: US$ ${_shNum(x.precio)}`).join(' · ')}\n\nFuente: BCRP, elaborado por ReCo (recosac.com) · ${_shMes()}\n${_SH_TAGS}`};}
+  if(tpl==='valorizacion'){const t=m.tasVar.filter(d=>d.tas.varPct>0).slice(0,5);if(t.length>=3)return{
+    kicker:'Valor de terreno por m² · tasaciones',fuente:['Fuente: ReCo · tasaciones','profesionales de inmuebles'],titulo:'Donde más subió el valor del terreno',
+    bars:t.map(d=>({label:d.name,val:d.tas.varPct,txt:_mmPctTxt(d.tas.varPct)})),
+    lines:[`Variación entre los dos últimos años con 30 o más tasaciones en cada distrito.`],
+    texto:`🚀 Distritos donde más subió el valor del terreno (tasaciones profesionales):\n\n${t.map((d,i)=>`${i+1}. ${d.name}: ${_mmPctTxt(d.tas.varPct)} (${d.tas.varDesde}→${d.tas.varHasta})`).join('\n')}\n\n${fuente}\n${_SH_TAGS}`};}
+  if(tpl==='distrito'){
+    const d=m.dists.find(x=>x.key===_shDist);
+    if(d){
+      const items=[];
+      if(d.venta.ok)items.push(['Venta · m² de departamento','US$ '+_shNum(d.venta.med)]);
+      if(d.alq.ok)items.push(['Alquiler de departamento','S/ '+_shNum(d.alq.med)+' /mes']);
+      if(d.cierre.ok)items.push(['Ventas registradas · m²','US$ '+_shNum(d.cierre.med)]);
+      if(d.bcrp)items.push(['BCRP 2025 · m²','US$ '+_shNum(d.bcrp.mediana_usd_m2)]);
+      if(d.tas&&d.tas.med)items.push([`Valor de terreno ${d.tas.yr} · m²`,'US$ '+_shNum(d.tas.med)]);
+      if(d.rent!=null)items.push(['Rentabilidad bruta',_mmPctTxt(d.rent).replace('+','')+' al año']);
+      if(items.length)return{kicker:'Ficha de mercado',fuente:['Fuente: ReCo (publicaciones y ventas','registradas), BCRP y tasaciones'],titulo:d.name,items:items.slice(0,5),
+        lines:[`Medianas. Lima en general: US$ ${_shNum(m.venta.med)} por m² en venta.`],
+        texto:`📍 ${d.name}: así está su mercado inmobiliario\n\n${items.slice(0,5).map(i=>`• ${i[0]}: ${i[1]}`).join('\n')}\n\n${fuente}\n${_SH_TAGS}`};
+    }
+  }
+  return null;
+}
+
+function _shWrap(ctx,text,maxW){
+  const words=String(text).split(' ');const lines=[];let cur='';
+  words.forEach(w=>{const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;});
+  if(cur)lines.push(cur);return lines;
+}
+function _shRR(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+// Dibuja la tarjeta en el canvas. Colores de la marca (cian ReCo). El bloque
+// central se mide primero (en un canvas aparte) para centrarlo en el formato vertical.
+function _shDraw(cv,card,fmt){
+  const W=fmt.w,H=fmt.h,ctx=cv.getContext('2d');cv.width=W;cv.height=H;
+  const C={ink:'#0f172a',muted:'#475569',cyan:'#0891b2',cyan2:'#22d3ee',deep:'#0e7490',soft:'#ecfeff'};
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffffff');g.addColorStop(.3,'#ffffff');g.addColorStop(1,C.soft);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const gb=ctx.createLinearGradient(0,0,W,0);gb.addColorStop(0,C.deep);gb.addColorStop(1,C.cyan2);ctx.fillStyle=gb;ctx.fillRect(0,0,W,14);
+  const P=80,top=250,bottom=H-190,vert=H>1500;
+  // logo + marca
+  if(_shLogo&&_shLogo.complete&&_shLogo.naturalWidth)ctx.drawImage(_shLogo,P-14,66,140,140);
+  ctx.textBaseline='alphabetic';ctx.textAlign='right';
+  ctx.fillStyle=C.muted;ctx.font=`600 30px ${_SH_FONT}`;ctx.fillText('Datos de mercado',W-P,130);
+  ctx.fillStyle=C.cyan;ctx.font=`700 30px ${_SH_FONT}`;ctx.fillText(_shMes(),W-P,170);ctx.textAlign='left';
+  // cuerpo: se mide en un canvas aparte y se escala para que entre (o, en
+  // vertical, para llenar mejor el espacio); luego se centra en lo que sobra.
+  const tmp=document.createElement('canvas').getContext('2d'),avail=bottom-top,maxS=vert?1.15:1;
+  let Wl=W,alto=_shBody(tmp,card,Wl,vert,0,C),k=Math.min(maxS,avail/alto);
+  for(let i=0;i<2&&k!==1;i++){Wl=(W-2*P)/k+2*P;alto=_shBody(tmp,card,Wl,vert,0,C);k=Math.min(maxS,avail/alto);}
+  const off=Math.max(0,(avail-alto*k)*(vert?.45:.35));
+  ctx.save();ctx.setTransform(k,0,0,k,P-k*P,top+off);_shBody(ctx,card,Wl,vert,0,C);ctx.restore();
+  // pie
+  ctx.fillStyle=C.ink;ctx.fillRect(0,H-150,W,150);
+  ctx.fillStyle='#ffffff';ctx.font=`800 46px ${_SH_FONT}`;ctx.fillText('recosac.com',P,H-62);
+  const f=card.fuente||['Fuente: ReCo · mediana de','publicaciones en recosac.com'];
+  ctx.textAlign='right';ctx.fillStyle='#a5f3fc';ctx.font=`500 26px ${_SH_FONT}`;
+  ctx.fillText(f[0],W-P,H-86);ctx.fillText(f[1],W-P,H-50);ctx.textAlign='left';
+}
+const _SH_FONT="'Segoe UI',Roboto,system-ui,-apple-system,sans-serif";
+// Dibuja kicker, título, dato principal y líneas desde y0; devuelve dónde terminó.
+function _shBody(ctx,card,W,vert,y0,C){
+  const P=80,F=_SH_FONT;let y=y0;
+  ctx.fillStyle=C.cyan;ctx.font=`700 30px ${F}`;y+=30;ctx.fillText(card.kicker.toUpperCase(),P,y);
+  ctx.fillStyle=C.ink;ctx.font=`800 ${vert?72:64}px ${F}`;
+  _shWrap(ctx,card.titulo,W-2*P).slice(0,3).forEach(l=>{y+=vert?84:76;ctx.fillText(l,P,y);});
+  y+=vert?70:46;
+  if(card.big){
+    ctx.fillStyle=C.deep;let sz=vert?190:160;ctx.font=`900 ${sz}px ${F}`;
+    while(ctx.measureText(card.big).width>W-2*P&&sz>90){sz-=10;ctx.font=`900 ${sz}px ${F}`;}
+    y+=sz*.86;ctx.fillText(card.big,P,y);
+    ctx.fillStyle=C.muted;ctx.font=`600 40px ${F}`;y+=62;ctx.fillText(card.bigSub||'',P,y);y+=20;
+  }else if(card.bars){
+    const rowH=vert?150:96,max=Math.max(...card.bars.map(b=>Math.abs(b.val)),1);
+    card.bars.forEach((b,i)=>{
+      const yy=y+i*rowH;
+      ctx.fillStyle=C.ink;ctx.font=`700 ${vert?42:36}px ${F}`;ctx.fillText(`${i+1}. ${b.label}`,P,yy+40);
+      ctx.textAlign='right';ctx.fillStyle=C.deep;ctx.font=`800 ${vert?44:38}px ${F}`;ctx.fillText(b.txt,W-P,yy+40);ctx.textAlign='left';
+      ctx.fillStyle='#cffafe';_shRR(ctx,P,yy+60,W-2*P,16,8);ctx.fill();
+      const bg=ctx.createLinearGradient(P,0,W-P,0);bg.addColorStop(0,C.deep);bg.addColorStop(1,C.cyan2);ctx.fillStyle=bg;
+      _shRR(ctx,P,yy+60,Math.max(24,(W-2*P)*Math.abs(b.val)/max),16,8);ctx.fill();
+    });
+    y+=card.bars.length*rowH;
+  }else if(card.cols){
+    // eje desde cero: no exagera las diferencias
+    const n=card.cols.length,avail=vert?760:330,gap=24,cw=(W-2*P-gap*(n-1))/n,mx=Math.max(...card.cols.map(c=>c.val),1);
+    y+=50;
+    card.cols.forEach((c,i)=>{
+      const h=Math.max(20,c.val/mx*avail),x=P+i*(cw+gap),tp=y+avail-h;
+      const bg=ctx.createLinearGradient(0,tp,0,y+avail);bg.addColorStop(0,C.cyan2);bg.addColorStop(1,C.deep);ctx.fillStyle=bg;_shRR(ctx,x,tp,cw,h,14);ctx.fill();
+      ctx.textAlign='center';ctx.fillStyle=C.ink;ctx.font=`800 30px ${F}`;ctx.fillText(c.txt,x+cw/2,tp-14);
+      ctx.fillStyle=C.muted;ctx.font=`600 30px ${F}`;ctx.fillText(c.label,x+cw/2,y+avail+42);ctx.textAlign='left';
+    });
+    y+=avail+56;
+  }else if(card.items){
+    const rowH=vert?170:96;
+    card.items.forEach((it,i)=>{
+      const yy=y+i*rowH,h=rowH-16;
+      ctx.fillStyle='#ffffff';_shRR(ctx,P,yy,W-2*P,h,18);ctx.fill();ctx.strokeStyle='#cffafe';ctx.lineWidth=2;ctx.stroke();
+      ctx.font=`800 ${vert?44:38}px ${F}`;const vw=ctx.measureText(it[1]).width;
+      ctx.textAlign='right';ctx.fillStyle=C.deep;ctx.fillText(it[1],W-P-28,yy+h/2+14);ctx.textAlign='left';
+      let fs=vert?34:30;ctx.font=`600 ${fs}px ${F}`;
+      while(ctx.measureText(it[0]).width>W-2*P-56-vw-24&&fs>20){fs-=2;ctx.font=`600 ${fs}px ${F}`;}
+      ctx.fillStyle=C.muted;ctx.fillText(it[0],P+28,yy+h/2+11);
+    });
+    y+=card.items.length*rowH;
+  }
+  ctx.fillStyle=C.muted;ctx.font=`500 ${vert?36:31}px ${F}`;y+=16;
+  (card.lines||[]).forEach(t=>_shWrap(ctx,t,W-2*P).forEach(l=>{y+=vert?50:43;ctx.fillText(l,P,y);}));
+  return y;
+}
+
+function _shRender(){
+  const cv=document.getElementById('shCanvas');if(!cv)return;
+  const m=_mmCompute();const card=_shCard(m,_shTpl);
+  const msg=document.getElementById('shMsg'),txt=document.getElementById('shTexto'),acc=document.getElementById('shAcciones');
+  if(!card){cv.style.display='none';acc.style.display='none';txt.value='';msg.style.display='block';msg.textContent=_shTpl==='distrito'&&!_shDist?'Elige un distrito.':'Todavía no hay datos suficientes para esta plantilla (se necesitan 10 o más datos).';return;}
+  msg.style.display='none';cv.style.display='block';acc.style.display='flex';
+  _shDraw(cv,card,_SH_FMT[_shFmt]);txt.value=card.texto;
+}
+function _shFileName(){return`reco-${_shTpl}${_shTpl==='distrito'&&_shDist?'-'+_shDist.replace(/\s+/g,'-'):''}-${_shFmt}.png`;}
+function _shBlob(){return new Promise(r=>document.getElementById('shCanvas').toBlob(r,'image/png'));}
+async function _shDescargar(){
+  const b=await _shBlob();if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=_shFileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  _ga('share_asset',{template:_shTpl,format:_shFmt,action:'download'});
+}
+async function _shCompartir(){
+  const b=await _shBlob();if(!b)return;const f=new File([b],_shFileName(),{type:'image/png'});const text=document.getElementById('shTexto').value;
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text});_ga('share_asset',{template:_shTpl,format:_shFmt,action:'share'});}catch(e){}}
+  else{await _shDescargar();_shCopiar();toast('Este navegador no comparte imágenes directo: se descargó la imagen y se copió el texto.',5000);}
+}
+async function _shCopiar(t){
+  const v=t!=null?t:document.getElementById('shTexto').value;
+  try{await navigator.clipboard.writeText(v);toast('Texto copiado');}
+  catch(e){const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Texto copiado');}catch(_){}ta.remove();}
+}
+
+function renderCompartir(el){
+  if(!_shLogo){_shLogo=new Image();_shLogo.onload=()=>{if(_currentView==='compartir')_shRender();};_shLogo.src='assets/apple-touch-icon.png';}
+  const m=_mmCompute();
+  const dists=m.dists.filter(d=>d.venta.ok||d.alq.ok||d.cierre.ok||d.bcrp).sort((a,b)=>a.name.localeCompare(b.name));
+  if(_shTpl==='distrito'&&!_shDist&&dists.length)_shDist=(dists.find(d=>d.key==='miraflores')||dists[0]).key;
+  el.innerHTML=`
+    <div class="main-header">
+      <div>
+        <button class="mobile-menu" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        <h1>Compartir</h1>
+        <div class="subtitle">Imágenes para redes y el informe mensual en PDF, con los datos de Mercado</div>
+      </div>
+    </div>
+    <div class="main-body">
+      ${_dataBanner()}
+      <div class="sh-grid">
+        <div class="section-card">
+          <div class="card-header"><h3>${IC.chart} Imagen para redes</h3></div>
+          <div class="card-body">
+            <div class="filter-bar" style="margin-bottom:12px">
+              <select id="shTpl" onchange="_shTpl=this.value;renderCompartir(document.getElementById('mainContent'))">${Object.entries(_SH_TPLS).map(([k,v])=>`<option value="${k}"${_shTpl===k?' selected':''}>${v}</option>`).join('')}</select>
+              ${_shTpl==='distrito'?`<select id="shDist" onchange="_shDist=this.value;_shRender()">${dists.map(d=>`<option value="${esc(d.key)}"${_shDist===d.key?' selected':''}>${esc(d.name)}</option>`).join('')}</select>`:''}
+              <select id="shFmt" onchange="_shFmt=this.value;_shRender()">${Object.entries(_SH_FMT).map(([k,v])=>`<option value="${k}"${_shFmt===k?' selected':''}>${v.label}</option>`).join('')}</select>
+            </div>
+            <div id="shMsg" class="empty-state" style="display:none;padding:24px"></div>
+            <canvas id="shCanvas" style="width:100%;max-width:440px;height:auto;border-radius:12px;box-shadow:0 4px 18px rgba(15,23,42,.12);display:block;margin:0 auto"></canvas>
+            <div id="shAcciones" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px">
+              <button class="btn btn-primary" onclick="_shCompartir()">Compartir</button>
+              <button class="btn btn-outline" onclick="_shDescargar()">Descargar imagen</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section-card" style="margin-bottom:20px">
+            <div class="card-header"><h3>${IC.mail} Texto para acompañarla</h3><button class="btn btn-outline btn-sm" onclick="_shCopiar()">Copiar</button></div>
+            <div class="card-body"><textarea id="shTexto" rows="11" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--r);font-size:.84rem;line-height:1.5;background:var(--bg-card);color:var(--txt);resize:vertical;box-sizing:border-box"></textarea>
+              <p style="font-size:.72rem;color:var(--txt-muted);margin:6px 0 0">Puedes editarlo antes de copiar. En el celular, "Compartir" abre WhatsApp, Instagram o LinkedIn con la imagen y este texto.</p></div>
+          </div>
+          <div class="section-card">
+            <div class="card-header"><h3>${IC.history} Informe mensual</h3></div>
+            <div class="card-body">
+              <p style="font-size:.84rem;margin:0 0 12px;line-height:1.5">Una página con los indicadores, lo más destacado, los precios por distrito, la tendencia y la metodología. Sirve para enviarlo a clientes, bancos o prensa.</p>
+              <button class="btn btn-primary" onclick="_shInforme()">Ver informe de ${_shMes()}</button>
+              <p style="font-size:.72rem;color:var(--txt-muted);margin:10px 0 0">Para guardarlo en PDF: en el informe toca "Descargar PDF" y en la ventana de impresión elige "Guardar como PDF".</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  _shRender();
+}
+
+// ── Informe mensual (una página A4 imprimible → PDF) ──
+function _shInforme(){
+  const m=_mmCompute();const ins=_mmInsights(m);const mes=_shMes();
+  const rk=m.dists.filter(d=>d.venta.ok||d.cierre.ok||d.bcrp).sort((a,b)=>(b.venta.ok?b.venta.med:0)-(a.venta.ok?a.venta.med:0)||(b.bcrp?b.bcrp.mediana_usd_m2:0)-(a.bcrp?a.bcrp.mediana_usd_m2:0)).slice(0,18);
+  const v=(st,fmt)=>st.ok?fmt(st.med):'—';
+  const b=m.bAnual[m.bAnual.length-1];
+  // columnas de la tabla: se omiten las que no tienen ningún dato
+  const cols=[
+    {h:'Venta m²<br><small>publicado</small>',f:d=>d.venta.ok?_mmUsd(d.venta.med):''},
+    {h:'Alquiler<br><small>al mes</small>',f:d=>d.alq.ok?_mmPen(d.alq.med):''},
+    {h:'Cierre m²<br><small>registrado</small>',f:d=>d.cierre.ok?_mmUsd(d.cierre.med):''},
+    {h:'BCRP m²<br><small>2025</small>',f:d=>d.bcrp?_mmUsd(d.bcrp.mediana_usd_m2):''},
+    {h:'Terreno m²<br><small>tasaciones</small>',f:d=>d.tas&&d.tas.med?_mmUsd(d.tas.med)+` <small>${d.tas.yr}</small>`:''}
+  ].filter(c=>rk.some(d=>c.f(d)));
+  const kpi=(l,val,sub)=>`<div class="ri-kpi"><div class="l">${l}</div><div class="v">${val}</div><div class="s">${sub}</div></div>`;
+  let ov=document.getElementById('shInforme');
+  if(!ov){ov=document.createElement('div');ov.id='shInforme';document.body.appendChild(ov);}
+  ov.innerHTML=`
+    <div class="ri-bar no-print">
+      <button class="btn btn-outline btn-sm" onclick="_shCerrarInforme()">← Volver</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-outline btn-sm" onclick="_shCopiar(document.getElementById('riCita').innerText)">Copiar cita</button>
+      <button class="btn btn-primary btn-sm" onclick="_ga('share_asset',{template:'informe',action:'pdf'});window.print()">Descargar PDF</button>
+    </div>
+    <div class="ri-page">
+      <div class="ri-head">
+        <img src="assets/apple-touch-icon.png" alt="ReCo" width="64" height="64">
+        <div style="flex:1"><div class="ri-k">Informe de mercado inmobiliario</div><h1>Lima · ${mes}</h1></div>
+        <div class="ri-url">recosac.com</div>
+      </div>
+      <div class="ri-kpis">
+        ${kpi('Venta · m² de departamento',v(m.venta,_mmUsd),m.venta.ok?`${fmtNum(m.venta.n)} publicaciones`:'pocos datos')}
+        ${kpi('Alquiler · departamento',v(m.alq,x=>_mmPen(x)+' /mes'),m.alq.ok?`${fmtNum(m.alq.n)} publicaciones`:'pocos datos')}
+        ${kpi('Ventas registradas · m²',v(m.cierre,_mmUsd),`departamentos ${m.cierreDesde}–${m.cierreHasta}`)}
+        ${b?kpi('Índice BCRP · m²',_mmUsd(b.precio),`${b.yr}${b.est?' (est.)':''} · ${_mmPctTxt(b.varPct)} anual`):''}
+      </div>
+      <h2>Lo más destacado</h2>
+      <ul class="ri-ins">${ins.map(t=>`<li>${t}</li>`).join('')}</ul>
+      <h2>Precios por distrito</h2>
+      <table class="ri-t"><thead><tr><th>Distrito</th>${cols.map(c=>`<th>${c.h}</th>`).join('')}</tr></thead><tbody>
+        ${rk.map(d=>`<tr><td><strong>${esc(d.name)}</strong></td>${cols.map(c=>`<td>${c.f(d)||'—'}</td>`).join('')}</tr>`).join('')}
+      </tbody></table>
+      <div class="ri-foot">
+        <div><strong>Metodología.</strong> Medianas sin valores extremos; un valor se muestra solo con ${MM_MIN} o más datos. Precio por m² solo de departamentos. Venta en US$ y alquiler en S/ (tipo de cambio BCRP S/ ${String(m.tc).replace('.',',')}). Publicado = precios de oferta en ReCo; cierre = ventas registradas; BCRP = Índice de precios de departamentos de Lima Metropolitana; terreno = tasaciones profesionales.</div>
+        <div id="riCita" style="margin-top:6px"><strong>Cómo citarnos:</strong> ReCo (${new Date().getFullYear()}). Informe de mercado inmobiliario, Lima, ${mes}. recosac.com</div>
+      </div>
+    </div>`;
+  ov.style.display='block';document.body.classList.add('sh-printing');
+  try{history.pushState({shInforme:1},'');}catch(e){}
+  window.addEventListener('popstate',_shCerrarInformePop);
+}
+function _shCerrarInformePop(){_shCerrarInforme(true);}
+function _shCerrarInforme(fromPop){
+  const ov=document.getElementById('shInforme');if(ov)ov.style.display='none';document.body.classList.remove('sh-printing');
+  window.removeEventListener('popstate',_shCerrarInformePop);
+  if(fromPop!==true&&history.state&&history.state.shInforme){try{history.back();}catch(e){}}
+}
+// Copia una frase de "Lo más destacado" con la fuente, lista para pegar.
+function _mmCopiarIns(i){const h=_mmInsights(_mmCompute())[i];if(!h)return;const d=document.createElement('div');d.innerHTML=h;_shCopiar(d.textContent.trim()+' Fuente: ReCo (recosac.com), '+_shMes()+'.');}
 
 // ═══════════════════════════════════════════════════════════════
 // AUDIT LOG
