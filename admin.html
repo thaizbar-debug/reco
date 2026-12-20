@@ -706,11 +706,12 @@ function updateBadges(){
   if(hb){hb.textContent=fmtNum(_historicos.length);hb.style.display=_historicos.length>0?'inline':'none';}
 }
 
+function bcrpVentanaTxt(){const v=(((_marketData||{}).bcrp||{}).metadata||{}).ventana_ultimo||'';return v.replace(/(\d{4})-T(\d)/g,'T$2 $1').replace(' a ',' – ');}
 async function loadMarketData(){
   let histErr=null;
   try{
     const[bcrp,mef,tc,histMarket,tasFull]=await Promise.all([
-      fetch('data/serie_precios_bcrp.json').then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch('data/bcrp_departamentos.json').then(r=>r.ok?r.json():null).catch(()=>null),
       fetch('data/valores_arancelarios_mef.json').then(r=>r.ok?r.json():null).catch(()=>null),
       fetch('data/tc_pen_usd_bcrp.json').then(r=>r.ok?r.json():null).catch(()=>null),
       db.collection('_marketProtected').doc('historicos').get().then(snap=>{if(!snap.exists)return null;const d=snap.data();return{historicos:d.records||[],metadata:d.metadata||{}};}).catch(e=>{histErr=(e&&(e.code||e.message))||'error';console.error('historicos protegidos:',e);return null;}),
@@ -897,7 +898,7 @@ function renderDashboard(el){
             ${mini('Venta · m² depto.',m.venta.ok?_mmUsd(m.venta.med):'—',m.venta.ok?fmtNum(m.venta.n)+' avisos':'pocos datos')}
             ${mini('Alquiler · depto.',m.alq.ok?_mmPen(m.alq.med)+' /mes':'—',m.alq.ok?fmtNum(m.alq.n)+' avisos':'pocos datos')}
             ${mini('Cierre · m² depto.',m.cierre.ok?_mmUsd(m.cierre.med):'—',m.cierre.ok?`SUNARP ${m.cierreDesde}–${m.cierreHasta}`:'pocos datos')}
-            ${b?mini('BCRP '+b.yr+(b.est?' (est.)':'')+' · por verificar',_mmPctTxt(b.varPct),_mmUsd(b.precio)+' por m²'):''}
+            ${b&&b.varPct!=null?mini('BCRP '+b.yr+(b.est?' (T1–T'+b.nq+')':''),_mmPctTxt(b.varPct),_mmUsd(b.precio)+' por m² · 12 distritos'):''}
           </div>
           ${ins.length?`<div style="font-size:.84rem;line-height:1.5;padding:10px 14px;border-left:3px solid var(--primary);background:var(--primary-light);border-radius:0 var(--r) var(--r) 0">${ins[1]||ins[0]}</div>`:''}
         </div>
@@ -2387,9 +2388,15 @@ function _mmCompute(){
     if(c.anio>=fromYr){if(d)d.cierre.push(c.m2);if(g)g.cierre.push(c.m2);}
   });
 
-  // ── BCRP (por verificar con la fuente oficial): índice anual y precio por distrito de Lima
+  // ── BCRP oficial (data/bcrp_departamentos.json, de scripts/build-bcrp.js): mediana de
+  //    venta y alquiler de departamentos por distrito en los últimos 4 trimestres publicados.
   const bcrp=_marketData.bcrp||{};
-  Object.entries(bcrp.por_distrito_2025||{}).forEach(([n,v])=>{const d=dist(R.distKey(n,'Lima'),R.distNombre(n,'Lima'),R.region('Lima',n),'Lima',0);if(d)d.bcrp=v;});
+  Object.entries(bcrp.distritos||{}).forEach(([k,v])=>{
+    const u=v.ultimo||{};if(!u.venta&&!u.alquiler)return;
+    const[dn,dp]=k.split('|');
+    const d=dist(k,R.distNombre(dn,dp),R.region(dp,dn),dp==='callao'?'Callao':'Lima',0);
+    if(d)d.bcrp={mediana_usd_m2:u.venta?u.venta.m:0,p25:u.venta?u.venta.p25:0,p75:u.venta?u.venta.p75:0,n:u.venta?u.venta.n:0,alq:u.alquiler||null,rent:u.rent,oficial:!!v.serie_oficial};
+  });
 
   // ── Tasaciones (Vanet Data): por distrito + departamento y por tipo de inmueble.
   // La serie y la variación usan las tasaciones de departamentos.
@@ -2424,7 +2431,16 @@ function _mmCompute(){
     .sort((a,b)=>(a.name===LM?-1:b.name===LM?1:(b.nVenta+b.nAlq+b.nHist)-(a.nVenta+a.nAlq+a.nHist)));
 
   // ── Series de Lima Metropolitana
-  const bAnual=Object.entries(bcrp.data_anual||{}).map(([y,v])=>({yr:y.replace('_est',''),est:/_est/.test(y),precio:v.precio_promedio_usd_m2||0,varPct:v.variacion_anual_pct,indice:v.indice})).sort((a,b)=>a.yr.localeCompare(b.yr));
+  // Índice oficial BCRP (promedio ponderado de medianas, 12 distritos, Notas de Estudios):
+  // promedio de los trimestres de cada año; la variación compara los mismos trimestres.
+  const bAnual=(()=>{
+    const q=(((bcrp.lima||{}).indice_oficial||{}).total||{}).usd||{};const Y={};
+    Object.entries(q).forEach(([k,v])=>{const[y,t]=k.split('-T');(Y[y]=Y[y]||{})[t]=v;});
+    const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+    return Object.keys(Y).sort().map(y=>{const ts=Object.keys(Y[y]);const prev=Y[+y-1];
+      const okPrev=prev&&ts.every(t=>prev[t]);const precio=Math.round(avg(ts.map(t=>Y[y][t])));
+      return{yr:y,est:ts.length<4,nq:ts.length,precio,varPct:okPrev?Math.round((precio/avg(ts.map(t=>prev[t]))-1)*1000)/10:null};});
+  })();
   const cierreSerie=Object.entries(cierreYr).map(([y,v])=>({yr:y,..._mmStats(v)})).filter(s=>s.ok).sort((a,b)=>a.yr.localeCompare(b.yr));
   const tasVar=dists.filter(d=>d.tas&&d.tas.varPct!=null).sort((a,b)=>b.tas.varPct-a.tas.varPct);
 
@@ -2517,7 +2533,7 @@ function _mmRenderResumen(m){
       ${_mmKpiStat('Venta · m² de departamento',m.venta,_mmUsd,`Precio publicado · ${fmtNum(m.venta.n)} avisos`,'var(--blue)')}
       ${_mmKpiStat('Alquiler · departamento',m.alq,v=>_mmPen(v)+'<span style="font-size:.8rem;font-weight:600"> /mes</span>',`${fmtNum(m.alq.n)} avisos${m.am2.ok?' · S/ '+fmtNum(Math.round(m.am2.med))+' por m²':''}`,'var(--green)',_mmPen)}
       ${_mmKpiStat('Cierre · m² de departamento',m.cierre,_mmUsd,`Compraventas SUNARP ${m.cierreDesde}–${m.cierreHasta} · ${fmtNum(m.cierre.n)} ventas`,'var(--amber)')}
-      ${b?_mmKpi('Índice BCRP · Lima <span title="Archivo sin verificar contra la fuente oficial del BCRP" style="color:var(--red)">· por verificar</span>',_mmUsd(b.precio),`Promedio por m² de departamentos ${b.yr}${b.est?' (estimado)':''}<br>Variación anual: <strong>${_mmPctTxt(b.varPct)}</strong>`,'var(--purple)'):''}
+      ${b?_mmKpi('Índice BCRP · 12 distritos de Lima',_mmUsd(b.precio),`Precio de oferta por m² de departamentos ${b.yr}${b.est?` (T1–T${b.nq})`:''}${b.varPct!=null?`<br>Variación anual: <strong>${_mmPctTxt(b.varPct)}</strong>`:''}`,'var(--purple)'):''}
     </div>
     <div class="section-card" style="margin-bottom:20px">
       <div class="card-header"><h3>${IC.trendUp} Lo más destacado</h3><button class="btn btn-outline btn-sm" onclick="navigateTo('compartir')">Crear imagen o informe</button></div>
@@ -2564,7 +2580,7 @@ function _mmRenderDistritos(m){
       <span style="margin-left:auto;font-size:.72rem;color:var(--txt-muted)">${fmtNum(rows.length)} distritos · toca uno para ver su ficha</span>
     </div>
     <div class="section-card"><div class="card-body no-pad" style="overflow-x:auto">
-      <table class="data-table mm-rank"><thead><tr><th>Distrito</th><th>Venta m²<br><span style="font-weight:400">depto. publicado</span></th><th>Alquiler<br><span style="font-weight:400">depto. al mes</span></th><th>Cierre m²<br><span style="font-weight:400">SUNARP</span></th><th>BCRP m²<br><span style="font-weight:400">2025 · por verificar</span></th><th>Tasación m²<br><span style="font-weight:400">departamentos</span></th><th>Rentab.<br><span style="font-weight:400">bruta</span></th></tr></thead><tbody>
+      <table class="data-table mm-rank"><thead><tr><th>Distrito</th><th>Venta m²<br><span style="font-weight:400">depto. publicado</span></th><th>Alquiler<br><span style="font-weight:400">depto. al mes</span></th><th>Cierre m²<br><span style="font-weight:400">SUNARP</span></th><th>BCRP m²<br><span style="font-weight:400">${esc(bcrpVentanaTxt())}</span></th><th>Tasación m²<br><span style="font-weight:400">departamentos</span></th><th>Rentab.<br><span style="font-weight:400">bruta</span></th></tr></thead><tbody>
         ${rows.length?rows.map(d=>`<tr style="cursor:pointer" onclick="_mmNav('distritos','${esc(d.key)}')">
           <td><strong style="color:var(--primary)">${esc(d.name)}</strong>${d.region&&d.region!=='Lima Metropolitana'?`<div style="font-size:.66rem;color:var(--txt-muted)">${esc(d.region)}</div>`:''}</td>
           <td>${_mmCell(d.venta,_mmUsd)}</td>
@@ -2586,7 +2602,7 @@ function _mmRenderFicha(m){
     ['Publicado (venta)',d.venta.ok?d.venta.med:0,'var(--blue)'],
     ['Cierre (SUNARP)',d.cierre.ok?d.cierre.med:0,'var(--amber)'],
     ['Tasación (deptos.)',d.tas&&d.tas.med||0,'var(--green)'],
-    ['BCRP 2025 · por verificar',d.bcrp?d.bcrp.mediana_usd_m2:0,'var(--purple)'],
+    ['BCRP (oferta, último año)',d.bcrp?d.bcrp.mediana_usd_m2:0,'var(--purple)'],
     ['Arancel MEF · por verificar',d.mefMed,'var(--txt-muted)']
   ].filter(x=>x[1]>0);
   const maxC=Math.max(1,...cmp.map(x=>x[1]));
@@ -2598,7 +2614,8 @@ function _mmRenderFicha(m){
       ${_mmKpiStat('Venta · m² de departamento',d.venta,_mmUsd,`Precio publicado · ${fmtNum(d.venta.n)} datos`,'var(--blue)')}
       ${_mmKpiStat('Alquiler · departamento',d.alq,v=>_mmPen(v)+'<span style="font-size:.8rem;font-weight:600"> /mes</span>',`${fmtNum(d.alq.n)} datos${d.am2.ok?' · S/ '+fmtNum(Math.round(d.am2.med))+' por m²':''}`,'var(--green)',_mmPen)}
       ${_mmKpiStat('Cierre · m² de departamento',d.cierre,_mmUsd,`Compraventas SUNARP ${m.cierreDesde}–${m.cierreHasta}`,'var(--amber)')}
-      ${d.bcrp?_mmKpi('BCRP 2025 · m² <span style="color:var(--red)">· por verificar</span>',_mmUsd(d.bcrp.mediana_usd_m2),`Rango: ${_mmUsd(d.bcrp.p25)} – ${_mmUsd(d.bcrp.p75)}${d.bcrp.tx_18m?`<br>${fmtNum(d.bcrp.tx_18m)} operaciones en 18 meses`:''}`,'var(--purple)'):''}
+      ${d.bcrp&&d.bcrp.mediana_usd_m2?_mmKpi('BCRP · m² de departamento',_mmUsd(d.bcrp.mediana_usd_m2),`Avisos ${esc(bcrpVentanaTxt())} · ${fmtNum(d.bcrp.n)} datos<br>Rango: ${_mmUsd(d.bcrp.p25)} – ${_mmUsd(d.bcrp.p75)}`,'var(--purple)'):''}
+      ${d.bcrp&&d.bcrp.alq?_mmKpi('BCRP · alquiler por m²',_mmPen(d.bcrp.alq.pen)+'<span style="font-size:.8rem;font-weight:600"> /mes</span>',`US$ ${String(d.bcrp.alq.m).replace('.',',')} por m² al mes · ${fmtNum(d.bcrp.alq.n)} datos${d.bcrp.rent?`<br>Rentabilidad bruta BCRP: <strong>${_mmPctTxt(d.bcrp.rent).replace('+','')}</strong>`:''}`,'var(--purple)'):''}
       ${d.tas&&d.tas.med?_mmKpi('Tasación · m² de departamento',_mmUsd(d.tas.med),`Tasaciones ${d.tas.yr} · ${fmtNum(d.tas.n)} datos${d.tas.varPct!=null?`<br>Variación ${d.tas.varDesde}→${d.tas.varHasta}: <strong style="color:${d.tas.varPct>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(d.tas.varPct)}</strong>`:d.tas.varAtipica?`<br>Variación ${d.tas.varDesde}→${d.tas.varHasta}: atípica (40% o más), no se usa`:''}`,'var(--green)'):''}
       ${d.rent!=null?_mmKpi('Rentabilidad bruta',_mmPctTxt(d.rent).replace('+','')+'<span style="font-size:.8rem;font-weight:600"> /año</span>','Alquiler anual ÷ precio de venta (por m²)','var(--txt)'):''}
     </div>
@@ -2607,7 +2624,7 @@ function _mmRenderFicha(m){
       <div class="section-card">
         <div class="card-header"><h3>${IC.chart} Comparación por m² (US$)</h3></div>
         <div class="card-body">${cmp.length?cmp.map(x=>`<div class="stat-row"><div class="stat-label">${x[0]}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(4,Math.round(x[1]/maxC*100))}%;background:${x[2]}"></div></div><div class="stat-val" style="min-width:90px">${_mmUsd(x[1])}</div></div>`).join(''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos suficientes.</p>'}
-          <p style="font-size:.7rem;color:var(--txt-muted);margin:10px 0 0">Tasación: valor unitario de tasaciones de departamentos. BCRP y arancel MEF: archivos aún sin verificar contra la fuente oficial.</p></div>
+          <p style="font-size:.7rem;color:var(--txt-muted);margin:10px 0 0">Tasación: valor unitario de tasaciones de departamentos. BCRP: precios de oferta (avisos) que recopila el BCRP. Arancel MEF: archivo aún sin verificar contra la fuente oficial.</p></div>
       </div>
       <div class="section-card">
         <div class="card-header"><h3>${IC.trendUp} Tasaciones de departamentos por año</h3><span style="font-size:.68rem;color:var(--txt-muted)">Mediana US$/m² · años con ${MM_MIN}+ datos</span></div>
@@ -2643,8 +2660,8 @@ function _mmRenderTendencias(m){
   return`
     <div class="grid-2" style="margin-bottom:20px">
       <div class="section-card">
-        <div class="card-header"><h3>${IC.trendUp} Precio de departamentos · BCRP</h3><span style="font-size:.68rem;color:var(--red)">Por verificar con la fuente oficial</span></div>
-        <div class="card-body">${m.bAnual.length?renderBarChart(m.bAnual.map(b=>[b.yr+(b.est?'*':''),b.precio]),'linear-gradient(180deg,var(--purple),#a78bfa)')+(m.bAnual.some(b=>b.est)?'<p style="font-size:.68rem;color:var(--txt-muted);margin:6px 0 0">* estimado</p>':''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos.</p>'}</div>
+        <div class="card-header"><h3>${IC.trendUp} Precio de departamentos · BCRP</h3><span style="font-size:.68rem;color:var(--txt-muted)">Índice oficial · 12 distritos · US$/m² de oferta</span></div>
+        <div class="card-body">${m.bAnual.length?renderBarChart(m.bAnual.map(b=>[b.yr+(b.est?'*':''),b.precio]),'linear-gradient(180deg,var(--purple),#a78bfa)')+(m.bAnual.some(b=>b.est)?'<p style="font-size:.68rem;color:var(--txt-muted);margin:6px 0 0">* año en curso: promedio de los trimestres publicados</p>':''):'<p style="color:var(--txt-muted);font-size:.82rem">Sin datos.</p>'}</div>
       </div>
       <div class="section-card">
         <div class="card-header"><h3>${IC.trendUp} Precio de cierre · departamentos · Lima Metropolitana</h3><span style="font-size:.68rem;color:var(--txt-muted)">Compraventas SUNARP · mediana US$/m² · años con ${MM_MIN}+ ventas</span></div>
@@ -2653,10 +2670,10 @@ function _mmRenderTendencias(m){
     </div>
     <div class="section-card" style="margin-bottom:20px">
       <div class="card-header"><h3>${IC.chart} Serie anual</h3></div>
-      <div class="card-body no-pad" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Año</th><th>BCRP m²<br><span style="font-weight:400">por verificar</span></th><th>Var. BCRP</th><th>Cierre m² (deptos.)<br><span style="font-weight:400">Lima Metropolitana</span></th><th>Compraventas SUNARP</th></tr></thead><tbody>
+      <div class="card-body no-pad" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Año</th><th>BCRP m²<br><span style="font-weight:400">índice 12 distritos</span></th><th>Var. BCRP</th><th>Cierre m² (deptos.)<br><span style="font-weight:400">Lima Metropolitana</span></th><th>Compraventas SUNARP</th></tr></thead><tbody>
         ${[...new Set([...m.bAnual.map(b=>b.yr),...m.cierreSerie.map(s=>s.yr)])].sort().reverse().map(y=>{
           const b=m.bAnual.find(x=>x.yr===y),c=m.cierreSerie.find(x=>x.yr===y);
-          return`<tr><td><strong>${y}</strong>${b&&b.est?' <span style="font-size:.66rem;color:var(--txt-muted)">(est.)</span>':''}</td><td>${b?_mmUsd(b.precio):'—'}</td><td>${b&&b.varPct!=null?`<span style="color:${b.varPct>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(b.varPct)}</span>`:'—'}</td><td>${c?_mmUsd(c.med):'—'}</td><td>${c?fmtNum(c.n):'—'}</td></tr>`;
+          return`<tr><td><strong>${y}</strong>${b&&b.est?` <span style="font-size:.66rem;color:var(--txt-muted)">(T1–T${b.nq})</span>`:''}</td><td>${b?_mmUsd(b.precio):'—'}</td><td>${b&&b.varPct!=null?`<span style="color:${b.varPct>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(b.varPct)}</span>`:'—'}</td><td>${c?_mmUsd(c.med):'—'}</td><td>${c?fmtNum(c.n):'—'}</td></tr>`;
         }).join('')}
       </tbody></table></div>
     </div>
@@ -2682,7 +2699,8 @@ function _mmMetodo(m){
       <li><strong>Venta y alquiler (precio publicado):</strong> publicaciones aprobadas en ReCo (${fmtNum(m.nVentas)} en venta, ${fmtNum(m.nAlqs)} en alquiler)${m.inventario?`; el inventario de Equipo Reco se cargó en ${m.inventario} y no trae la fecha original de cada aviso`:''}. Se excluyeron: ${motivos(m.excluidosOferta)}. Precio por m² solo de departamentos con área entre ${R.areaDepa.min} y ${fmtNum(R.areaDepa.max)} m² y entre US$ ${fmtNum(R.ventaM2.min)} y US$ ${fmtNum(R.ventaM2.max)} por m².</li>
       <li><strong>Cierre:</strong> compraventas de departamentos inscritas en SUNARP entre ${m.cierreDesde} y ${m.cierreHasta} (${fmtNum(m.nHist)} compraventas en total, de todos los tipos, años y regiones). El m² se calcula igual para todas: precio del inmueble ÷ área techada. Se excluyeron: ${motivos(m.excluidosCierres)}.</li>
       <li><strong>Tasaciones:</strong> tasaciones profesionales de Vanet Data${tm?` (${fmtNum(tm.validas)} válidas de ${fmtNum(tm.total_filas)} filas)`:''}. El tipo de inmueble se deduce de la dirección tasada; se quitan duplicados, predios rústicos (valor por hectárea) y valores fuera de rango. Se muestra el último año con ${MM_MIN} o más tasaciones de departamentos; la variación compara los dos últimos años con ${MM_VAR_MIN} o más (solo si el último es el año más reciente de la base), y un cambio de ${MM_VAR_MAX}% o más se marca como atípico.</li>
-      <li><strong>BCRP (por distrito e índice) y arancel MEF:</strong> archivos aún sin verificar contra la fuente oficial; no se usan en el material para compartir.</li>
+      <li><strong>BCRP:</strong> archivos oficiales del BCRP (base desagregada de avisos de venta y alquiler, series trimestrales por distrito y Notas de Estudios). Son precios de <em>oferta</em> de departamentos en distritos de Lima Metropolitana, no de cierre. Por distrito se muestra la mediana de los últimos 4 trimestres (${esc(bcrpVentanaTxt())}); el índice es el promedio ponderado de 12 distritos que publica el BCRP.</li>
+      <li><strong>Arancel MEF:</strong> archivo aún sin verificar contra la fuente oficial; no se usa en el material para compartir.</li>
       <li>Siempre se usa la <strong>mediana</strong> (el valor del medio), no el promedio, y se quitan los valores extremos. Un dato se muestra solo si hay ${MM_MIN} o más registros.</li>
       <li>Moneda: venta en US$ y alquiler en S/. Lo publicado en la otra moneda se convierte a S/ ${String(m.tc).replace('.',',')} por US$ (BCRP).</li>
     </ul>

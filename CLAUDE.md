@@ -51,6 +51,12 @@ navegador o del celular.
 - Tasaciones: al recibir un Excel nuevo, `node scripts/build-tasaciones.js <ruta.xlsx>`
   regenera `data/tasaciones_full.json`, `data/serie_precios_tasaciones_compact.json` y la
   línea `TASACIONES_HIST` de `index.html`.
+- BCRP (precios de oferta de departamentos, Lima Metropolitana): con los archivos oficiales
+  descargados de estadisticas.bcrp.gob.pe y bcrp.gob.pe, primero
+  `python3 scripts/extraer-notas-bcrp.py <carpeta-con-PDF-de-Notas-de-Estudios>` →
+  `data/bcrp_notas_estudios.json`, y luego
+  `node scripts/build-bcrp.js <bd-desagregada-venta.xlsx> <bd-desagregada-alquiler.xlsx> [carpeta-series-trimestrales]`
+  → `data/bcrp_departamentos.json`. Los Excel/PDF originales no se suben al repositorio.
 
 ## Pruebas
 

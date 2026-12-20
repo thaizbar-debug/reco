@@ -48,7 +48,7 @@
     'lima cercado': 'lima', 'chosica': 'lurigancho', 'lurigancho chosica': 'lurigancho', 'lurigancho-chosica': 'lurigancho',
     'smp': 'san martin de porres', 'sjl': 'san juan de lurigancho', 'sjm': 'san juan de miraflores',
     'vmt': 'villa maria del triunfo', 'ves': 'villa el salvador', 'carmen de la legua': 'carmen de la legua reynoso',
-    'carmen de la legua y reynoso': 'carmen de la legua reynoso', 'suquillo': 'surquillo',
+    'carmen de la legua y reynoso': 'carmen de la legua reynoso', 'suquillo': 'surquillo', 'ate vitarte': 'ate',
     'veinteseis de octubre': 'veintiseis de octubre', 'larco herrera': 'victor larco herrera', 'tambo': 'el tambo'
   };
   // Nombres que llegan como "departamento" pero son provincias o errores de tipeo.

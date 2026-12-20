@@ -164,3 +164,26 @@ test('embudo de publicación: se ve en el panel (antes solo en Moderación)', as
   await mc.locator('button', { hasText: '90 días' }).click();
   await expect.poll(() => page.evaluate(() => window.__llamadas.map((l) => l[1].dias))).toEqual([30, 90]);
 });
+
+test('BCRP oficial: precio y alquiler por distrito, índice de 12 distritos y sin "por verificar"', async ({ page }) => {
+  await abrirPanel(page);
+  await page.waitForFunction(() => _marketData.bcrp && _marketData.bcrp.distritos);
+  const r = await page.evaluate(() => {
+    const m = _mmCompute();
+    const d = m.dists.find((x) => x.key === 'miraflores|lima');
+    const b = m.bAnual.find((x) => x.yr === '2025');
+    return { bcrp: d && d.bcrp, b, ultimo: m.bAnual[m.bAnual.length - 1] };
+  });
+  expect(r.bcrp.mediana_usd_m2).toBeGreaterThan(1000);
+  expect(r.bcrp.alq.pen).toBeGreaterThan(10);
+  expect(r.bcrp.oficial).toBe(true);
+  // 2025 = promedio de los 4 trimestres del índice oficial (1841, 1867, 1900, 2009)
+  expect(r.b.precio).toBe(1904);
+  expect(r.b.est).toBe(false);
+  await page.evaluate(() => { _mmTab = 'distritos'; _mmDist = 'miraflores|lima'; navigateTo('market'); });
+  await expect(page.locator('#mmContent')).toContainText('BCRP · alquiler por m²');
+  await expect(page.locator('#mmContent')).not.toContainText('BCRP 2025 · m²');
+  await page.evaluate(() => { _mmTab = 'tendencias'; _mmDist = ''; navigateTo('market'); });
+  await expect(page.locator('#mmContent')).toContainText('Índice oficial · 12 distritos');
+  await expect(page.locator('#mmContent')).not.toContainText('Por verificar con la fuente oficial');
+});
