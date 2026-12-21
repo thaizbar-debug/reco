@@ -148,6 +148,29 @@ function main() {
     }));
   }
 
+  // Año completo: mediana de todos los avisos del año (no promedio de trimestres).
+  // En alquiler la variación se mide en S/ (la moneda en que se publica).
+  // "trimestres" dice cuántos trimestres tiene el año (el año en curso puede estar incompleto).
+  const anual = (items, campo, dec) => {
+    const G = {};
+    items.forEach(i => (G[i.y] = G[i.y] || []).push(i));
+    const out = {};
+    Object.keys(G).sort().forEach(y => {
+      const s = M.stats(G[y].map(i => i[campo]));
+      if (!s.ok) return;
+      const ts = new Set(G[y].map(i => i.q.slice(-1)));
+      out[y] = { m: dec(s.med), n: s.raw, trimestres: ts.size };
+      const pen = G[y][0].pen != null;
+      if (pen) out[y].pen = r2(M.stats(G[y].map(i => i.pen)).med);
+      // Variación anual con los mismos trimestres del año anterior (el año en curso
+      // puede tener solo T1–T3: se compara con T1–T3 del año anterior).
+      const prev = (G[+y - 1] || []).filter(i => ts.has(i.q.slice(-1)));
+      const sp = M.stats(prev.map(i => i[pen ? 'pen' : campo]));
+      if (sp.ok) out[y].var = r2(((pen ? out[y].pen : s.med) / sp.med - 1) * 100);
+    });
+    return out;
+  };
+
   const keys = [...new Set(venta.ok.map(i => i.key).concat(alq.ok.map(i => i.key)))].sort();
   const distritos = {};
   keys.forEach(k => {
@@ -168,18 +191,12 @@ function main() {
       d: M.distNombre(k.split('|')[0], k.split('|')[1]),
       serie_oficial: of ? of.codigo : null,
       n_venta: v.length, n_alquiler: a.length,
-      ultimo, venta: vq, alquiler: aq
+      ultimo, venta: vq, alquiler: aq,
+      venta_anual: anual(v, 'usd', r0), alquiler_anual: anual(a, 'usd', r2)
     };
   });
 
   // Lima Metropolitana (todos los distritos de la base juntos)
-  const anual = (items, campo, dec) => {
-    const G = {};
-    items.forEach(i => (G[i.y] = G[i.y] || []).push(i[campo]));
-    const out = {};
-    Object.keys(G).sort().forEach(y => { const s = M.stats(G[y]); if (s.ok) out[y] = { m: dec(s.med), n: s.raw, trimestres: new Set(items.filter(i => i.y === +y).map(i => i.q)).size }; });
-    return out;
-  };
   const lvu = ventana(venta.ok, ultQ, 'usd'), lau = ventana(alq.ok, ultQ, 'usd'), lap = ventana(alq.ok, ultQ, 'pen');
   // Promedio simple de las medianas oficiales por distrito (igual al "Promedio" de las
   // Notas de Estudios del BCRP).

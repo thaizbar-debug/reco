@@ -57,6 +57,13 @@ navegador o del celular.
   `data/bcrp_notas_estudios.json`, y luego
   `node scripts/build-bcrp.js <bd-desagregada-venta.xlsx> <bd-desagregada-alquiler.xlsx> [carpeta-series-trimestrales]`
   → `data/bcrp_departamentos.json`. Los Excel/PDF originales no se suben al repositorio.
+- Consolidado por año (`data/mercado_consolidado.json`): precio de **oferta** de departamentos
+  por distrito y año, juntando las fuentes del **mismo año** (BCRP + avisos de ReCo; Urbania,
+  `data/urbania_index.json`, solo como control) con `RecoMercado.consolidar`. Lo regenera
+  `node scripts/build-mercado-consolidado.js` (y el workflow de páginas SEO cada día). Lo usan
+  el admin (Mercado, Compartir, Informe), la ficha de cada aviso y las páginas "Precio del m²".
+- Nunca mezclar tipos de precio: oferta (avisos), cierre (SUNARP) y tasación (perito) se
+  muestran aparte y solo se comparan dentro del mismo distrito y año. Pocas cifras por vista.
 
 ## Pruebas
 

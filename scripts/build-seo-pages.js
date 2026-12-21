@@ -29,6 +29,7 @@ const { SITE, esc, slugFor, listingPath } = require('./seo/common');
 const { ROOT, loadStatic, loadPublications, loadTasaciones } = require('./seo/data');
 const { renderListing } = require('./seo/listing-pages');
 const { buildSearch } = require('./seo/search-pages');
+const { buildConsolidado, OUT: CONSOLIDADO } = require('./build-mercado-consolidado');
 
 // Páginas estáticas que siempre van en el sitemap.
 const STATIC_PAGES = ['/'];
@@ -67,7 +68,11 @@ async function main() {
     byGroup.get(k).push(p);
   }
 
-  const search = buildSearch(listings, loadTasaciones());
+  // Consolidado de precios de oferta por año (BCRP + avisos de ReCo): lo usan las páginas
+  // "Precio del m²", la ficha de cada aviso y el admin.
+  const consolidado = buildConsolidado(listings);
+  fs.writeFileSync(CONSOLIDADO, JSON.stringify(consolidado) + '\n');
+  const search = buildSearch(listings, loadTasaciones(), consolidado);
 
   for (const d of OUT_DIRS) fs.rmSync(path.join(ROOT, d), { recursive: true, force: true });
   for (const p of listings) {

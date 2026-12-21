@@ -6,10 +6,12 @@
 const { test, expect } = require('@playwright/test');
 const { routeStubs } = require('./helpers/browser-stubs');
 
-async function abrirPanel(page, { records = [], pubs = [], stats } = {}) {
+async function abrirPanel(page, { records = [], pubs = [], stats, consolidado } = {}) {
   await routeStubs(page);
-  // sin el inventario real, para que los números dependan solo de cada prueba
+  // sin el inventario real ni el consolidado (BCRP), para que los números dependan solo de
+  // cada prueba; consolidado: 'real' usa data/mercado_consolidado.json, un objeto lo reemplaza
   await page.route('**/data/properties.json*', (r) => r.fulfill({ json: { properties: [] } }));
+  if (consolidado !== 'real') await page.route('**/data/mercado_consolidado.json*', (r) => r.fulfill({ json: consolidado || {} }));
   await page.goto('http://localhost:3123/admin.html', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof loadAllData === 'function' && typeof db !== 'undefined');
   await page.evaluate(({ records, pubs, stats }) => {
@@ -82,7 +84,6 @@ test('mercado: medianas, mínimo de datos y solo departamentos en el m²', async
 
   await page.evaluate(() => { _mmTab = 'distritos'; _mmDist = ''; navigateTo('market'); });
   await expect(page.locator('#mmContent')).toContainText('US$ 1,055');
-  await expect(page.locator('#mmContent')).toContainText('pocos datos (3)');
   await expect(page.locator('#mmContent')).not.toContainText('San Luis');
 
   // ficha del distrito y volver
@@ -165,25 +166,80 @@ test('embudo de publicación: se ve en el panel (antes solo en Moderación)', as
   await expect.poll(() => page.evaluate(() => window.__llamadas.map((l) => l[1].dias))).toEqual([30, 90]);
 });
 
-test('BCRP oficial: precio y alquiler por distrito, índice de 12 distritos y sin "por verificar"', async ({ page }) => {
-  await abrirPanel(page);
-  await page.waitForFunction(() => _marketData.bcrp && _marketData.bcrp.distritos);
+test('consolidado por año: junta BCRP y ReCo del mismo año, descarta la fuente que se aleja y compara cierres solo del mismo año', async ({ page }) => {
+  const f = (m, n) => ({ fuente: 'BCRP', m, n, usado: true });
+  const consolidado = {
+    metadata: { bcrp_ultimo_trimestre: '2026-T3' },
+    lima: { venta: { 2024: { m: 1500, n: 900, fuentes: [f(1500, 900)] }, 2026: { m: 1600, n: 900, fuentes: [f(1600, 900)], var: 4.2 } },
+      alquiler: { 2026: { m: 30, n: 800, fuentes: [f(30, 800)] } } },
+    distritos: {
+      'surquillo|lima': { d: 'Surquillo', region: 'Lima Metropolitana',
+        venta: { 2024: { m: 1800, n: 300, fuentes: [f(1800, 300)] }, 2026: { m: 2000, n: 300, fuentes: [f(2000, 300), { fuente: 'Urbania', m: 2100 }], var: 6.5 } },
+        alquiler: { 2026: { m: 35, n: 200, fuentes: [f(35, 200)] } } },
+      'lince|lima': { d: 'Lince', region: 'Lima Metropolitana', venta: { 2026: { m: 1500, n: 400, fuentes: [f(1500, 400)], var: 1 } }, alquiler: {} },
+    },
+  };
+  const pubs = [];
+  // Surquillo 2026 en ReCo: US$ 2,100 por m² (dentro del 15%): entra con su peso
+  for (let i = 0; i < 12; i++) pubs.push({ id: 's' + i, op: 'Venta', type: 'Departamento', district: 'Surquillo', department: 'Lima', price: 2100 * 100, currency: 'USD', area: 100, status: 'approved', listedAt: '2026-05-01' });
+  // Lince 2026 en ReCo: US$ 3,000 (el doble que el BCRP): se usa la fuente con más datos y queda alerta
+  for (let i = 0; i < 12; i++) pubs.push({ id: 'l' + i, op: 'Venta', type: 'Departamento', district: 'Lince', department: 'Lima', price: 3000 * 100, currency: 'USD', area: 100, status: 'approved', listedAt: '2026-05-01' });
+  // cierres SUNARP de Surquillo en 2024 a US$ 1,500 (con oferta de 2024: se comparan) y en 2017 (sin oferta: no)
+  const rec = (id, o) => ({ id, distrito: 'Surquillo', departamento: 'Lima', tipo: 'Departamento', area_techada: 100, precio_prop_usd: 150000, ...o });
+  const records = [];
+  for (let i = 0; i < 12; i++) records.push(rec('h' + i, { fecha_venta: 'Enero 2024', area_techada: 100 + i, precio_prop_usd: 1500 * (100 + i) }));
+  for (let i = 0; i < 12; i++) records.push(rec('g' + i, { fecha_venta: 'Enero 2017', area_techada: 100 + i, precio_prop_usd: 900 * (100 + i) }));
+  await abrirPanel(page, { pubs, records, consolidado });
+  const r = await page.evaluate(() => {
+    const m = _mmCompute();
+    const s = m.dists.find((x) => x.key === 'surquillo|lima'), l = m.dists.find((x) => x.key === 'lince|lima');
+    return { AY: m.AY, sV: s.act.venta.m, sVar: s.act.venta.var, sUsadas: s.act.venta.fuentes.filter((x) => x.usado).map((x) => x.fuente),
+      sCierre: Object.keys(s.cierreY), lV: l.act.venta.m, lAlerta: l.act.venta.alerta, lMotivo: l.act.venta.fuentes.find((x) => x.fuente === 'ReCo').motivo,
+      limaV: m.act.venta.m, rent: m.act.rent };
+  });
+  expect(r.AY).toBe('2026');
+  // (2000×300 + 2100×12) / 312
+  expect(Math.round(r.sV)).toBe(Math.round((2000 * 300 + 2100 * 12) / 312));
+  expect(r.sVar).toBe(6.5);
+  expect(r.sUsadas).toEqual(['BCRP', 'ReCo']);
+  expect(r.lV).toBe(1500);
+  expect(r.lMotivo).toBe('difiere de la fuente con más datos');
+  expect(r.lAlerta).toMatch(/ReCo difiere \+100% de BCRP/);
+  expect(r.rent).toBeGreaterThan(5);
+  expect(r.rent).toBeLessThan(8);
+
+  await page.evaluate(() => { _mmTab = 'resumen'; _mmDist = ''; navigateTo('market'); });
+  const mc = page.locator('#mmContent');
+  await expect(mc).toContainText('2026 (ene–set)');
+  // cierre vs. oferta: Surquillo 2024 → 1500 / 1800 − 1 = −17%; necesita 3 comparaciones para el KPI
+  await expect(mc).not.toContainText('Cierre frente a oferta');
+  await page.evaluate(() => { _mmTab = 'distritos'; _mmDist = ''; navigateTo('market'); });
+  await expect(mc.locator('tr', { hasText: 'Lince' })).toContainText('⚠');
+  await expect(mc.locator('thead')).not.toContainText('Tasación');
+  await page.evaluate(() => { _mmTab = 'distritos'; _mmDist = 'surquillo|lima'; navigateTo('market'); });
+  // tabla por año: el cierre de 2024 se compara con la oferta de 2024; 2017 no tiene oferta
+  await expect(mc.locator('tr', { hasText: '2024' })).toContainText('-17%');
+  await expect(mc.locator('tr', { hasText: '2017' })).not.toContainText('%');
+  await mc.locator('summary', { hasText: 'Ver las fuentes' }).click();
+  await expect(mc).toContainText('Urbania');
+});
+
+test('consolidado real: Lima Metropolitana con BCRP y ReCo, sin "por verificar" ni tasaciones mezcladas', async ({ page }) => {
+  await abrirPanel(page, { consolidado: 'real' });
+  await page.waitForFunction(() => _marketData.cons && _marketData.cons.distritos && _marketData.bcrp);
   const r = await page.evaluate(() => {
     const m = _mmCompute();
     const d = m.dists.find((x) => x.key === 'miraflores|lima');
-    const b = m.bAnual.find((x) => x.yr === '2025');
-    return { bcrp: d && d.bcrp, b, ultimo: m.bAnual[m.bAnual.length - 1] };
+    return { lima: m.act.venta, d: d.act.venta, b: m.bAnual.find((x) => x.yr === '2025') };
   });
-  expect(r.bcrp.mediana_usd_m2).toBeGreaterThan(1000);
-  expect(r.bcrp.alq.pen).toBeGreaterThan(10);
-  expect(r.bcrp.oficial).toBe(true);
-  // 2025 = promedio de los 4 trimestres del índice oficial (1841, 1867, 1900, 2009)
+  expect(r.lima.m).toBeGreaterThan(1500);
+  expect(r.lima.m).toBeLessThan(2500);
+  expect(r.lima.fuentes.some((f) => f.fuente === 'BCRP' && f.usado)).toBe(true);
+  expect(r.d.m).toBeGreaterThan(1800);
+  // el índice oficial del BCRP queda como control (2025 = promedio de 1841, 1867, 1900, 2009)
   expect(r.b.precio).toBe(1904);
-  expect(r.b.est).toBe(false);
-  await page.evaluate(() => { _mmTab = 'distritos'; _mmDist = 'miraflores|lima'; navigateTo('market'); });
-  await expect(page.locator('#mmContent')).toContainText('BCRP · alquiler por m²');
-  await expect(page.locator('#mmContent')).not.toContainText('BCRP 2025 · m²');
   await page.evaluate(() => { _mmTab = 'tendencias'; _mmDist = ''; navigateTo('market'); });
-  await expect(page.locator('#mmContent')).toContainText('Índice oficial · 12 distritos');
-  await expect(page.locator('#mmContent')).not.toContainText('Por verificar con la fuente oficial');
+  await expect(page.locator('#mmContent')).toContainText('Precio de oferta de departamentos');
+  await expect(page.locator('#mainContent')).not.toContainText('por verificar');
+  await expect(page.locator('#mainContent')).not.toContainText('Lima Moderna');
 });

@@ -238,6 +238,62 @@
     });
   }
 
+  // ── Consolidación de fuentes (por distrito, tipo de precio y año) ───────────
+  // Junta las cifras de varias fuentes del MISMO tipo de precio y del MISMO año
+  // (oferta con oferta, alquiler con alquiler; nunca oferta con cierres o
+  // tasaciones, que son de otra naturaleza y suelen ser menores).
+  //   fuentes: [{ fuente, m, n, control }]
+  //   · Solo cuentan las fuentes con MIN_N datos o más.
+  //   · Con 3 o más fuentes, se descarta la que se aleja más de CONS.tol de la
+  //     mediana de las fuentes (atípica).
+  //   · Con 2 fuentes que difieren más de CONS.tol, se usa la de más datos y se
+  //     marca una alerta para revisarla.
+  //   · El valor es el promedio ponderado por cantidad de datos, con un tope de
+  //     CONS.pesoMax por fuente para que ninguna se imponga solo por tamaño.
+  //   · Las fuentes "control" (p. ej. Urbania, que no publica cuántos datos usa y
+  //     comparte origen con el BCRP) no entran al valor: solo avisan si difieren.
+  const CONS = { tol: 0.15, pesoMax: 300 };
+  function consolidar(fuentes) {
+    const fs = (fuentes || []).filter(f => f && f.m > 0).map(f => ({ fuente: f.fuente, m: f.m, n: f.n || 0, control: !!f.control, usado: false, motivo: '' }));
+    const cand = [];
+    fs.forEach(f => {
+      if (f.control) f.motivo = 'control';
+      else if (f.n < MIN_N) f.motivo = 'pocos datos';
+      else cand.push(f);
+    });
+    if (!cand.length) return null;
+    let alerta = '';
+    const dif = (a, b) => Math.abs(a / b - 1);
+    if (cand.length >= 3) {
+      const med = quantile(cand.map(f => f.m).sort((a, b) => a - b), .5);
+      cand.forEach(f => { if (dif(f.m, med) > CONS.tol) f.motivo = 'atípica'; });
+    } else if (cand.length === 2) {
+      const [a, b] = cand;
+      if (dif(a.m, b.m) > CONS.tol && dif(b.m, a.m) > CONS.tol) {
+        (a.n >= b.n ? b : a).motivo = 'difiere de la fuente con más datos';
+        const [x, y] = a.n >= b.n ? [a, b] : [b, a];
+        alerta = y.fuente + ' difiere ' + (y.m > x.m ? '+' : '') + Math.round((y.m / x.m - 1) * 100) + '% de ' + x.fuente;
+      }
+    }
+    const usar = cand.filter(f => !f.motivo);
+    let sw = 0, sv = 0, n = 0;
+    usar.forEach(f => { const w = Math.min(f.n, CONS.pesoMax); sw += w; sv += w * f.m; n += f.n; f.usado = true; });
+    const m = sv / sw;
+    fs.filter(f => f.control).forEach(f => {
+      const d = (f.m / m - 1) * 100;
+      if (Math.abs(d) > CONS.tol * 100) alerta = alerta || (f.fuente + ' difiere ' + (d > 0 ? '+' : '') + Math.round(d) + '%');
+    });
+    return { m, n, fuentes: fs, alerta };
+  }
+  // Rentabilidad bruta anual (%): alquiler mensual por m² en S/ × 12 ÷ (venta US$/m² × tipo de cambio).
+  function rentabilidad(alqPenM2, ventaUsdM2, tc) {
+    return alqPenM2 > 0 && ventaUsdM2 > 0 && tc > 0 ? alqPenM2 * 12 / (ventaUsdM2 * tc) * 100 : null;
+  }
+  // Diferencia (%) entre el precio de cierre (o tasación) y la oferta del MISMO año.
+  function descuento(cierre, oferta) {
+    return cierre > 0 && oferta > 0 ? (cierre / oferta - 1) * 100 : null;
+  }
+
   function contarMotivos(items) {
     const c = {};
     items.forEach(i => { if (i.motivo) c[i.motivo] = (c[i.motivo] || 0) + 1; });
@@ -246,5 +302,6 @@
 
   return { MIN_N, MIN_TAS_ANIO, LIMA_METRO, RANGOS: R, TIPOS_TAS, DIST_LIMA, DIST_CALLAO,
     norm, title, distNorm, depNorm, region, distKey, distNombre, quantile, stats, anio,
-    limpiarOferta, limpiarCierres, tipoTasacion, limpiarTasaciones, contarMotivos };
+    limpiarOferta, limpiarCierres, tipoTasacion, limpiarTasaciones, contarMotivos,
+    CONS, consolidar, rentabilidad, descuento };
 });

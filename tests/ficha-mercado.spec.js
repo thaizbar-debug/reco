@@ -1,5 +1,6 @@
 // Ficha pública (index.html): el contexto de mercado usa solo datos reales.
-//  · Tasaciones del mismo distrito (distrito + departamento) y del mismo tipo de inmueble.
+//  · Departamentos: precio de oferta consolidado del año (BCRP + avisos de Reco).
+//  · Otros tipos: tasaciones del mismo distrito (distrito + departamento) y del mismo tipo.
 //  · Solo años con 20+ tasaciones; no se estiman años.
 //  · Sin "comparables cercanos" simulados.
 const { test, expect } = require('@playwright/test');
@@ -41,4 +42,30 @@ test('la ficha completa no muestra comparables simulados', async ({ page }) => {
   await expect(fr).not.toContainText('Comparables cercanos');
   await expect(fr).not.toContainText('radio 600m');
   await expect(fr).not.toContainText('SUNARP, BCRP y MEF');
+});
+
+test('departamentos: precio de oferta del año (BCRP + Reco) en vez de tasaciones; casas siguen con tasaciones', async ({ page }) => {
+  await page.waitForFunction(() => _CONS && _CONS.distritos);
+  const r = await page.evaluate(() => ({
+    depa: buildMercadoChart({ district: 'Miraflores', department: 'Lima', type: 'Departamento', op: 'Venta' }, true),
+    alq: _consFor({ district: 'Miraflores', department: 'Lima', type: 'Departamento', op: 'Alquiler' }),
+    casa: buildMercadoChart({ district: 'Miraflores', department: 'Lima', type: 'Casa', op: 'Venta' }, true),
+    aqp: _consFor({ district: 'Miraflores', department: 'Arequipa', type: 'Departamento', op: 'Venta' }),
+  }));
+  expect(r.depa).toContain('Precio de oferta por año');
+  expect(r.depa).toContain('BCRP');
+  expect(r.depa).not.toContain('Vanet');
+  expect(r.alq.tipo).toBe('alquiler');
+  expect(r.alq.act.m).toBeGreaterThan(10);
+  expect(r.alq.act.m).toBeLessThan(100);
+  expect(r.casa).not.toContain('BCRP');
+  expect(r.aqp).toBeNull();
+
+  const id = await page.evaluate(() => (properties.find((x) => x.op === 'Venta' && x.type === 'Departamento' && x.district === 'Miraflores' && x.area > 0) || {}).id);
+  await page.evaluate((id) => openFullReport(id), id);
+  const fr = page.locator('#frOverlay');
+  await expect(fr).toHaveClass(/open/);
+  await expect(fr).toContainText('Contexto del mercado');
+  await expect(fr).toContainText('Precio de oferta');
+  await expect(fr).not.toContainText('Lima Moderna');
 });

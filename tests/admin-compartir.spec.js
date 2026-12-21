@@ -6,6 +6,8 @@ const { routeStubs } = require('./helpers/browser-stubs');
 async function abrirPanel(page, pubs) {
   await routeStubs(page);
   await page.route('**/data/properties.json*', (r) => r.fulfill({ json: { properties: [] } }));
+  // sin el consolidado (BCRP): las cifras dependen solo de los avisos de cada prueba
+  await page.route('**/data/mercado_consolidado.json*', (r) => r.fulfill({ json: {} }));
   await page.goto('http://localhost:3123/admin.html', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof loadAllData === 'function' && typeof db !== 'undefined');
   await page.evaluate((pubs) => {
@@ -42,8 +44,8 @@ test('imagen para redes: dibuja la tarjeta, cambia de formato y arma el texto co
   await expect(page.locator('#shTexto')).toHaveValue(/US\$ 2,000 por m²/);
   await expect(page.locator('#shTexto')).toHaveValue(/Fuente: ReCo \(recosac\.com\)/);
   await expect(page.locator('#shTexto')).toHaveValue(/Lima Metropolitana/);
-  // la Tendencia BCRP no se ofrece hasta verificar el archivo con la fuente oficial
-  expect(await page.locator('#shTpl option').evaluateAll((os) => os.map((o) => o.value))).not.toContain('bcrp');
+  // ya no se ofrecen plantillas de tasaciones (valor de perito, aparte de la oferta)
+  expect(await page.locator('#shTpl option').evaluateAll((os) => os.map((o) => o.value))).not.toContain('valorizacion');
 
   await page.selectOption('#shFmt', 'vertical');
   expect(await cv.evaluate((c) => [c.width, c.height])).toEqual([1080, 1920]);
@@ -94,5 +96,5 @@ test('Mercado → Lo más destacado: copia cada frase con la fuente', async ({ p
   await abrirPanel(page, depas(12, 'Miraflores', 2000));
   await page.evaluate(() => { _mmTab = 'resumen'; navigateTo('market'); });
   await page.locator('#mmContent li button', { hasText: 'Copiar' }).first().click();
-  await expect.poll(() => page.evaluate(() => window.__copiado[0] || '')).toMatch(/^En Lima Metropolitana, el m² de un departamento en venta se ofrece a US\$ 2,000 .*Fuente: ReCo \(recosac\.com\)/);
+  await expect.poll(() => page.evaluate(() => window.__copiado[0] || '')).toMatch(/^En Lima Metropolitana, el m² de un departamento se ofrece a US\$ 2,000 en \d{4}.*Fuente: ReCo \(recosac\.com\)/);
 });
