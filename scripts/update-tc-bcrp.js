@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Actualiza data/tc_pen_usd_bcrp.json con datos oficiales del BCRP.
 //
-//   node scripts/update-tc-bcrp.js
+//   node scripts/update-tc-bcrp.js              (meses nuevos)
+//   node scripts/update-tc-bcrp.js --completo   (vuelve a traer y corrige toda la serie)
 //
 // - `ultimo`:  TC interbancario venta del último día hábil publicado
 //              (serie diaria PD04640PD). Es el que usa la web para
@@ -27,7 +28,10 @@ async function series(code, from, to) {
   const url = `${API}/${code}/json/${from}/${to}`;
   const res = await fetch(url, { headers: { 'User-Agent': 'reco-tc-updater' } });
   if (!res.ok) throw new Error(`${code}: HTTP ${res.status}`);
-  const json = JSON.parse((await res.text()).replace(/^﻿/, ''));
+  // A veces el servidor del BCRP agrega un aviso PHP en HTML después del JSON:
+  // se corta en el primer "<" (el JSON de la API nunca lo contiene).
+  const raw = (await res.text()).replace(/^﻿/, '');
+  const json = JSON.parse(raw.includes('<') ? raw.slice(0, raw.indexOf('<')) : raw);
   return (json.periods || [])
     .map(p => ({ name: p.name, value: parseFloat(p.values && p.values[0]) }))
     .filter(p => isFinite(p.value) && p.value > 0);
@@ -81,7 +85,9 @@ async function main() {
 
   // Promedios mensuales desde el último mes que ya tenemos.
   const months = Object.keys(data.mensual || {}).sort();
-  const start = months.length ? months[months.length - 1] : '2010-01';
+  // Con --completo se vuelve a traer toda la serie y se corrigen todos los meses guardados.
+  const completo = process.argv.includes('--completo');
+  const start = completo ? (months[0] || '2000-01') : (months.length ? months[months.length - 1] : '2010-01');
   const monthly = await series('PN01234PM', start, `${today.getFullYear()}-${pad(today.getMonth() + 1)}`);
   const touched = new Set();
   monthly.forEach(p => {
