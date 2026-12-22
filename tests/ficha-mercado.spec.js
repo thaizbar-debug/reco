@@ -30,7 +30,9 @@ test('tasaciones del mismo tipo y distrito, sin años estimados', async ({ page 
   expect(r.aqp).toBeNull();                  // Miraflores de Arequipa no usa datos de Lima
   expect(r.nada).toBeNull();
   expect(r.chart).toContain('Departamentos');
-  expect(r.chart).toContain('Vanet Data');
+  // sin nombres de fuentes: las cifras públicas son análisis de Reco, con aviso de referenciales
+  expect(r.chart).not.toContain('Vanet');
+  expect(r.chart).toContain('Cifras referenciales');
   expect(r.chart).not.toContain('estimado');
   expect(r.chart).not.toContain('BCRP');
 });
@@ -53,8 +55,9 @@ test('departamentos: precio de oferta del año (BCRP + Reco) en vez de tasacione
     aqp: _consFor({ district: 'Miraflores', department: 'Arequipa', type: 'Departamento', op: 'Venta' }),
   }));
   expect(r.depa).toContain('Precio de oferta por año');
-  expect(r.depa).toContain('BCRP');
+  expect(r.depa).not.toContain('BCRP');
   expect(r.depa).not.toContain('Vanet');
+  expect(r.depa).toContain('Cifras referenciales');
   expect(r.alq.tipo).toBe('alquiler');
   expect(r.alq.act.m).toBeGreaterThan(10);
   expect(r.alq.act.m).toBeLessThan(100);
@@ -68,4 +71,27 @@ test('departamentos: precio de oferta del año (BCRP + Reco) en vez de tasacione
   await expect(fr).toContainText('Contexto del mercado');
   await expect(fr).toContainText('Precio de oferta');
   await expect(fr).not.toContainText('Lima Moderna');
+  await expect(fr).toContainText('Cifras referenciales');
+  // zonificación y riesgos no son cifras de precios: conservan su referencia normativa
+  const ctx = fr.locator('.fr-sec', { hasText: 'Contexto del mercado' });
+  await expect(ctx).not.toContainText('Fuente');
+  await expect(fr).not.toContainText('BCRP');
+  await expect(fr).not.toContainText('Vanet Data —');
+});
+
+test('preguntas frecuentes: las cifras son análisis de Reco y solo referenciales', async ({ page }) => {
+  const r = await page.evaluate(() => FAQS.flatMap((g) => g.items));
+  const q = r.find((x) => /sustento/.test(x.q));
+  expect(q.a).toMatch(/referenciales/);
+  expect(q.a).toMatch(/no son una tasación/);
+  expect(r.find((x) => /cifras de precios/.test(x.q)).a).toMatch(/análisis propios de Reco.*fuentes externas/);
+  // sin promesas de estimar o proyectar
+  expect(JSON.stringify(r)).not.toMatch(/proyectar|estimaciones basadas/);
+});
+
+test('páginas "Precio del m²": sin nombres de fuentes y con aviso de cifras referenciales', async () => {
+  const fs = require('fs');
+  const h = fs.readFileSync(require('path').join(__dirname, '..', 'busqueda-especial', 'precio-m2-miraflores', 'index.html'), 'utf8');
+  expect(h).toContain('Cifras referenciales elaboradas por Reco');
+  expect(h).not.toMatch(/BCRP|Vanet Data\)/);
 });

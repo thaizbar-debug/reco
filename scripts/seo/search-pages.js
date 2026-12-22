@@ -191,7 +191,7 @@ function priceTable(pricePages, current) {
       <tbody>${pricePages.filter(pp => pp.rows.length || pp.cons).map(pp => `
         <tr><td>${pp === current ? `<strong>${esc(pp.district)}</strong>` : `<a href="${pp.path}">${esc(pp.district)}</a>`}</td><td class="n">${cell(pp, 'Departamentos')}</td><td class="n">${cell(pp, 'Casas')}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Precio de oferta por m². Departamentos: año en curso, base de precios del BCRP y avisos de Reco. Casas: mediana de los avisos en dólares de Reco (entre paréntesis, la cantidad). Solo con ${M.MIN_N} o más avisos.</p>`;
+    <p class="note">Precio de oferta por m². Departamentos: año en curso. Casas: mediana de los avisos en dólares (entre paréntesis, la cantidad). Solo con ${M.MIN_N} o más avisos.</p>`;
 }
 
 function renderCombo(c, combos, priceByDistrict) {
@@ -263,7 +263,7 @@ function renderPricePage(pp, pricePages, combos) {
   const pocosTxt = pp.pocos.map(([l, st]) => `${st.n} ${st.n === 1 ? l.toLowerCase().replace(/s$/, '') : l.toLowerCase()}`).join(' y ');
   const varTxt = c && c.v != null ? `, ${c.v > 0 ? '+' : ''}${c.v.toFixed(1).replace('.', ',')}% frente al mismo periodo del año anterior` : '';
   const lead = c
-    ? `En ${c.ayTxt}, el precio de oferta de los departamentos en venta en ${pp.district} es de ${money('$', c.m)} por m²${varTxt}, según la base de precios del BCRP y los avisos publicados en Reco.`
+    ? `En ${c.ayTxt}, el precio de oferta de los departamentos en venta en ${pp.district} es de ${money('$', c.m)} por m²${varTxt}, según el análisis de Reco.`
     : main
       ? `Según los ${main.n} ${mainLabel.toLowerCase()} en venta publicados en Reco, el precio mediano de oferta en ${pp.district} es de ${money('$', main.med)} por m². La mitad de los avisos está entre ${money('$', main.p25)} y ${money('$', main.p75)} por m².`
       : `Hoy hay ${pocosTxt} en venta en ${pp.district} publicados en Reco: todavía no alcanzan para calcular un precio por m² confiable (pedimos al menos ${M.MIN_N} avisos).`;
@@ -282,7 +282,7 @@ function renderPricePage(pp, pricePages, combos) {
       <tbody>${c.serie.slice().reverse().map(r => `
         <tr><td>${esc(anioTxtCorto(r.year, c))}</td><td class="n">${fmtNum(r.m)}</td><td class="n">${r.v != null ? `${r.v > 0 ? '+' : ''}${r.v.toFixed(1).replace('.', ',')}%` : '—'}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Precio pedido (no de cierre) de departamentos en venta. Cada año junta la base de precios del BCRP y los avisos de Reco de ese mismo año, sin duplicados ni valores extremos y con ${M.MIN_N} o más avisos; si las fuentes difieren más de ${Math.round(M.CONS.tol * 100)}% se usa la de más datos. La variación compara los mismos meses del año anterior.</p>
+    <p class="note">Precio pedido (no de cierre) de departamentos en venta. Cada año se calcula solo con avisos de ese mismo año, sin duplicados ni valores extremos y con ${M.MIN_N} o más avisos. La variación compara los mismos meses del año anterior.</p>
   </section>` : ''}
   ${rowsTabla.length ? `<section class="section">
     <h2>Precio de oferta por m² (avisos actuales${c ? ' de casas' : ''})</h2>
@@ -300,7 +300,7 @@ function renderPricePage(pp, pricePages, combos) {
       <tbody>${pp.tasYears.map(t => `
         <tr><td>${t.year}</td><td class="n">${fmtNum(t.m)}</td><td class="n">${fmtNum(t.n)}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Valor unitario de tasaciones profesionales de ${esc(pp.tasLabel)} (Vanet Data). Solo se muestran los años con ${MIN_TASACIONES} o más tasaciones.</p>
+    <p class="note">Valor unitario de tasaciones de ${esc(pp.tasLabel)}. Solo se muestran los años con ${MIN_TASACIONES} o más tasaciones.</p>
   </section>` : ''}
   <p><a class="cta inline" href="${appSearchUrl('Histórico', pp.district)}">📜 Ver compraventas históricas en el mapa</a></p>
   ${districtCombos.length ? `<section class="section"><h2>Avisos en ${esc(pp.district)}</h2>${linkList(districtCombos)}</section>` : ''}

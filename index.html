@@ -1170,6 +1170,7 @@ header .spacer{flex:1}
 .tas-chart{margin-bottom:18px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:16px}
 .tas-chart .section-title{margin-bottom:2px}
 .tas-chart-sub{font-size:.72rem;color:var(--muted);margin-bottom:12px}
+.cifras-aviso{font-style:italic;margin:6px 0 0;line-height:1.45}
 .tas-bars{display:flex;align-items:flex-end;gap:5px;height:72px;margin-bottom:4px}
 .tas-bar-wrap{position:relative;flex:1;display:flex;align-items:flex-end}
 .tas-bar{width:100%;border-radius:4px 4px 0 0;background:linear-gradient(to top,#6366f1,#818cf8);opacity:.65;transition:opacity .2s;min-width:18px;cursor:pointer}
@@ -5898,10 +5899,15 @@ function buildTasChart(p, isFullReport){
     <div class="tas-bars">${bars}</div>
     <div class="tas-labels">${labels}</div>
     <div class="tas-var ${cls}">${arrow} ${Math.abs(totalChange)}% entre ${years[0]} y ${years[years.length-1]}</div>
-    <div class="tas-chart-sub">Fuente: tasaciones profesionales (Vanet Data). Solo años con ${_TAS_MIN_N} o más tasaciones.</div>
+    <div class="tas-chart-sub">Solo años con ${_TAS_MIN_N} o más tasaciones.</div>
+    ${_cifrasAviso()}
   </div>`;
 }
 
+// Aviso que acompaña toda cifra de mercado pública (sin nombrar fuentes: las cifras son
+// análisis de Reco). Ver también la pregunta frecuente "¿Puedo usar las cifras…?".
+const _CIFRAS_AVISO='Cifras referenciales elaboradas por Reco a partir de su propio análisis; no constituyen una tasación ni un sustento oficial.';
+function _cifrasAviso(){return `<div class="tas-chart-sub cifras-aviso" title="${_CIFRAS_AVISO}">ⓘ ${_CIFRAS_AVISO}</div>`;}
 // ── Precio de oferta consolidado por año (data/mercado_consolidado.json) ──
 // Departamentos de Lima Metropolitana: avisos del BCRP y de Reco del mismo año, con las
 // reglas de RecoMercado.consolidar (scripts/build-mercado-consolidado.js). Para otros
@@ -5927,7 +5933,6 @@ function _consFor(p){
   if(!act)return null;
   return{d,tipo,serie,act,fmt:tipo==='alquiler'?(v=>'S/ '+v.toFixed(1).replace('.',',')):(v=>'US$ '+Math.round(v).toLocaleString('en-US')),unidad:tipo==='alquiler'?'S/ por m² al mes':'US$ por m²'};
 }
-function _consFuentes(f){return f.map(x=>x==='ReCo'?'avisos de Reco':x).join(' y ');}
 function buildConsChart(p, isFullReport){
   const c=_consFor(p);
   if(!c||c.serie.length<2)return'';
@@ -5945,7 +5950,8 @@ function buildConsChart(p, isFullReport){
     <div class="tas-bars">${bars}</div>
     <div class="tas-labels">${labels}</div>
     ${v!=null?`<div class="tas-var ${cls}">${arrow} ${Math.abs(v).toFixed(1).replace('.',',')}% en ${_consAnioTxt(c.act.y)} frente al mismo periodo del año anterior</div>`:''}
-    <div class="tas-chart-sub">Fuente: base de precios de departamentos del BCRP y avisos de Reco, mismo año. Precio pedido, no de cierre.</div>
+    <div class="tas-chart-sub">Precio pedido en avisos, no de cierre.</div>
+    ${_cifrasAviso()}
   </div>`;
 }
 // Departamentos: oferta consolidada; otros tipos: tasaciones.
@@ -6750,12 +6756,12 @@ function openFullReport(id){
         <div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Precio de oferta ${esc(ay)}</div>
           <div class="fr-ctx-val">${_cons.fmt(a.m)}</div>
-          <div class="fr-ctx-sub">${esc(_cons.unidad)} · departamentos en ${_cons.tipo === 'alquiler' ? 'alquiler' : 'venta'} en ${esc(p.district)}. Fuente: ${esc(_consFuentes(a.f))}.</div>
+          <div class="fr-ctx-sub">${esc(_cons.unidad)} · departamentos en ${_cons.tipo === 'alquiler' ? 'alquiler' : 'venta'} en ${esc(p.district)}.</div>
         </div>
         ${a.v != null ? `<div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Variación anual</div>
           <div class="fr-ctx-val">${a.v > 0 ? '+' : ''}${a.v.toFixed(1).replace('.', ',')}%</div>
-          <div class="fr-ctx-sub">${esc(ay)} frente al mismo periodo del año anterior (BCRP).</div>
+          <div class="fr-ctx-sub">${esc(ay)} frente al mismo periodo del año anterior.</div>
         </div>` : ''}
         ${dif != null ? `<div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Este inmueble</div>
@@ -6763,6 +6769,7 @@ function openFullReport(id){
           <div class="fr-ctx-sub">Su precio por m² (${_cons.fmt(_consSqm)}) frente al precio de oferta del distrito. Orientativo: no considera antigüedad, piso ni acabados.</div>
         </div>` : ''}
       </div>
+      ${_cifrasAviso()}
     </div>`;
     }
     const tf = _tasFor(p);
@@ -6781,7 +6788,7 @@ function openFullReport(id){
         <div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Mediana de tasaciones US$/m²</div>
           <div class="fr-ctx-val">$${lastM.toLocaleString()}</div>
-          <div class="fr-ctx-sub">${esc(tf.label)} (${lastYr}, ${last.n} tasaciones). Fuente: tasaciones profesionales (Vanet Data).</div>
+          <div class="fr-ctx-sub">${esc(tf.label)} (${lastYr}, ${last.n} tasaciones).</div>
         </div>
         <div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Variación ${prevYr}→${lastYr}</div>
@@ -6796,6 +6803,7 @@ function openFullReport(id){
           <span class="fr-badge ${covCls}">${covLabel}</span>
         </div>
       </div>
+      ${_cifrasAviso()}
     </div>`;
   })();
 
@@ -7160,10 +7168,10 @@ function openFullReport(id){
         ${simHTML}
 
         <div class="fr-sidebar-card">
-          <div class="fr-sidebar-title">Fuente de datos</div>
+          <div class="fr-sidebar-title">Cifras referenciales</div>
           <div class="fr-vanet">
             <div class="fr-vanet-dot"></div>
-            <div class="fr-vanet-text"><strong>Vanet Data</strong> — base de tasaciones con +25 años en el mercado peruano. Cruzada con Registros Públicos, BCRP, MEF, CAPECO y SBS. Actualizado: Septiembre 2026.</div>
+            <div class="fr-vanet-text">Las cifras de mercado son análisis de <strong>Reco</strong> y se muestran solo como referencia. No reemplazan una tasación ni sirven como sustento oficial para créditos, trámites o decisiones de inversión.</div>
           </div>
         </div>
       </div>
@@ -15747,14 +15755,14 @@ if (forgotEmailEl) forgotEmailEl.addEventListener('keydown', e => {
 var FAQS=[
   {cat:'Sobre Reco',items:[
     {q:'¿Qué es Reco y para quién está pensado?',a:'Reco es una plataforma de inteligencia inmobiliaria para Lima. Te dice si una propiedad vale lo que piden, basándose en transacciones reales de SUNARP, no en avisos. Útil para compradores, inversionistas, tasadores, bancos y desarrolladores.'},
-    {q:'¿En qué se diferencia Reco de Urbania o Adondevivir?',a:'Los portales muestran lo que el vendedor pide. Reco muestra los precios reales a los que se cerraron las operaciones según SUNARP, con evolución histórica de valores por distrito basada en más de 25,900 tasaciones profesionales y transacciones históricas, datos de Registros Públicos, índices del BCRP, valores del MEF e informes de CAPECO y SBS.'},
+    {q:'¿En qué se diferencia Reco de Urbania o Adondevivir?',a:'Los portales muestran lo que el vendedor pide. Reco, además de los avisos, analiza compraventas inscritas y tasaciones para darte contexto de precios por distrito y por año, siempre separando el precio pedido del precio de cierre.'},
     {q:'¿Qué distritos cubren?',a:'Cobertura en más de 230 distritos a nivel nacional, con mayor profundidad en Lima Metropolitana, Callao y principales ciudades.'},
   ]},
   {cat:'Datos y metodología',items:[
-    {q:'¿De dónde viene la información de precios?',a:'De múltiples fuentes oficiales: transacciones inscritas en SUNARP (compraventas, hipotecas, transferencias), tasaciones profesionales registradas, índices de precios del BCRP, valores arancelarios del MEF, e informes de mercado de CAPECO y la SBS. Todo cruzado con data catastral y señales de mercado.'},
-    {q:'¿Cuántas transacciones tienen indexadas?',a:'Nuestra base integra más de 25,900 registros entre tasaciones profesionales y transacciones históricas con registro SUNARP, cubriendo 236 distritos a nivel nacional. Período: 2016-2025, con estimaciones basadas en índices BCRP y datos del MEF.'},
-    {q:'¿Qué fuentes externas utilizan?',a:'BCRP (Índice de Precios de Departamentos en Lima Metropolitana y tipo de cambio), MEF (valores arancelarios de terrenos urbanos, RM N°255-2025-EF/15), CAPECO (estudio anual del mercado de edificaciones urbanas), SBS (tasaciones bancarias de garantías hipotecarias), SUNARP/COFOPRI (registros de transferencias) y datos de municipalidades (planes de desarrollo urbano y licencias de construcción).'},
-    {q:'¿Qué tan preciso es el modelo de valorización?',a:'Mostramos la evolución de valores por distrito combinando tasaciones profesionales (mediana USD/m²) con índices oficiales del BCRP para suavizar datos y proyectar tendencias. Los datos reales tienen prioridad; solo se ajustan cuando la desviación respecto al cálculo supera el 30%. El motor de valorización automática con comparables está en construcción.'},
+    {q:'¿De dónde vienen las cifras de precios que muestra la web?',a:'Todas las cifras de mercado que ves en Reco (precio por m², alquiler, variaciones y gráficos por año) son análisis propios de Reco. Se construyen con los avisos publicados en la plataforma, compraventas inscritas y tasaciones, y pueden complementarse con información de fuentes externas públicas o privadas. Cada cifra pasa por las mismas reglas: sin duplicados ni valores imposibles, sin extremos y solo con 10 o más datos.'},
+    {q:'¿Puedo usar las cifras de Reco como sustento?',a:'No. Todas las cifras son referenciales: sirven para orientarte y comparar, pero no son una tasación, un informe pericial ni un documento oficial, y no deben usarse como sustento ante bancos, notarías, entidades públicas o en procesos legales. Para una decisión de compra, venta, crédito o inversión, confirma con un tasador registrado y con la documentación oficial del inmueble.'},
+    {q:'¿Cuántos registros analizan?',a:'Nuestra base integra más de 25,900 registros entre tasaciones profesionales y compraventas inscritas, en 236 distritos a nivel nacional, además de los avisos publicados en Reco.'},
+    {q:'¿Cómo se calculan los precios por distrito?',a:'Usamos medianas (el valor del medio), no promedios, y quitamos los valores extremos. El precio pedido (avisos), el de cierre (compraventas) y el de tasación se muestran por separado y solo se comparan dentro del mismo distrito y año. No proyectamos ni rellenamos años sin datos.'},
     {q:'¿Reemplaza a una tasación oficial?',a:'No. Reco entrega información referencial para tomar mejores decisiones, pero no sustituye la tasación de un perito registrado ante la SBS.'},
   ]},
   {cat:'Uso de la plataforma',items:[
