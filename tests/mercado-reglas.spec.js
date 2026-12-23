@@ -1,0 +1,104 @@
+// assets/mercado-reglas.js: reglas de limpieza compartidas por admin.html,
+// index.html y las páginas públicas (scripts/seo). Se prueban en Node.
+const { test, expect } = require('@playwright/test');
+const M = require('../assets/mercado-reglas.js');
+
+test('regiones: Lima Metropolitana = provincia de Lima + Callao; el resto por departamento', () => {
+  expect(M.region('Lima', 'Miraflores')).toBe('Lima Metropolitana');
+  expect(M.region('Callao', 'Bellavista')).toBe('Lima Metropolitana');
+  expect(M.region('Lima', 'Ventanilla')).toBe('Lima Metropolitana');   // distrito del Callao con "Lima"
+  expect(M.region('Lima', 'Chilca')).toBe('Lima Provincias');           // Cañete
+  expect(M.region('Arequipa', 'Miraflores')).toBe('Arequipa');
+  expect(M.region('Junin', 'El Tambo')).toBe('Junín');
+  expect(M.region('Trujillo', 'Víctor Larco Herrera')).toBe('La Libertad'); // provincia en el campo departamento
+  expect(M.region('', 'VENTANILLA / CALLAO')).toBe('Lima Metropolitana');
+  expect(M.region('', 'Surco')).toBe('Lima Metropolitana');             // sin departamento: distrito de Lima
+});
+
+test('distritos: misma clave con alias y tildes; mismo nombre en otra región es otro distrito', () => {
+  expect(M.distKey('Surco', 'Lima')).toBe('santiago de surco|lima');
+  expect(M.distKey('SANTIAGO DE SURCO', 'LIMA')).toBe('santiago de surco|lima');
+  expect(M.distKey('Magdalena', 'Lima')).toBe(M.distKey('Magdalena del Mar', 'Lima'));
+  expect(M.distKey('Miraflores', 'Lima')).not.toBe(M.distKey('Miraflores', 'Arequipa'));
+  expect(M.distKey('Independencia', 'ANCASH')).toBe('independencia|ancash');
+  expect(M.distKey('X', 'p37018048')).toBe('');                          // basura en departamento
+  expect(M.distNombre('JESUS MARIA', 'LIMA')).toBe('Jesús María');
+  expect(M.distNombre('Cercado de Lima', 'Lima')).toBe('Cercado de Lima');
+  expect(M.distNombre('Miraflores', 'Arequipa')).toBe('Miraflores (Arequipa)');
+});
+
+test('estadística: mediana sin extremos y mínimo de 10 datos', () => {
+  const s = M.stats([100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 100000]);
+  expect(s.raw).toBe(11);
+  expect(s.n).toBe(10);           // el extremo se quita
+  expect(s.med).toBe(104.5);
+  expect(s.ok).toBe(true);
+  expect(M.stats([1, 2, 3]).ok).toBe(false);
+});
+
+test('oferta: duplicados, áreas de relleno, venta a precio de alquiler y m² fuera de rango', () => {
+  const base = { op: 'Venta', type: 'Departamento', district: 'Lince', department: 'Lima', cur: '$' };
+  const r = M.limpiarOferta([
+    { ...base, address: 'Av. A 1', price: 200000, area: 100 },
+    { ...base, address: 'Av. A 1', price: 200000, area: 100 },      // duplicado
+    { ...base, address: 'Av. B 2', price: 150000, area: 1 },        // área de relleno
+    { ...base, address: 'Av. C 3', price: 2500, cur: 'S/', area: 60 }, // alquiler mal marcado
+    { ...base, address: 'Av. D 4', price: 2000000, area: 50 },      // US$ 40 000 por m²
+    { ...base, address: 'Av. E 5', price: 3437 * 100, cur: 'S/', area: 100 }, // soles → US$
+    { ...base, op: 'Alquiler', address: 'Av. F 6', price: 100000000, cur: 'S/', area: 80 },
+    { ...base, district: 'Zzz', department: '', address: 'Av. G 7', price: 90000, area: 60 },
+  ], 3.437);
+  expect(r.map((o) => o.motivo)).toEqual(['', 'duplicado', 'área no válida', 'precio de venta muy bajo',
+    'precio por m² fuera de rango', '', 'alquiler fuera de rango', 'sin distrito']);
+  expect(r[0].m2).toBe(2000);
+  expect(r[5].m2).toBeCloseTo(1000, 6);
+});
+
+test('cierres SUNARP: m² = precio ÷ área techada; sin duplicados ni áreas imposibles', () => {
+  const r = M.limpiarCierres([
+    { distrito: 'Jesús María', departamento: 'Lima', tipo: 'Departamento', fecha_venta: 'Agosto 2022', area: 11.61, area_techada: 72.69, precio_prop_usd: 145380 },
+    { distrito: 'Jesús María', departamento: 'Lima', tipo: 'Departamento', fecha_venta: 'Agosto 2022', area: 11.61, area_techada: 72.69, precio_prop_usd: 145380 },
+    { distrito: 'Los Olivos', departamento: 'Lima', tipo: 'Departamento', fecha_venta: 'Mayo 2021', area: 7117.6, area_techada: 0, precio_prop_usd: 44436 },
+    { distrito: 'Chaclacayo', departamento: 'Lima', tipo: 'Terreno', fecha_venta: 'Setiembre 2017', area: 393, precio_prop_usd: 190000 },
+  ]);
+  expect(r[0].m2).toBe(2000);
+  expect(r[0].anio).toBe(2022);
+  expect(r[1].motivo).toBe('duplicado');
+  expect(r[2].motivo).toBe('área no válida');
+  expect(r[3].motivo).toBe('');       // terreno: cuenta, pero no entra al m²
+  expect(r[3].m2).toBe(0);
+});
+
+test('tasaciones: tipo deducido de la dirección; fuera rústicos, valores por hectárea y duplicados', () => {
+  expect(M.tipoTasacion('Jr. Burgos 570, Departamento Nº 205 - 2do piso')).toBe('depa');
+  expect(M.tipoTasacion('Av. X 100, Dpto. 301 y Estacionamiento 6')).toBe('depa');
+  expect(M.tipoTasacion('Mz. 68, Lote 32, Sector Mariano Melgar')).toBe('terreno');
+  expect(M.tipoTasacion('Casa en Calle Los Sauces 541')).toBe('casa');
+  expect(M.tipoTasacion('Local Comercial N° 3 - Primer Piso')).toBe('comercial');
+  expect(M.tipoTasacion('Lote 10,6 - XIII, Valle Virú, Sector IV')).toBe('rustico');
+  expect(M.tipoTasacion('Lote matriz: Calle Juan de la Fuente 827, Lote 1')).toBe('sin clasificar');
+  const fila = { anio: 2023, ubicacion: 'Jr. A 1, Departamento 101', distrito: 'Lince', departamento: 'Lima', vc: 150000, vu: 2000 };
+  const r = M.limpiarTasaciones([
+    fila, { ...fila },
+    { ...fila, ubicacion: 'Parcela 5, Valle Virú', distrito: 'Viru', departamento: 'La Libertad', vu: 22000, vc: 1213117 },
+    { ...fila, ubicacion: 'Jr. B 2, Departamento 5', vc: 3747451, vu: 3747451 },
+    { ...fila, ubicacion: 'Jr. C 3, Departamento 7', vu: 0 },
+    { ...fila, ubicacion: 'Jr. D 4, Departamento 9', vu: 50000, vc: 5000000 },
+  ]);
+  expect(r.map((t) => t.motivo)).toEqual(['', 'duplicado', 'predio rústico (valor por hectárea)',
+    'valor unitario igual al total', 'sin valor unitario', 'valor fuera de rango']);
+});
+
+test('datos generados: el agregado de tasaciones de la web separa distritos homónimos', () => {
+  const T = require('../data/serie_precios_tasaciones_compact.json');
+  const keys = Object.keys(T);
+  expect(keys.every((k) => /\|/.test(k))).toBe(true);
+  expect(T['miraflores|lima'].r).toBe('Lima Metropolitana');
+  expect(T['miraflores|lima'].t.depa).toBeTruthy();
+  // solo años con 20+ tasaciones
+  for (const g of Object.values(T)) for (const s of Object.values(g.t)) for (const a of Object.values(s)) expect(a.n).toBeGreaterThanOrEqual(M.MIN_TAS_ANIO);
+  // la web usa exactamente el mismo agregado
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  const m = html.match(/^const TASACIONES_HIST=(.*);$/m);
+  expect(JSON.parse(m[1])).toEqual(T);
+});

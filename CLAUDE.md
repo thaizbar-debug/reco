@@ -35,6 +35,23 @@ navegador o del celular.
   historial y se cierran en `_closeFullViews()`.
 - Agregar su caso a `tests/navegacion.spec.js`.
 
+## Datos de mercado: solo datos reales y validados
+
+- **Nunca** mostrar datos inventados, simulados o generados por IA como si fueran reales
+  (cifras, comparables, series, "estimaciones" de fuentes externas). Igual que las fotos:
+  solo lo que existe de verdad.
+- Toda cifra de mercado (admin, ficha pública, páginas de "Precio del m²", material para
+  compartir) pasa por las reglas de `assets/mercado-reglas.js` (`RecoMercado`): sin
+  duplicados, áreas y precios posibles, distrito = distrito + departamento, medianas con
+  10 o más datos. Si se cambia una regla, se cambia ahí y en `tests/mercado-reglas.spec.js`.
+- Regiones: decir **Lima Metropolitana** (provincia de Lima + Callao) o el distrito/región
+  que corresponda. Nunca "Lima Moderna". Las demás regiones van aparte, sin mezclarse.
+- Fuentes externas (BCRP, MEF, IMP…): solo con el archivo oficial descargado de la entidad;
+  mientras no esté verificado se marca "por verificar" y no se usa en material público.
+- Tasaciones: al recibir un Excel nuevo, `node scripts/build-tasaciones.js <ruta.xlsx>`
+  regenera `data/tasaciones_full.json`, `data/serie_precios_tasaciones_compact.json` y la
+  línea `TASACIONES_HIST` de `index.html`.
+
 ## Pruebas
 
 - Web: `npm ci && npx playwright test`

@@ -34,7 +34,7 @@ function loadStatic() {
     .filter(p => (p.op === 'Venta' || p.op === 'Alquiler') && Number(p.price) > 0)
     .map(p => ({
       id: String(p.id), address: p.address, district: normDistrict(p.district), province: p.province,
-      type: p.type, op: p.op, price: Number(p.price), cur: p.cur,
+      department: p.department || '', type: p.type, op: p.op, price: Number(p.price), cur: p.cur,
       area: cleanArea(p.area), areaTerr: cleanArea(p.areaTerr),
       beds: Number(p.beds) || 0, baths: Number(p.baths) || 0, park: Number(p.park) || 0,
       floor: Number(p.floor) || 0, floors: Number(p.floors) || 0, age: Number(p.age) || 0,
@@ -66,7 +66,7 @@ async function loadPublications() {
     const p = d.data();
     return {
       id: d.id, address: p.address || p.title || '', district: normDistrict(p.district || ''), province: 'Lima',
-      type: p.type || 'Departamento', op: p.op || 'Venta', price: Number(p.price) || 0,
+      department: p.department || 'Lima', type: p.type || 'Departamento', op: p.op || 'Venta', price: Number(p.price) || 0,
       cur: p.currency === 'PEN' ? 'S/' : '$',
       area: cleanArea(p.area), areaTerr: cleanArea(p.areaTerr),
       beds: Number(p.beds) || 0, baths: Number(p.baths) || 0, park: Number(p.parking) || 0,
