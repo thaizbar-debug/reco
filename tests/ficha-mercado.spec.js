@@ -70,8 +70,13 @@ test('departamentos: precio de oferta del año (BCRP + Reco) en vez de tasacione
   await expect(fr).toHaveClass(/open/);
   await expect(fr).toContainText('Contexto del mercado');
   await expect(fr).toContainText('Precio de oferta');
-  await expect(fr).toContainText('Rango habitual');
-  await expect(fr).toContainText(/(Dentro|Debajo|Encima) del rango habitual/);
+  // textos cortos: valor con /m², rango sin explicaciones, variación sin fechas, lectura para el usuario
+  const ctx0 = fr.locator('.fr-sec', { hasText: 'Contexto del mercado' });
+  await expect(ctx0).toContainText(/US\$ [\d,]+ \/m²/);
+  await expect(ctx0).toContainText(/Rango: US\$ [\d,]+ – US\$ [\d,]+/);
+  await expect(ctx0).toContainText('Frente al año anterior');
+  await expect(ctx0).not.toContainText(/\(ene|20\d\d/);
+  await expect(ctx0).toContainText(/buena oportunidad|En línea con el mercado|Por encima de la zona|Precio de estreno/);
   await expect(fr).not.toContainText('Lima Moderna');
   await expect(fr).toContainText('Cifras referenciales');
   // zonificación y riesgos no son cifras de precios: conservan su referencia normativa
@@ -87,10 +92,15 @@ test('preguntas frecuentes: las cifras son análisis de Reco y solo referenciale
   expect(q.a).toMatch(/referenciales/);
   expect(q.a).toMatch(/no son una tasación/);
   expect(r.find((x) => /cifras de precios/.test(x.q)).a).toMatch(/análisis propios de Reco.*fuentes externas/);
+  // respuestas cortas
+  for (const x of r) expect(x.a.length, x.q).toBeLessThan(500);
   const lim = r.find((x) => /limitaciones/.test(x.q)).a;
-  expect(lim).toMatch(/10 o más datos/);
+  expect(lim).toMatch(/^• Para comparabilidad, solo publicamos precios con 10 o más datos/);
   expect(lim).toMatch(/atípicos/);
-  expect(r.find((x) => /rango habitual/.test(x.q)).a).toMatch(/percentil 25 al 75/);
+  expect(lim).toMatch(/oferta.*mayor que el de los históricos/);
+  expect(lim).not.toMatch(/año en curso|;/);
+  expect(lim).toMatch(/cobertura es mayor en Lima Metropolitana\.$/);
+  expect(r.find((x) => /rango/.test(x.q)).a).toMatch(/percentil 25 al 75/);
   // sin promesas de estimar o proyectar
   expect(JSON.stringify(r)).not.toMatch(/proyectar|estimaciones basadas/);
 });
@@ -98,8 +108,8 @@ test('preguntas frecuentes: las cifras son análisis de Reco y solo referenciale
 test('páginas "Precio del m²": sin nombres de fuentes y con aviso de cifras referenciales', async () => {
   const fs = require('fs');
   const h = fs.readFileSync(require('path').join(__dirname, '..', 'busqueda-especial', 'precio-m2-miraflores', 'index.html'), 'utf8');
-  expect(h).toContain('Cifras referenciales elaboradas por Reco');
-  expect(h).toMatch(/La mitad de los avisos está entre US\$ [\d,]+ y US\$ [\d,]+ por m²/);
-  expect(h).toContain('Rango habitual');
+  expect(h).toContain('Cifras referenciales de Reco');
+  expect(h).toMatch(/se ofrece hoy a US\$ [\d,]+ por m²/);
+  expect(h).toMatch(/Rango: US\$ [\d,]+ – US\$ [\d,]+ por m²/);
   expect(h).not.toMatch(/BCRP|Vanet Data\)/);
 });

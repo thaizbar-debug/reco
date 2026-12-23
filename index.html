@@ -5895,18 +5895,17 @@ function buildTasChart(p, isFullReport){
   const prefix=isFullReport?'fr-':'';
   return `<div class="${prefix}tas-chart">
     <div class="${isFullReport?'fr-sec-title':'section-title'}" style="margin-bottom:2px">Evolución del valor · ${district}</div>
-    <div class="tas-chart-sub">Mediana de tasaciones · ${tf.label} · US$/m² · ${years[0]}-${years[years.length-1]}</div>
+    <div class="tas-chart-sub">Tasaciones · ${tf.label} · US$ por m²</div>
     <div class="tas-bars">${bars}</div>
     <div class="tas-labels">${labels}</div>
     <div class="tas-var ${cls}">${arrow} ${Math.abs(totalChange)}% entre ${years[0]} y ${years[years.length-1]}</div>
-    <div class="tas-chart-sub">Solo años con ${_TAS_MIN_N} o más tasaciones.</div>
     ${_cifrasAviso()}
   </div>`;
 }
 
 // Aviso que acompaña toda cifra de mercado pública (sin nombrar fuentes: las cifras son
 // análisis de Reco). Ver también la pregunta frecuente "¿Puedo usar las cifras…?".
-const _CIFRAS_AVISO='Cifras referenciales elaboradas por Reco a partir de su propio análisis; no constituyen una tasación ni un sustento oficial.';
+const _CIFRAS_AVISO='Cifras referenciales de Reco. No reemplazan una tasación ni sirven como sustento oficial.';
 function _cifrasAviso(){return `<div class="tas-chart-sub cifras-aviso" title="${_CIFRAS_AVISO}">ⓘ ${_CIFRAS_AVISO}</div>`;}
 // ── Precio de oferta consolidado por año (data/mercado_consolidado.json) ──
 // Departamentos de Lima Metropolitana: avisos del BCRP y de Reco del mismo año, con las
@@ -5931,7 +5930,8 @@ function _consFor(p){
   const ay=String(((_CONS||{}).metadata||{}).anio_actual||'');
   const act=serie.find(s=>s.y===ay)||null;
   if(!act)return null;
-  return{d,tipo,serie,act,fmt:tipo==='alquiler'?(v=>'S/ '+v.toFixed(1).replace('.',',')):(v=>'US$ '+Math.round(v).toLocaleString('en-US')),unidad:tipo==='alquiler'?'S/ por m² al mes':'US$ por m²'};
+  const fmt=tipo==='alquiler'?(v=>'S/ '+v.toFixed(1).replace('.',',')):(v=>'US$ '+Math.round(v).toLocaleString('en-US'));
+  return{d,tipo,serie,act,fmt,m2:tipo==='alquiler'?'/m² al mes':'/m²',unidad:tipo==='alquiler'?'S/ por m² al mes':'US$ por m²'};
 }
 function buildConsChart(p, isFullReport){
   const c=_consFor(p);
@@ -5939,18 +5939,17 @@ function buildConsChart(p, isFullReport){
   const sm=c.serie,max=Math.max(...sm.map(s=>s.m));
   const bars=sm.map(s=>`<div class="tas-bar-wrap">
       <div class="tas-bar" style="height:${Math.round((s.m/max)*60)+8}px"></div>
-      <div class="tas-tip">${c.fmt(s.m)}${s.p25!=null?' ('+c.fmt(s.p25)+'–'+c.fmt(s.p75)+')':''}${s.v!=null?' · '+(s.v>0?'+':'')+s.v.toFixed(1).replace('.',',')+'%':''} · ${_consAnioTxt(s.y)}</div>
+      <div class="tas-tip">${c.fmt(s.m)}${c.m2}${s.v!=null?' · '+(s.v>0?'+':'')+s.v.toFixed(1).replace('.',',')+'%':''} · ${_consAnioTxt(s.y)}</div>
     </div>`).join('');
   const labels=sm.map(s=>`<span class="tas-label">${s.y.slice(2)}</span>`).join('');
   const v=c.act.v,cls=v>2?'up':v<-2?'down':'flat',arrow=v>0?'▲':v<0?'▼':'→';
   const prefix=isFullReport?'fr-':'';
   return `<div class="${prefix}tas-chart">
     <div class="${isFullReport?'fr-sec-title':'section-title'}" style="margin-bottom:2px">Precio de oferta por año · ${esc(p.district)}</div>
-    <div class="tas-chart-sub">Departamentos en ${c.tipo==='alquiler'?'alquiler':'venta'} · ${c.unidad} · ${sm[0].y}-${_consAnioTxt(c.act.y)}</div>
+    <div class="tas-chart-sub">Departamentos en ${c.tipo==='alquiler'?'alquiler':'venta'} · ${c.unidad}</div>
     <div class="tas-bars">${bars}</div>
     <div class="tas-labels">${labels}</div>
-    ${v!=null?`<div class="tas-var ${cls}">${arrow} ${Math.abs(v).toFixed(1).replace('.',',')}% en ${_consAnioTxt(c.act.y)} frente al mismo periodo del año anterior</div>`:''}
-    <div class="tas-chart-sub">Precio pedido en avisos, no de cierre.</div>
+    ${v!=null?`<div class="tas-var ${cls}">${arrow} ${Math.abs(v).toFixed(1).replace('.',',')}% frente al año anterior</div>`:''}
     ${_cifrasAviso()}
   </div>`;
 }
@@ -6748,26 +6747,35 @@ function openFullReport(id){
   const ctxHTML = (() => {
     if(isHist) return '';
     if(_cons){
-      const a = _cons.act, ay = _consAnioTxt(a.y);
+      const a = _cons.act;
       const dif = _consSqm > 0 ? Math.round((_consSqm / a.m - 1) * 100) : null;
+      const _m2 = `<span style="font-size:.5em;font-weight:600"> ${_cons.m2}</span>`;
+      // Lectura para el usuario: debajo / dentro / encima del rango real (p25–p75) del distrito.
+      const bajo = a.p25 != null ? _consSqm < a.p25 : dif != null && dif <= -10;
+      const alto = a.p75 != null ? _consSqm > a.p75 : dif != null && dif >= 10;
+      const insight = bajo
+        ? (p.age >= 15 ? 'Podría ser una buena oportunidad, sujeta al estado y los acabados por su antigüedad.' : 'Podría ser una buena oportunidad.')
+        : alto
+          ? (p.age === 0 ? 'Precio de estreno, por encima de la zona.' : 'Por encima de la zona: revisa qué lo diferencia.')
+          : 'En línea con el mercado de la zona.';
       return `<div class="fr-sec">
       <h2 class="fr-sec-title">Contexto del mercado <small>· ${esc(p.district)}</small></h2>
       <div class="fr-ctx-grid">
         <div class="fr-ctx-card">
-          <div class="fr-ctx-lbl">Precio de oferta ${esc(ay)}</div>
-          <div class="fr-ctx-val">${_cons.fmt(a.m)}</div>
-          <div class="fr-ctx-sub">${esc(_cons.unidad)} · departamentos en ${_cons.tipo === 'alquiler' ? 'alquiler' : 'venta'} en ${esc(p.district)}.${a.p25 != null ? ` Rango habitual: ${_cons.fmt(a.p25)} – ${_cons.fmt(a.p75)} (la mitad de los avisos).` : ''}</div>
+          <div class="fr-ctx-lbl">Precio de oferta</div>
+          <div class="fr-ctx-val">${_cons.fmt(a.m)}${_m2}</div>
+          ${a.p25 != null ? `<div class="fr-ctx-sub">Rango: ${_cons.fmt(a.p25)} – ${_cons.fmt(a.p75)}</div>` : ''}
         </div>
         ${a.v != null ? `<div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Variación anual</div>
           <div class="fr-ctx-val">${a.v > 0 ? '+' : ''}${a.v.toFixed(1).replace('.', ',')}%</div>
-          <div class="fr-ctx-sub">${esc(ay)} frente al mismo periodo del año anterior.</div>
+          <div class="fr-ctx-sub">Frente al año anterior</div>
         </div>` : ''}
         ${dif != null ? `<div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Este inmueble</div>
           <div class="fr-ctx-val">${dif > 0 ? '+' : ''}${dif}%</div>
-          <div class="fr-ctx-sub">Su precio por m² (${_cons.fmt(_consSqm)}) frente al precio de oferta del distrito. Orientativo: no considera antigüedad, piso ni acabados.</div>
-          ${a.p25 != null ? `<span class="fr-badge ${_consSqm < a.p25 || _consSqm > a.p75 ? 'amber' : 'green'}">${_consSqm < a.p25 ? 'Debajo del rango habitual' : _consSqm > a.p75 ? 'Encima del rango habitual' : 'Dentro del rango habitual'}</span>` : ''}
+          <div class="fr-ctx-sub">Frente al precio típico de la zona</div>
+          <span class="fr-badge ${bajo ? 'green' : alto ? 'amber' : 'gray'}">${insight}</span>
         </div>` : ''}
       </div>
       ${_cifrasAviso()}
@@ -6781,27 +6789,19 @@ function openFullReport(id){
     const lastM = last.m, prevM = prev.m;
     const mom = prevM > 0 ? ((lastM - prevM) / prevM * 100).toFixed(1) : null;
     const momBadge = mom > 5 ? '<span class="fr-badge green">▲ Alza</span>' : mom < -5 ? '<span class="fr-badge red">▼ Baja</span>' : '<span class="fr-badge amber">→ Estable</span>';
-    const covLabel = td.n>=500?'Alta cobertura':td.n>=100?'Media cobertura':'Baja cobertura';
-    const covCls = td.n>=500?'green':td.n>=100?'amber':'red';
     return `<div class="fr-sec">
       <h2 class="fr-sec-title">Contexto del mercado <small>· ${esc(p.district)}</small></h2>
       <div class="fr-ctx-grid">
         <div class="fr-ctx-card">
-          <div class="fr-ctx-lbl">Mediana de tasaciones US$/m²</div>
-          <div class="fr-ctx-val">$${lastM.toLocaleString()}</div>
-          <div class="fr-ctx-sub">${esc(tf.label)} (${lastYr}, ${last.n} tasaciones).</div>
+          <div class="fr-ctx-lbl">Valor de tasación</div>
+          <div class="fr-ctx-val">US$ ${lastM.toLocaleString('en-US')}<span style="font-size:.5em;font-weight:600"> /m²</span></div>
+          <div class="fr-ctx-sub">${esc(tf.label)} · ${lastYr}</div>
         </div>
         <div class="fr-ctx-card">
-          <div class="fr-ctx-lbl">Variación ${prevYr}→${lastYr}</div>
-          <div class="fr-ctx-val">${mom>0?'+':''}${mom}%</div>
-          <div class="fr-ctx-sub">Cambio de la mediana de tasaciones entre ${prevYr} y ${lastYr}.</div>
+          <div class="fr-ctx-lbl">Variación</div>
+          <div class="fr-ctx-val">${mom>0?'+':''}${String(mom).replace('.', ',')}%</div>
+          <div class="fr-ctx-sub">Frente a ${prevYr}</div>
           ${momBadge}
-        </div>
-        <div class="fr-ctx-card">
-          <div class="fr-ctx-lbl">Profundidad de datos</div>
-          <div class="fr-ctx-val">${covLabel}</div>
-          <div class="fr-ctx-sub">Tasaciones registradas (${sm[0].y}-${lastYr}).</div>
-          <span class="fr-badge ${covCls}">${covLabel}</span>
         </div>
       </div>
       ${_cifrasAviso()}
@@ -7172,7 +7172,7 @@ function openFullReport(id){
           <div class="fr-sidebar-title">Cifras referenciales</div>
           <div class="fr-vanet">
             <div class="fr-vanet-dot"></div>
-            <div class="fr-vanet-text">Las cifras de mercado son análisis de <strong>Reco</strong> y se muestran solo como referencia. No reemplazan una tasación ni sirven como sustento oficial para créditos, trámites o decisiones de inversión.</div>
+            <div class="fr-vanet-text">Análisis de <strong>Reco</strong> para orientarte. No reemplaza una tasación ni sirve como sustento oficial.</div>
           </div>
         </div>
       </div>
@@ -12721,6 +12721,9 @@ function _applyLandingHash(){
 .fr-badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;margin-top:8px;}
 .fr-badge.green{background:#E8F4EE;color:#1A6B4A;}
 .fr-badge.amber{background:#FDF3E3;color:#8B5E0A;}
+.fr-badge.red{background:#FDECEC;color:#9B2C2C;}
+.fr-badge.gray{background:#EEF0F3;color:#475569;}
+.fr-ctx-card .fr-badge{white-space:normal;line-height:1.35}
 
 /* SCORE */
 .fr-score-layout{display:grid;grid-template-columns:1fr;gap:16px;}
@@ -15755,21 +15758,21 @@ if (forgotEmailEl) forgotEmailEl.addEventListener('keydown', e => {
 // ── FAQs ─────────────────────────────────────────────────────
 var FAQS=[
   {cat:'Sobre Reco',items:[
-    {q:'¿Qué es Reco y para quién está pensado?',a:'Reco es una plataforma de inteligencia inmobiliaria para Lima. Te dice si una propiedad vale lo que piden, basándose en transacciones reales de SUNARP, no en avisos. Útil para compradores, inversionistas, tasadores, bancos y desarrolladores.'},
-    {q:'¿En qué se diferencia Reco de Urbania o Adondevivir?',a:'Los portales muestran lo que el vendedor pide. Reco, además de los avisos, analiza compraventas inscritas y tasaciones para darte contexto de precios por distrito y por año, siempre separando el precio pedido del precio de cierre.'},
-    {q:'¿Qué distritos cubren?',a:'Cobertura en más de 230 distritos a nivel nacional, con mayor profundidad en Lima Metropolitana, Callao y principales ciudades.'},
+    {q:'¿Qué es Reco y para quién está pensado?',a:'Reco es la plataforma para comprar, vender y alquilar inmuebles sabiendo cuánto valen. Junto a cada aviso te mostramos el precio típico de la zona, para que decidas con datos. Pensada para compradores, inversionistas, corredores y empresas.'},
+    {q:'¿En qué se diferencia Reco de otros portales?',a:'Los portales solo muestran lo que pide el vendedor. Reco además te dice si ese precio está en línea con la zona, con análisis propio de avisos, compraventas registradas y tasaciones.'},
+    {q:'¿Qué distritos cubren?',a:'Más de 230 distritos del Perú, con mayor detalle en Lima Metropolitana.'},
   ]},
   {cat:'Datos y metodología',items:[
-    {q:'¿De dónde vienen las cifras de precios que muestra la web?',a:'Todas las cifras de mercado que ves en Reco (precio por m², alquiler, variaciones y gráficos por año) son análisis propios de Reco. Se construyen con los avisos publicados en la plataforma, compraventas inscritas y tasaciones, y pueden complementarse con información de fuentes externas públicas o privadas. Cada cifra pasa por las mismas reglas: sin duplicados ni valores imposibles, sin extremos y solo con 10 o más datos.'},
-    {q:'¿Puedo usar las cifras de Reco como sustento?',a:'No. Todas las cifras son referenciales: sirven para orientarte y comparar, pero no son una tasación, un informe pericial ni un documento oficial, y no deben usarse como sustento ante bancos, notarías, entidades públicas o en procesos legales. Para una decisión de compra, venta, crédito o inversión, confirma con un tasador registrado y con la documentación oficial del inmueble.'},
-    {q:'¿Qué significa el "rango habitual"?',a:'Es el tramo donde está la mitad central de los avisos del distrito en ese año (del percentil 25 al 75): una cuarta parte se ofrece por debajo y otra cuarta parte por encima. Se calcula con los avisos reales, no con un porcentaje fijo. Que un inmueble esté fuera del rango no significa que esté mal valorado: puede deberse a su antigüedad, piso, vista, acabados o estacionamientos.'},
-    {q:'¿Cuáles son las limitaciones de las cifras de Reco?',a:'Preferimos no mostrar una cifra antes que mostrar una poco confiable. Por eso: (1) solo publicamos precios con 10 o más datos del mismo distrito y año; si no alcanzan, no mostramos nada. (2) Son precios por m² del distrito, no del inmueble: no consideran antigüedad, piso, vista, acabados ni estado. (3) Los inmuebles atípicos (de muy alto o muy bajo valor, con áreas fuera de lo común o con situación legal irregular) quedan fuera del cálculo y su valor puede alejarse mucho de la cifra del distrito. (4) El precio de los avisos es el precio pedido; el de cierre suele ser algo menor. (5) El año en curso puede estar incompleto: se indica qué meses incluye. (6) Hoy la cobertura es mayor en Lima Metropolitana; en otras regiones hay menos datos y se muestran por separado.'},
-    {q:'¿Cuántos registros analizan?',a:'Nuestra base integra más de 25,900 registros entre tasaciones profesionales y compraventas inscritas, en 236 distritos a nivel nacional, además de los avisos publicados en Reco.'},
-    {q:'¿Cómo se calculan los precios por distrito?',a:'Usamos medianas (el valor del medio), no promedios, y quitamos los valores extremos. El precio pedido (avisos), el de cierre (compraventas) y el de tasación se muestran por separado y solo se comparan dentro del mismo distrito y año. No proyectamos ni rellenamos años sin datos.'},
-    {q:'¿Reemplaza a una tasación oficial?',a:'No. Reco entrega información referencial para tomar mejores decisiones, pero no sustituye la tasación de un perito registrado ante la SBS.'},
+    {q:'¿De dónde vienen las cifras de precios?',a:'Son análisis propios de Reco, hechos con avisos, compraventas registradas y tasaciones, y pueden complementarse con fuentes externas. Limpiamos duplicados y valores extremos antes de calcular.'},
+    {q:'¿Puedo usar las cifras como sustento?',a:'No. Las cifras son referenciales: sirven para orientarte y comparar, pero no son una tasación ni un documento oficial. Para un crédito, un trámite o una inversión, confirma con un tasador registrado.'},
+    {q:'¿Qué es el "rango" de precios?',a:'Es donde está la mitad de los avisos de la zona (del percentil 25 al 75). Si un inmueble está debajo, podría ser una oportunidad; si está encima, revisa qué lo diferencia: vista, acabados, antigüedad o estacionamientos.'},
+    {q:'¿Cuáles son las limitaciones de las cifras?',a:'• Para comparabilidad, solo publicamos precios con 10 o más datos del mismo distrito y año.<br>• Es el precio por m² de la zona, no del inmueble: no considera antigüedad, piso, vista ni acabados.<br>• Los inmuebles atípicos (muy caros, muy baratos o con áreas fuera de lo común) quedan fuera del cálculo.<br>• El precio de oferta de los avisos suele ser mayor que el de los históricos (compraventas ya cerradas).<br>• Hoy la cobertura es mayor en Lima Metropolitana.'},
+    {q:'¿Cuántos datos analizan?',a:'Más de 25,900 tasaciones y compraventas registradas en 236 distritos, más todos los avisos publicados en Reco.'},
+    {q:'¿Cómo se calculan los precios por zona?',a:'Usamos el precio típico (la mediana), sin valores extremos. Precio de oferta, históricos y tasaciones se muestran por separado y solo se comparan dentro del mismo distrito y año.'},
+    {q:'¿Reemplaza a una tasación oficial?',a:'No. Reco te ayuda a decidir mejor, pero no sustituye la tasación de un perito registrado ante la SBS.'},
   ]},
   {cat:'Uso de la plataforma',items:[
-    {q:'¿Cómo analizo una propiedad?',a:'Escribe la dirección en el buscador. Recibirás la ficha del inmueble con datos de SUNARP, evolución histórica de precios en el distrito y contexto de mercado basado en tasaciones reales.'},
+    {q:'¿Cómo analizo una propiedad?',a:'Abre cualquier aviso y revisa su ficha: verás el precio típico de la zona, cómo ha cambiado en el año y si el inmueble está por encima o por debajo del mercado.'},
     {q:'¿Qué es el buscador con IA en español?',a:'Puedes escribir en lenguaje natural — "depa en Miraflores de 3 dormitorios hasta 600 mil dólares" — y Reco IA traduce eso a filtros automáticamente.'},
   ]},
   {cat:'Planes y pagos',items:[
@@ -15786,7 +15789,7 @@ var FAQS=[
     {q:'¿Necesito crear cuenta para usar Reco?',a:'Para el veredicto básico y el mapa de calor, no. Para guardar favoritos, comprar llaves o descargar reportes, sí necesitas registrarte.'},
     {q:'¿Cómo protegen mis datos personales?',a:'Cumplimos la Ley de Protección de Datos Personales del Perú (Ley 29733) y su nuevo reglamento (DS 016-2024-JUS). Revisa el Aviso de Privacidad en el pie de página.'},
     {q:'¿Cómo presento un reclamo?',a:'A través de nuestro Libro de Reclamaciones digital, disponible en el pie de página y en la barra legal de todas las vistas. Respondemos en máximo 30 días calendario, conforme al Código de Protección al Consumidor.'},
-    {q:'¿Cómo contacto al equipo?',a:'Escríbenos a webmaster@recosac.com. Para temas legales: webmaster@recosac.com.'},
+    {q:'¿Cómo contacto al equipo?',a:'Escríbenos a webmaster@recosac.com.'},
   ]},
 ];
 (function buildFaqs(){

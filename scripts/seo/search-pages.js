@@ -174,7 +174,6 @@ function buildPricePages(listings, tasaciones, consolidado) {
 
 // ── Render ──────────────────────────────────────────────────────────────
 // "2026*" no: en la tabla el año en curso dice hasta qué mes llega.
-function anioTxtCorto(y, c) { return y === c.ay ? c.ayTxt : y; }
 function linkList(items) {
   return `<ul class="tags">${items.map(x => `<li><a href="${x.path}">${esc(x.label || x.name)}</a></li>`).join('')}</ul>`;
 }
@@ -191,7 +190,7 @@ function priceTable(pricePages, current) {
       <tbody>${pricePages.filter(pp => pp.rows.length || pp.cons).map(pp => `
         <tr><td>${pp === current ? `<strong>${esc(pp.district)}</strong>` : `<a href="${pp.path}">${esc(pp.district)}</a>`}</td><td class="n">${cell(pp, 'Departamentos')}</td><td class="n">${cell(pp, 'Casas')}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Precio de oferta por m². Departamentos: año en curso. Casas: mediana de los avisos en dólares (entre paréntesis, la cantidad). Solo con ${M.MIN_N} o más avisos.</p>`;
+    <p class="note">Precio de oferta por m². En casas, entre paréntesis, la cantidad de avisos.</p>`;
 }
 
 function renderCombo(c, combos, priceByDistrict) {
@@ -200,13 +199,12 @@ function renderCombo(c, combos, priceByDistrict) {
   const place = c.district || 'Lima';
   const curName = s.cur === 'S/' ? 'soles' : 'dólares';
 
-  let intro = `Encontramos ${s.n} ${lcFirst(c.name)} publicados en Reco. `;
+  let intro = `${s.n} ${lcFirst(c.name)}`;
   intro += s.med
-    ? `El precio mediano es ${money(s.cur, s.med)}${alq ? ' al mes' : ''}, con opciones desde ${money(s.cur, s.min)} hasta ${money(s.cur, s.max)}.`
-    : `Hay opciones desde ${money(s.cur, s.min)} hasta ${money(s.cur, s.max)}${alq ? ' al mes' : ''}.`;
-  if (s.area) intro += ` El área mediana es de ${fmtArea(Math.round(s.area))} m².`;
-  if (s.sqm) intro += ` El precio mediano por m² es de ${money(s.cur, s.sqm)}.`;
-  if (s.nCur < s.n) intro += ` (Cifras calculadas sobre los ${s.nCur} avisos en ${curName}.)`;
+    ? `, desde ${money(s.cur, s.min)}${alq ? ' al mes' : ''}. Precio típico: ${money(s.cur, s.med)}${alq ? ' al mes' : ''}.`
+    : `, desde ${money(s.cur, s.min)} hasta ${money(s.cur, s.max)}${alq ? ' al mes' : ''}.`;
+  if (s.sqm) intro += ` Por m²: ${money(s.cur, s.sqm)}.`;
+  if (s.nCur < s.n) intro += ` (Precios de los ${s.nCur} avisos en ${curName}.)`;
 
   const price = c.district ? priceByDistrict.get(c.district) : null;
   const shown = c.items.slice(0, MAX_CARDS);
@@ -261,12 +259,12 @@ function renderPricePage(pp, pricePages, combos) {
   const [mainLabel, main] = pp.main || [];
   const c = pp.cons;
   const pocosTxt = pp.pocos.map(([l, st]) => `${st.n} ${st.n === 1 ? l.toLowerCase().replace(/s$/, '') : l.toLowerCase()}`).join(' y ');
-  const varTxt = c && c.v != null ? `, ${c.v > 0 ? '+' : ''}${c.v.toFixed(1).replace('.', ',')}% frente al mismo periodo del año anterior` : '';
+  const varTxt = c && c.v != null ? ` (${c.v > 0 ? '+' : ''}${c.v.toFixed(1).replace('.', ',')}% frente al año anterior)` : '';
   const lead = c
-    ? `En ${c.ayTxt}, el precio de oferta de los departamentos en venta en ${pp.district} es de ${money('$', c.m)} por m²${varTxt}, según el análisis de Reco.${c.p25 != null ? ` La mitad de los avisos está entre ${money('$', c.p25)} y ${money('$', c.p75)} por m².` : ''}`
+    ? `Un departamento en ${pp.district} se ofrece hoy a ${money('$', c.m)} por m²${varTxt}.${c.p25 != null ? ` Rango: ${money('$', c.p25)} – ${money('$', c.p75)} por m².` : ''}`
     : main
-      ? `Según los ${main.n} ${mainLabel.toLowerCase()} en venta publicados en Reco, el precio mediano de oferta en ${pp.district} es de ${money('$', main.med)} por m². La mitad de los avisos está entre ${money('$', main.p25)} y ${money('$', main.p75)} por m².`
-      : `Hoy hay ${pocosTxt} en venta en ${pp.district} publicados en Reco: todavía no alcanzan para calcular un precio por m² confiable (pedimos al menos ${M.MIN_N} avisos).`;
+      ? `${mainLabel} en ${pp.district}: ${money('$', main.med)} por m². Rango: ${money('$', main.p25)} – ${money('$', main.p75)} por m².`
+      : `Hay ${pocosTxt} en venta en ${pp.district}: aún no alcanzan para publicar un precio por m² (pedimos ${M.MIN_N} o más).`;
   // Sin el consolidado, la tabla de avisos de Reco como antes; con él, solo las casas
   // (los departamentos ya están en el titular y en la serie por año).
   const rowsTabla = c ? pp.rows.filter(([l]) => l !== 'Departamentos') : pp.rows;
@@ -276,33 +274,33 @@ function renderPricePage(pp, pricePages, combos) {
   <h1>${esc(pp.name)}</h1>
   <p class="lead">${esc(lead)}</p>
   ${c && c.serie.length >= 2 ? `<section class="section">
-    <h2>Precio de oferta de departamentos por año</h2>
+    <h2>Departamentos: precio de oferta por año</h2>
     <div class="tbl"><table>
-      <thead><tr><th>Año</th><th class="n">US$/m²</th><th class="n">Rango habitual</th><th class="n">Variación anual</th></tr></thead>
+      <thead><tr><th>Año</th><th class="n">US$/m²</th><th class="n">Rango</th><th class="n">Variación</th></tr></thead>
       <tbody>${c.serie.slice().reverse().map(r => `
-        <tr><td>${esc(anioTxtCorto(r.year, c))}</td><td class="n">${fmtNum(r.m)}</td><td class="n">${r.p25 != null ? `${fmtNum(r.p25)} – ${fmtNum(r.p75)}` : '—'}</td><td class="n">${r.v != null ? `${r.v > 0 ? '+' : ''}${r.v.toFixed(1).replace('.', ',')}%` : '—'}</td></tr>`).join('')}
+        <tr><td>${esc(r.year)}</td><td class="n">${fmtNum(r.m)}</td><td class="n">${r.p25 != null ? `${fmtNum(r.p25)} – ${fmtNum(r.p75)}` : '—'}</td><td class="n">${r.v != null ? `${r.v > 0 ? '+' : ''}${r.v.toFixed(1).replace('.', ',')}%` : '—'}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Precio pedido (no de cierre) de departamentos en venta. Cada año se calcula solo con avisos de ese mismo año, sin duplicados ni valores extremos y con ${M.MIN_N} o más avisos. El rango habitual es la mitad central de los avisos (percentiles 25 a 75). La variación compara los mismos meses del año anterior.</p>
+    <p class="note">Rango: donde está la mitad de los avisos del año.</p>
   </section>` : ''}
   ${rowsTabla.length ? `<section class="section">
-    <h2>Precio de oferta por m² (avisos actuales${c ? ' de casas' : ''})</h2>
+    <h2>${c ? 'Casas: precio de oferta' : 'Precio de oferta'}</h2>
     <div class="tbl"><table>
-      <thead><tr><th>Tipo</th><th class="n">Avisos</th><th class="n">Mediana US$/m²</th><th class="n">Rango central (P25–P75)</th></tr></thead>
+      <thead><tr><th>Tipo</th><th class="n">Avisos</th><th class="n">US$/m²</th><th class="n">Rango</th></tr></thead>
       <tbody>${rowsTabla.map(([label, st]) => `
         <tr><td>${esc(label)}</td><td class="n">${st.n}</td><td class="n">${fmtNum(st.med)}</td><td class="n">${fmtNum(st.p25)} – ${fmtNum(st.p75)}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Calculado sobre avisos en venta en dólares con área registrada, sin duplicados ni valores extremos; solo tipos con ${M.MIN_N} o más avisos. Es el precio pedido, no el de cierre.</p>
+
   </section>` : ''}
   ${pp.tasYears.length ? `<section class="section">
-    <h2>Mediana de tasaciones de ${esc(pp.tasLabel)} por año</h2>
+    <h2>${esc(pp.tasLabel)}: valor de tasación por año</h2>
     <div class="tbl"><table>
-      <thead><tr><th>Año</th><th class="n">Mediana US$/m²</th><th class="n">Tasaciones</th></tr></thead>
+      <thead><tr><th>Año</th><th class="n">US$/m²</th><th class="n">Tasaciones</th></tr></thead>
       <tbody>${pp.tasYears.map(t => `
         <tr><td>${t.year}</td><td class="n">${fmtNum(t.m)}</td><td class="n">${fmtNum(t.n)}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Valor unitario de tasaciones de ${esc(pp.tasLabel)}. Solo se muestran los años con ${MIN_TASACIONES} o más tasaciones.</p>
+
   </section>` : ''}
-  <p><a class="cta inline" href="${appSearchUrl('Histórico', pp.district)}">📜 Ver compraventas históricas en el mapa</a></p>
+  <p><a class="cta inline" href="${appSearchUrl('Histórico', pp.district)}">📜 Ver históricos en el mapa</a></p>
   ${districtCombos.length ? `<section class="section"><h2>Avisos en ${esc(pp.district)}</h2>${linkList(districtCombos)}</section>` : ''}
   <section class="section">
     <h2>Precio del m² en otros distritos</h2>
