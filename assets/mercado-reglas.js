@@ -252,9 +252,16 @@
   //     CONS.pesoMax por fuente para que ninguna se imponga solo por tamaño.
   //   · Las fuentes "control" (p. ej. Urbania, que no publica cuántos datos usa y
   //     comparte origen con el BCRP) no entran al valor: solo avisan si difieren.
+  //   · Rango habitual (p25–p75): la mitad central de los avisos. Si las fuentes
+  //     usadas traen sus cuartiles, se combinan con los mismos pesos que el valor.
+  //     Nunca se inventa un ±%: sin cuartiles reales no hay rango.
   const CONS = { tol: 0.15, pesoMax: 300 };
   function consolidar(fuentes) {
-    const fs = (fuentes || []).filter(f => f && f.m > 0).map(f => ({ fuente: f.fuente, m: f.m, n: f.n || 0, control: !!f.control, usado: false, motivo: '' }));
+    const fs = (fuentes || []).filter(f => f && f.m > 0).map(f => {
+      const o = { fuente: f.fuente, m: f.m, n: f.n || 0, control: !!f.control, usado: false, motivo: '' };
+      if (f.p25 > 0 && f.p75 >= f.p25) { o.p25 = f.p25; o.p75 = f.p75; }
+      return o;
+    });
     const cand = [];
     fs.forEach(f => {
       if (f.control) f.motivo = 'control';
@@ -279,11 +286,17 @@
     let sw = 0, sv = 0, n = 0;
     usar.forEach(f => { const w = Math.min(f.n, CONS.pesoMax); sw += w; sv += w * f.m; n += f.n; f.usado = true; });
     const m = sv / sw;
+    let p25 = null, p75 = null;
+    if (usar.every(f => f.p25 > 0)) {
+      let a = 0, b = 0;
+      usar.forEach(f => { const w = Math.min(f.n, CONS.pesoMax); a += w * f.p25; b += w * f.p75; });
+      p25 = a / sw; p75 = b / sw;
+    }
     fs.filter(f => f.control).forEach(f => {
       const d = (f.m / m - 1) * 100;
       if (Math.abs(d) > CONS.tol * 100) alerta = alerta || (f.fuente + ' difiere ' + (d > 0 ? '+' : '') + Math.round(d) + '%');
     });
-    return { m, n, fuentes: fs, alerta };
+    return { m, n, p25, p75, fuentes: fs, alerta };
   }
   // Rentabilidad bruta anual (%): alquiler mensual por m² en S/ × 12 ÷ (venta US$/m² × tipo de cambio).
   function rentabilidad(alqPenM2, ventaUsdM2, tc) {

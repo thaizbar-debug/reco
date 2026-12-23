@@ -2447,11 +2447,11 @@ function _mmCompute(){
     const out={};
     [...new Set([...Object.keys(fileS||{}),...Object.keys(recoS||{})])].sort().forEach(y=>{
       const fe=(fileS||{})[y]||{};
-      const fu=(fe.fuentes||[]).filter(f=>f.fuente!=='ReCo').map(f=>({fuente:f.fuente,m:f.m,n:f.n,control:f.fuente==='Urbania'}));
-      const r=recoS&&recoS[y]?R.stats(recoS[y]):null;if(r&&r.raw)fu.push({fuente:'ReCo',m:r.med,n:r.n});
+      const fu=(fe.fuentes||[]).filter(f=>f.fuente!=='ReCo').map(f=>({fuente:f.fuente,m:f.m,n:f.n,p25:f.p25,p75:f.p75,control:f.fuente==='Urbania'}));
+      const r=recoS&&recoS[y]?R.stats(recoS[y]):null;if(r&&r.raw)fu.push({fuente:'ReCo',m:r.med,n:r.n,p25:r.p25,p75:r.p75});
       const c=R.consolidar(fu);if(!c)return;
       const b=c.fuentes.find(f=>f.fuente==='BCRP'&&f.usado);
-      out[y]={yr:y,m:c.m,n:c.n,fuentes:c.fuentes,alerta:c.alerta,var:b&&fe.var!=null?fe.var:null};
+      out[y]={yr:y,m:c.m,n:c.n,p25:c.p25,p75:c.p75,fuentes:c.fuentes,alerta:c.alerta,var:b&&fe.var!=null?fe.var:null};
     });
     return out;
   };
@@ -2671,7 +2671,7 @@ function _mmRenderFicha(m){
     <h2 style="font-size:1.25rem;font-weight:800;margin:0 0 4px">${esc(d.name)}</h2>
     <div style="font-size:.78rem;color:var(--txt-muted);margin-bottom:16px">${esc(d.region||d.dept||'')}${d.region||d.dept?' · ':''}${fmtNum(d.nVenta)} en venta · ${fmtNum(d.nAlq)} en alquiler en ReCo · ${fmtNum(d.nHist)} compraventas SUNARP</div>
     <div class="mm-kpis">
-      ${a.venta?_mmKpi('Venta · m² de departamento',_mmUsd(a.venta.m),`Oferta ${yt} · ${_mmFuentesTxt(a.venta)}${a.venta.var!=null?`<br>Variación anual: <strong style="color:${a.venta.var>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(a.venta.var)}</strong>`:''}`,'var(--blue)'):_mmKpi('Venta · m² de departamento','—',`Sin ${MM_MIN} datos en ${yt}`,'var(--blue)')}
+      ${a.venta?_mmKpi('Venta · m² de departamento',_mmUsd(a.venta.m),`Oferta ${yt} · ${_mmFuentesTxt(a.venta)}${a.venta.p25!=null?`<br>Rango habitual: ${_mmUsd(a.venta.p25)} – ${_mmUsd(a.venta.p75)}`:''}${a.venta.var!=null?`<br>Variación anual: <strong style="color:${a.venta.var>=0?'var(--green)':'var(--red)'}">${_mmPctTxt(a.venta.var)}</strong>`:''}`,'var(--blue)'):_mmKpi('Venta · m² de departamento','—',`Sin ${MM_MIN} datos en ${yt}`,'var(--blue)')}
       ${a.alq?_mmKpi('Alquiler · m² de departamento',_mmPenM2(a.alq.m)+'<span style="font-size:.8rem;font-weight:600"> /mes</span>',`Oferta ${yt} · ${_mmFuentesTxt(a.alq)}`,'var(--green)'):''}
       ${a.rent!=null?_mmKpi('Rentabilidad bruta',_mmPctTxt(a.rent).replace('+','')+'<span style="font-size:.8rem;font-weight:600"> /año</span>',`Alquiler anual ÷ precio de venta, ${yt}`,'var(--purple)'):''}
     </div>

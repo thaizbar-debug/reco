@@ -132,9 +132,9 @@ function consDistrito(consolidado, district, dep) {
   const c = consolidado && consolidado.distritos && consolidado.distritos[M.distKey(district, dep)];
   const ay = String(((consolidado || {}).metadata || {}).anio_actual || '');
   if (!c || !c.venta || !c.venta[ay]) return null;
-  const serie = Object.keys(c.venta).filter(y => +y >= 2015).sort().map(y => ({ year: y, m: c.venta[y].m, v: c.venta[y].var }));
+  const serie = Object.keys(c.venta).filter(y => +y >= 2015).sort().map(y => ({ year: y, m: c.venta[y].m, p25: c.venta[y].p25, p75: c.venta[y].p75, v: c.venta[y].var }));
   const act = c.venta[ay];
-  return { ay, ayTxt: anioTxt(consolidado, ay), m: act.m, n: act.n, v: act.var, fuentes: act.fuentes.filter(f => f.usado).map(f => f.fuente === 'ReCo' ? 'avisos de Reco' : f.fuente), serie };
+  return { ay, ayTxt: anioTxt(consolidado, ay), m: act.m, p25: act.p25, p75: act.p75, n: act.n, v: act.var, fuentes: act.fuentes.filter(f => f.usado).map(f => f.fuente === 'ReCo' ? 'avisos de Reco' : f.fuente), serie };
 }
 function buildPricePages(listings, tasaciones, consolidado) {
   const byDistrict = new Map();
@@ -263,7 +263,7 @@ function renderPricePage(pp, pricePages, combos) {
   const pocosTxt = pp.pocos.map(([l, st]) => `${st.n} ${st.n === 1 ? l.toLowerCase().replace(/s$/, '') : l.toLowerCase()}`).join(' y ');
   const varTxt = c && c.v != null ? `, ${c.v > 0 ? '+' : ''}${c.v.toFixed(1).replace('.', ',')}% frente al mismo periodo del año anterior` : '';
   const lead = c
-    ? `En ${c.ayTxt}, el precio de oferta de los departamentos en venta en ${pp.district} es de ${money('$', c.m)} por m²${varTxt}, según el análisis de Reco.`
+    ? `En ${c.ayTxt}, el precio de oferta de los departamentos en venta en ${pp.district} es de ${money('$', c.m)} por m²${varTxt}, según el análisis de Reco.${c.p25 != null ? ` La mitad de los avisos está entre ${money('$', c.p25)} y ${money('$', c.p75)} por m².` : ''}`
     : main
       ? `Según los ${main.n} ${mainLabel.toLowerCase()} en venta publicados en Reco, el precio mediano de oferta en ${pp.district} es de ${money('$', main.med)} por m². La mitad de los avisos está entre ${money('$', main.p25)} y ${money('$', main.p75)} por m².`
       : `Hoy hay ${pocosTxt} en venta en ${pp.district} publicados en Reco: todavía no alcanzan para calcular un precio por m² confiable (pedimos al menos ${M.MIN_N} avisos).`;
@@ -278,11 +278,11 @@ function renderPricePage(pp, pricePages, combos) {
   ${c && c.serie.length >= 2 ? `<section class="section">
     <h2>Precio de oferta de departamentos por año</h2>
     <div class="tbl"><table>
-      <thead><tr><th>Año</th><th class="n">US$/m²</th><th class="n">Variación anual</th></tr></thead>
+      <thead><tr><th>Año</th><th class="n">US$/m²</th><th class="n">Rango habitual</th><th class="n">Variación anual</th></tr></thead>
       <tbody>${c.serie.slice().reverse().map(r => `
-        <tr><td>${esc(anioTxtCorto(r.year, c))}</td><td class="n">${fmtNum(r.m)}</td><td class="n">${r.v != null ? `${r.v > 0 ? '+' : ''}${r.v.toFixed(1).replace('.', ',')}%` : '—'}</td></tr>`).join('')}
+        <tr><td>${esc(anioTxtCorto(r.year, c))}</td><td class="n">${fmtNum(r.m)}</td><td class="n">${r.p25 != null ? `${fmtNum(r.p25)} – ${fmtNum(r.p75)}` : '—'}</td><td class="n">${r.v != null ? `${r.v > 0 ? '+' : ''}${r.v.toFixed(1).replace('.', ',')}%` : '—'}</td></tr>`).join('')}
       </tbody></table></div>
-    <p class="note">Precio pedido (no de cierre) de departamentos en venta. Cada año se calcula solo con avisos de ese mismo año, sin duplicados ni valores extremos y con ${M.MIN_N} o más avisos. La variación compara los mismos meses del año anterior.</p>
+    <p class="note">Precio pedido (no de cierre) de departamentos en venta. Cada año se calcula solo con avisos de ese mismo año, sin duplicados ni valores extremos y con ${M.MIN_N} o más avisos. El rango habitual es la mitad central de los avisos (percentiles 25 a 75). La variación compara los mismos meses del año anterior.</p>
   </section>` : ''}
   ${rowsTabla.length ? `<section class="section">
     <h2>Precio de oferta por m² (avisos actuales${c ? ' de casas' : ''})</h2>

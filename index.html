@@ -5927,7 +5927,7 @@ function _consFor(p){
   const R=window.RecoMercado;if(!_CONS||!R||!p||p.type!=='Departamento')return null;
   const d=(_CONS.distritos||{})[R.distKey(p.district,p.department||'Lima')];if(!d)return null;
   const tipo=p.op==='Alquiler'?'alquiler':'venta';
-  const serie=Object.entries(d[tipo]||{}).filter(([y])=>+y>=2015).map(([y,v])=>({y,m:v.m,v:v.var,f:(v.fuentes||[]).filter(f=>f.usado).map(f=>f.fuente)})).sort((a,b)=>a.y.localeCompare(b.y));
+  const serie=Object.entries(d[tipo]||{}).filter(([y])=>+y>=2015).map(([y,v])=>({y,m:v.m,p25:v.p25,p75:v.p75,v:v.var,f:(v.fuentes||[]).filter(f=>f.usado).map(f=>f.fuente)})).sort((a,b)=>a.y.localeCompare(b.y));
   const ay=String(((_CONS||{}).metadata||{}).anio_actual||'');
   const act=serie.find(s=>s.y===ay)||null;
   if(!act)return null;
@@ -5939,7 +5939,7 @@ function buildConsChart(p, isFullReport){
   const sm=c.serie,max=Math.max(...sm.map(s=>s.m));
   const bars=sm.map(s=>`<div class="tas-bar-wrap">
       <div class="tas-bar" style="height:${Math.round((s.m/max)*60)+8}px"></div>
-      <div class="tas-tip">${c.fmt(s.m)}${s.v!=null?' · '+(s.v>0?'+':'')+s.v.toFixed(1).replace('.',',')+'%':''} · ${_consAnioTxt(s.y)}</div>
+      <div class="tas-tip">${c.fmt(s.m)}${s.p25!=null?' ('+c.fmt(s.p25)+'–'+c.fmt(s.p75)+')':''}${s.v!=null?' · '+(s.v>0?'+':'')+s.v.toFixed(1).replace('.',',')+'%':''} · ${_consAnioTxt(s.y)}</div>
     </div>`).join('');
   const labels=sm.map(s=>`<span class="tas-label">${s.y.slice(2)}</span>`).join('');
   const v=c.act.v,cls=v>2?'up':v<-2?'down':'flat',arrow=v>0?'▲':v<0?'▼':'→';
@@ -6756,7 +6756,7 @@ function openFullReport(id){
         <div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Precio de oferta ${esc(ay)}</div>
           <div class="fr-ctx-val">${_cons.fmt(a.m)}</div>
-          <div class="fr-ctx-sub">${esc(_cons.unidad)} · departamentos en ${_cons.tipo === 'alquiler' ? 'alquiler' : 'venta'} en ${esc(p.district)}.</div>
+          <div class="fr-ctx-sub">${esc(_cons.unidad)} · departamentos en ${_cons.tipo === 'alquiler' ? 'alquiler' : 'venta'} en ${esc(p.district)}.${a.p25 != null ? ` Rango habitual: ${_cons.fmt(a.p25)} – ${_cons.fmt(a.p75)} (la mitad de los avisos).` : ''}</div>
         </div>
         ${a.v != null ? `<div class="fr-ctx-card">
           <div class="fr-ctx-lbl">Variación anual</div>
@@ -6767,6 +6767,7 @@ function openFullReport(id){
           <div class="fr-ctx-lbl">Este inmueble</div>
           <div class="fr-ctx-val">${dif > 0 ? '+' : ''}${dif}%</div>
           <div class="fr-ctx-sub">Su precio por m² (${_cons.fmt(_consSqm)}) frente al precio de oferta del distrito. Orientativo: no considera antigüedad, piso ni acabados.</div>
+          ${a.p25 != null ? `<span class="fr-badge ${_consSqm < a.p25 || _consSqm > a.p75 ? 'amber' : 'green'}">${_consSqm < a.p25 ? 'Debajo del rango habitual' : _consSqm > a.p75 ? 'Encima del rango habitual' : 'Dentro del rango habitual'}</span>` : ''}
         </div>` : ''}
       </div>
       ${_cifrasAviso()}
@@ -15761,6 +15762,8 @@ var FAQS=[
   {cat:'Datos y metodología',items:[
     {q:'¿De dónde vienen las cifras de precios que muestra la web?',a:'Todas las cifras de mercado que ves en Reco (precio por m², alquiler, variaciones y gráficos por año) son análisis propios de Reco. Se construyen con los avisos publicados en la plataforma, compraventas inscritas y tasaciones, y pueden complementarse con información de fuentes externas públicas o privadas. Cada cifra pasa por las mismas reglas: sin duplicados ni valores imposibles, sin extremos y solo con 10 o más datos.'},
     {q:'¿Puedo usar las cifras de Reco como sustento?',a:'No. Todas las cifras son referenciales: sirven para orientarte y comparar, pero no son una tasación, un informe pericial ni un documento oficial, y no deben usarse como sustento ante bancos, notarías, entidades públicas o en procesos legales. Para una decisión de compra, venta, crédito o inversión, confirma con un tasador registrado y con la documentación oficial del inmueble.'},
+    {q:'¿Qué significa el "rango habitual"?',a:'Es el tramo donde está la mitad central de los avisos del distrito en ese año (del percentil 25 al 75): una cuarta parte se ofrece por debajo y otra cuarta parte por encima. Se calcula con los avisos reales, no con un porcentaje fijo. Que un inmueble esté fuera del rango no significa que esté mal valorado: puede deberse a su antigüedad, piso, vista, acabados o estacionamientos.'},
+    {q:'¿Cuáles son las limitaciones de las cifras de Reco?',a:'Preferimos no mostrar una cifra antes que mostrar una poco confiable. Por eso: (1) solo publicamos precios con 10 o más datos del mismo distrito y año; si no alcanzan, no mostramos nada. (2) Son precios por m² del distrito, no del inmueble: no consideran antigüedad, piso, vista, acabados ni estado. (3) Los inmuebles atípicos (de muy alto o muy bajo valor, con áreas fuera de lo común o con situación legal irregular) quedan fuera del cálculo y su valor puede alejarse mucho de la cifra del distrito. (4) El precio de los avisos es el precio pedido; el de cierre suele ser algo menor. (5) El año en curso puede estar incompleto: se indica qué meses incluye. (6) Hoy la cobertura es mayor en Lima Metropolitana; en otras regiones hay menos datos y se muestran por separado.'},
     {q:'¿Cuántos registros analizan?',a:'Nuestra base integra más de 25,900 registros entre tasaciones profesionales y compraventas inscritas, en 236 distritos a nivel nacional, además de los avisos publicados en Reco.'},
     {q:'¿Cómo se calculan los precios por distrito?',a:'Usamos medianas (el valor del medio), no promedios, y quitamos los valores extremos. El precio pedido (avisos), el de cierre (compraventas) y el de tasación se muestran por separado y solo se comparan dentro del mismo distrito y año. No proyectamos ni rellenamos años sin datos.'},
     {q:'¿Reemplaza a una tasación oficial?',a:'No. Reco entrega información referencial para tomar mejores decisiones, pero no sustituye la tasación de un perito registrado ante la SBS.'},

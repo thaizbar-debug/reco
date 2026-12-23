@@ -236,10 +236,15 @@ test('consolidado real: Lima Metropolitana con BCRP y ReCo, sin "por verificar" 
   expect(r.lima.m).toBeLessThan(2500);
   expect(r.lima.fuentes.some((f) => f.fuente === 'BCRP' && f.usado)).toBe(true);
   expect(r.d.m).toBeGreaterThan(1800);
+  // rango habitual (p25–p75) real alrededor del valor
+  expect(r.d.p25).toBeLessThan(r.d.m);
+  expect(r.d.p75).toBeGreaterThan(r.d.m);
   // el índice oficial del BCRP queda como control (2025 = promedio de 1841, 1867, 1900, 2009)
   expect(r.b.precio).toBe(1904);
   await page.evaluate(() => { _mmTab = 'tendencias'; _mmDist = ''; navigateTo('market'); });
   await expect(page.locator('#mmContent')).toContainText('Precio de oferta de departamentos');
+  await page.evaluate(() => { _mmTab = 'distritos'; _mmDist = 'miraflores|lima'; navigateTo('market'); });
+  await expect(page.locator('#mmContent')).toContainText('Rango habitual');
   await expect(page.locator('#mainContent')).not.toContainText('por verificar');
   await expect(page.locator('#mainContent')).not.toContainText('Lima Moderna');
 });

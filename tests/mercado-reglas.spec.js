@@ -150,6 +150,12 @@ test('consolidar: mismo año y tipo de precio; mínimo de datos, fuente atípica
   expect(cc.m).toBe(2000);
   expect(cc.alerta).toBe('Urbania difiere +25%');
   expect(M.consolidar([{ fuente: 'ReCo', m: 2000, n: 3 }])).toBeNull();
+  // rango habitual (p25–p75): cuartiles reales con los mismos pesos; sin cuartiles no hay rango
+  const cq = M.consolidar([{ fuente: 'BCRP', m: 2000, p25: 1600, p75: 2400, n: 5000 }, { fuente: 'ReCo', m: 2100, p25: 1700, p75: 2500, n: 100 }]);
+  expect(cq.p25).toBeCloseTo((1600 * 300 + 1700 * 100) / 400, 6);
+  expect(cq.p75).toBeCloseTo((2400 * 300 + 2500 * 100) / 400, 6);
+  expect(M.consolidar([{ fuente: 'BCRP', m: 2000, n: 500 }]).p25).toBeNull();
+  expect(M.consolidar([{ fuente: 'BCRP', m: 2000, p25: 1600, p75: 2400, n: 500 }, { fuente: 'ReCo', m: 2100, n: 100 }]).p25).toBeNull();
   expect(M.rentabilidad(30, 2000, 3.5)).toBeCloseTo(30 * 12 / 7000 * 100, 6);
   expect(M.descuento(1500, 1800)).toBeCloseTo(-16.67, 1);
 });
@@ -168,6 +174,10 @@ test('datos generados: consolidado por año de oferta (BCRP + ReCo) coherente co
         // ninguna cifra se aleja más de 15% del BCRP del mismo año cuando el BCRP se usó
         const bc = v.fuentes.find((f) => f.fuente === 'BCRP' && f.usado);
         if (bc) expect(Math.abs(v.m / bc.m - 1)).toBeLessThan(0.15);
+        // rango habitual real: rodea a la mediana
+        expect(v.p25, `${k} ${tipo} ${yr} p25`).toBeGreaterThan(0);
+        expect(v.p25).toBeLessThanOrEqual(v.m);
+        expect(v.p75).toBeGreaterThanOrEqual(v.m);
       }
     }
   }

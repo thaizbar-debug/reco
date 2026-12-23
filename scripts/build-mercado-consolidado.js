@@ -45,12 +45,13 @@ function recoPorAnio(listings, tc) {
     push(G, o.key, y, o.m2);
     if (o.region === M.LIMA_METRO) push(G, M.LIMA_METRO, y, o.m2);
   });
-  const st = G => Object.fromEntries(Object.entries(G).map(([k, ys]) => [k, Object.fromEntries(Object.entries(ys).map(([y, v]) => { const s = M.stats(v); return [y, { m: s.med, n: s.n, raw: s.raw }]; }))]));
+  const st = G => Object.fromEntries(Object.entries(G).map(([k, ys]) => [k, Object.fromEntries(Object.entries(ys).map(([y, v]) => { const s = M.stats(v); return [y, { m: s.med, p25: s.p25, p75: s.p75, n: s.n, raw: s.raw }]; }))]));
   return { venta: st(V), alquiler: st(A) };
 }
 
 const limpiarFuentes = fs => fs.map(f => {
   const o = { fuente: f.fuente, m: f.fuente === 'Urbania' || f.m >= 100 ? r0(f.m) : r2(f.m), n: f.n, usado: f.usado };
+  if (f.p25 > 0) { o.p25 = o.m >= 100 ? r0(f.p25) : r2(f.p25); o.p75 = o.m >= 100 ? r0(f.p75) : r2(f.p75); }
   if (f.motivo) o.motivo = f.motivo;
   return o;
 });
@@ -61,7 +62,9 @@ function serie(porAnio, varBcrp) {
   Object.keys(porAnio).sort().forEach(y => {
     const c = M.consolidar(porAnio[y]);
     if (!c) return;
-    const o = { m: c.m >= 100 ? r0(c.m) : r2(c.m), n: c.n, fuentes: limpiarFuentes(c.fuentes) };
+    const rd = v => (c.m >= 100 ? r0(v) : r2(v));
+    const o = { m: rd(c.m), n: c.n, fuentes: limpiarFuentes(c.fuentes) };
+    if (c.p25 != null) { o.p25 = rd(c.p25); o.p75 = rd(c.p75); }
     if (c.alerta) o.alerta = c.alerta;
     const b = c.fuentes.find(f => f.fuente === 'BCRP' && f.usado);
     if (b && varBcrp[y] != null) o.var = varBcrp[y];
@@ -83,10 +86,10 @@ function buildConsolidado(listings) {
   function armar(key, b, u) {
     const V = {}, A = {}, varV = {}, varA = {};
     const add = (G, y, f) => { if (+y >= DESDE) (G[y] = G[y] || []).push(f); };
-    Object.entries((b && b.venta_anual) || {}).forEach(([y, v]) => { add(V, y, { fuente: 'BCRP', m: v.m, n: v.n }); if (v.var != null) varV[y] = v.var; });
-    Object.entries((b && b.alquiler_anual) || {}).forEach(([y, v]) => { if (v.pen) add(A, y, { fuente: 'BCRP', m: v.pen, n: v.n }); if (v.var != null) varA[y] = v.var; });
-    Object.entries(reco.venta[key] || {}).forEach(([y, v]) => add(V, y, { fuente: 'ReCo', m: v.m, n: v.n }));
-    Object.entries(reco.alquiler[key] || {}).forEach(([y, v]) => add(A, y, { fuente: 'ReCo', m: v.m, n: v.n }));
+    Object.entries((b && b.venta_anual) || {}).forEach(([y, v]) => { add(V, y, { fuente: 'BCRP', m: v.m, p25: v.p25, p75: v.p75, n: v.n }); if (v.var != null) varV[y] = v.var; });
+    Object.entries((b && b.alquiler_anual) || {}).forEach(([y, v]) => { if (v.pen) add(A, y, { fuente: 'BCRP', m: v.pen, p25: v.pen25, p75: v.pen75, n: v.n }); if (v.var != null) varA[y] = v.var; });
+    Object.entries(reco.venta[key] || {}).forEach(([y, v]) => add(V, y, { fuente: 'ReCo', m: v.m, p25: v.p25, p75: v.p75, n: v.n }));
+    Object.entries(reco.alquiler[key] || {}).forEach(([y, v]) => add(A, y, { fuente: 'ReCo', m: v.m, p25: v.p25, p75: v.p75, n: v.n }));
     if (u && tcUrb) {
       if (u.venta_pen_m2 && V[yUrb]) V[yUrb].push({ fuente: 'Urbania', m: u.venta_pen_m2 / tcUrb, control: true });
       if (u.alquiler_pen_100m2 && A[yUrb]) A[yUrb].push({ fuente: 'Urbania', m: u.alquiler_pen_100m2 / 100, control: true });
@@ -118,7 +121,7 @@ function buildConsolidado(listings) {
         ReCo: 'Avisos de departamentos publicados en ReCo (inventario de Equipo Reco y publicaciones aprobadas de usuarios). Año = fecha de publicación.',
         Urbania: `${urb.metadata.fuente} (${urb.metadata.periodo}). ${urb.metadata.uso}`
       },
-      reglas: `Solo fuentes con ${M.MIN_N} o más datos. Con 3 o más fuentes se descarta la que se aleja más de ${M.CONS.tol * 100}% de la mediana de las fuentes; con 2 que difieren más de ${M.CONS.tol * 100}% se usa la de más datos y queda una alerta. Valor = promedio ponderado por datos (tope ${M.CONS.pesoMax} por fuente). Urbania solo controla. La variación anual es la del BCRP comparando los mismos trimestres. Rentabilidad = alquiler anual ÷ precio de venta del mismo año (tipo de cambio promedio del año, BCRP).`,
+      reglas: `Solo fuentes con ${M.MIN_N} o más datos. Con 3 o más fuentes se descarta la que se aleja más de ${M.CONS.tol * 100}% de la mediana de las fuentes; con 2 que difieren más de ${M.CONS.tol * 100}% se usa la de más datos y queda una alerta. Valor = promedio ponderado por datos (tope ${M.CONS.pesoMax} por fuente). Rango habitual = cuartiles 25 y 75 de los avisos (la mitad central), combinados con los mismos pesos. Urbania solo controla. La variación anual es la del BCRP comparando los mismos trimestres. Rentabilidad = alquiler anual ÷ precio de venta del mismo año (tipo de cambio promedio del año, BCRP).`,
       no_incluye: 'Cierres SUNARP y tasaciones: son precios de otra naturaleza (negociados o de perito, y con fecha anterior) y no se mezclan con la oferta.',
       bcrp_ultimo_trimestre: bcrp.metadata.ultimo_trimestre,
       anio_actual: anios[anios.length - 1],

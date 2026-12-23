@@ -159,9 +159,9 @@ function main() {
       const s = M.stats(G[y].map(i => i[campo]));
       if (!s.ok) return;
       const ts = new Set(G[y].map(i => i.q.slice(-1)));
-      out[y] = { m: dec(s.med), n: s.raw, trimestres: ts.size };
+      out[y] = { m: dec(s.med), p25: dec(s.p25), p75: dec(s.p75), n: s.raw, trimestres: ts.size };
       const pen = G[y][0].pen != null;
-      if (pen) out[y].pen = r2(M.stats(G[y].map(i => i.pen)).med);
+      if (pen) { const sp = M.stats(G[y].map(i => i.pen)); Object.assign(out[y], { pen: r2(sp.med), pen25: r2(sp.p25), pen75: r2(sp.p75) }); }
       // Variación anual con los mismos trimestres del año anterior (el año en curso
       // puede tener solo T1–T3: se compara con T1–T3 del año anterior).
       const prev = (G[+y - 1] || []).filter(i => ts.has(i.q.slice(-1)));
