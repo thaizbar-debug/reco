@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "fuente": "Urbania — Índice de Venta & Alquiler, Informe de mercado Lima",
+    "archivo": "INDEX_LIMA_REPORTE_2025-11 (PDF entregado por ReCo; no se sube al repositorio)",
+    "periodo": "2025-11",
+    "que_mide": "Precio medio de oferta de departamentos en avisos publicados en Urbania. Venta en S/ por m²; alquiler en S/ al mes de un departamento de 100 m²; rentabilidad bruta anual en %.",
+    "uso": "Solo control: Urbania no publica cuántos avisos usa y sus avisos son también la base del BCRP, así que no es una fuente independiente. Si difiere más de 15% de la cifra consolidada del mismo año, se marca una alerta.",
+    "nota": "Distritos con nombre propio de Urbania transcritos sin cambios. Se omiten las zonas dentro de los distritos (no tienen límites publicados)."
+  },
+  "lima": { "venta_pen_m2": 6806, "alquiler_pen_100m2": 3185, "rentabilidad": 5.25 },
+  "distritos": {
+    "san isidro|lima": { "venta_pen_m2": 9231, "alquiler_pen_100m2": 3847, "rentabilidad": 5.0 },
+    "barranco|lima": { "venta_pen_m2": 9161, "alquiler_pen_100m2": 4098, "rentabilidad": 5.1 },
+    "miraflores|lima": { "venta_pen_m2": 8670, "alquiler_pen_100m2": 3587, "rentabilidad": 5.0 },
+    "jesus maria|lima": { "venta_pen_m2": 7574, "alquiler_pen_100m2": 3283, "rentabilidad": 5.2 },
+    "lince|lima": { "venta_pen_m2": 7318, "alquiler_pen_100m2": 3424, "rentabilidad": 5.6 },
+    "san borja|lima": { "venta_pen_m2": 7147, "alquiler_pen_100m2": 2757, "rentabilidad": 4.9 },
+    "magdalena del mar|lima": { "venta_pen_m2": 6908, "alquiler_pen_100m2": 3123, "rentabilidad": 5.3 },
+    "la victoria|lima": { "venta_pen_m2": 6882, "alquiler_pen_100m2": 3625 },
+    "surquillo|lima": { "venta_pen_m2": 6807, "alquiler_pen_100m2": 3522, "rentabilidad": 6.1 },
+    "santiago de surco|lima": { "venta_pen_m2": 6690, "alquiler_pen_100m2": 2732, "rentabilidad": 5.0 },
+    "pueblo libre|lima": { "venta_pen_m2": 6279, "alquiler_pen_100m2": 2964, "rentabilidad": 5.7 },
+    "lima|lima": { "venta_pen_m2": 6253, "alquiler_pen_100m2": 3073, "rentabilidad": 5.6 },
+    "san miguel|lima": { "venta_pen_m2": 6147, "alquiler_pen_100m2": 2779, "rentabilidad": 5.4 },
+    "chorrillos|lima": { "venta_pen_m2": 5718, "alquiler_pen_100m2": 2550, "rentabilidad": 5.7 },
+    "la molina|lima": { "venta_pen_m2": 5337, "alquiler_pen_100m2": 2566, "rentabilidad": 6.3 },
+    "brena|lima": { "venta_pen_m2": 5222 },
+    "ate|lima": { "venta_pen_m2": 4531 },
+    "la perla|callao": { "venta_pen_m2": 4393 },
+    "bellavista|callao": { "venta_pen_m2": 4312 },
+    "san juan de miraflores|lima": { "venta_pen_m2": 3684 },
+    "los olivos|lima": { "venta_pen_m2": 3557, "alquiler_pen_100m2": 1558, "rentabilidad": 5.2 },
+    "callao|callao": { "venta_pen_m2": 3239 },
+    "san martin de porres|lima": { "venta_pen_m2": 3002 }
+  }
+}

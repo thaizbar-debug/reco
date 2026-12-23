@@ -51,6 +51,19 @@ navegador o del celular.
 - Tasaciones: al recibir un Excel nuevo, `node scripts/build-tasaciones.js <ruta.xlsx>`
   regenera `data/tasaciones_full.json`, `data/serie_precios_tasaciones_compact.json` y la
   línea `TASACIONES_HIST` de `index.html`.
+- BCRP (precios de oferta de departamentos, Lima Metropolitana): con los archivos oficiales
+  descargados de estadisticas.bcrp.gob.pe y bcrp.gob.pe, primero
+  `python3 scripts/extraer-notas-bcrp.py <carpeta-con-PDF-de-Notas-de-Estudios>` →
+  `data/bcrp_notas_estudios.json`, y luego
+  `node scripts/build-bcrp.js <bd-desagregada-venta.xlsx> <bd-desagregada-alquiler.xlsx> [carpeta-series-trimestrales]`
+  → `data/bcrp_departamentos.json`. Los Excel/PDF originales no se suben al repositorio.
+- Consolidado por año (`data/mercado_consolidado.json`): precio de **oferta** de departamentos
+  por distrito y año, juntando las fuentes del **mismo año** (BCRP + avisos de ReCo; Urbania,
+  `data/urbania_index.json`, solo como control) con `RecoMercado.consolidar`. Lo regenera
+  `node scripts/build-mercado-consolidado.js` (y el workflow de páginas SEO cada día). Lo usan
+  el admin (Mercado, Compartir, Informe), la ficha de cada aviso y las páginas "Precio del m²".
+- Nunca mezclar tipos de precio: oferta (avisos), cierre (SUNARP) y tasación (perito) se
+  muestran aparte y solo se comparan dentro del mismo distrito y año. Pocas cifras por vista.
 
 ## Pruebas
 
