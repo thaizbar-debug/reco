@@ -162,9 +162,70 @@ def main(tabla, salida):
             'modelo_sin_ajuste': metricas(cierre_ok['usd_m2'].values, Pk[0.5]),
             'modelo_con_ajuste_oferta_a_cierre': metricas(cierre_ok['usd_m2'].values, aj)}
 
+    # ── Prueba 4: tasaciones (otro tipo de precio) ──
+    tas = df[df['precio_tipo'] == 'tasacion'].reset_index(drop=True)
+    tas = tas[tas['key'].isin(cats)].reset_index(drop=True)
+    if len(tas) >= 100:
+        res['prueba_tasaciones'] = prueba_tasaciones(oferta, tas, train, test, cats, rng, prueba1['modelo_completo'])
+        res['ubicacion'] = efecto_ubicacion(tas, oferta[oferta['fuente'] == 'ReCo'])
+
     with open(os.path.join(salida, 'metricas.json'), 'w') as fh:
         json.dump(res, fh, ensure_ascii=False, indent=2)
     print(json.dumps(res, ensure_ascii=False, indent=2))
+
+
+def prueba_tasaciones(oferta, tas, train, test, cats, rng, ref):
+    """¿Qué aportan las tasaciones? Nunca se mezclan como si fueran oferta: entran con
+    una marca (es_tasacion) para que el modelo aprenda la diferencia entre ambos precios."""
+    out = {'n': int(len(tas)), 'por_anio': {int(k): int(v) for k, v in tas['anio'].value_counts().sort_index().items()}}
+    # a) diferencia tasación vs. oferta estimada para el mismo distrito, fecha y área
+    mt = entrenar(oferta, COMPLETO, cats)
+    P = predecir(mt, tas, COMPLETO, cats)
+    ratio = tas['usd_m2'].values / P[0.5]
+    out['tasacion_vs_oferta_estimada_pct'] = round((float(np.median(ratio)) - 1) * 100, 1)
+    out['tasacion_vs_oferta_por_anio_pct'] = {int(y): round((float(np.median(ratio[(tas['anio'] == y).values])) - 1) * 100, 1)
+                                             for y in sorted(tas['anio'].unique()) if (tas['anio'] == y).sum() >= MIN_N}
+    # b) modelo de oferta entrenado también con tasaciones (marcadas): ¿mejora la oferta?
+    cols = COMPLETO + ['avenida', 'es_tasacion']
+    tr = pd.concat([train.assign(es_tasacion=0), tas.assign(es_tasacion=1)], ignore_index=True)
+    m = entrenar(tr, cols, cats)
+    Pb = predecir(m, test.assign(es_tasacion=0), cols, cats)
+    out['oferta_sin_tasaciones'] = ref
+    out['oferta_con_tasaciones'] = metricas(test['usd_m2'].values, Pb[0.5], Pb[0.25], Pb[0.75], Pb[0.1], Pb[0.9])
+    i = (test['fuente'] == 'ReCo').values
+    out['oferta_con_tasaciones_solo_reco'] = metricas(test['usd_m2'].values[i], Pb[0.5][i])
+    # c) estimar el valor de TASACIÓN de un inmueble (validación cruzada, 5 partes)
+    folds = rng.integers(0, 5, len(tas))
+    pred, base = np.empty(len(tas)), np.empty(len(tas))
+    for f in range(5):
+        tr_t, te_t = tas[folds != f], tas[folds == f]
+        mm = entrenar(pd.concat([oferta.assign(es_tasacion=0), tr_t.assign(es_tasacion=1)], ignore_index=True), cols, cats)
+        pred[folds == f] = predecir(mm, te_t.assign(es_tasacion=1), cols, cats)[0.5]
+        base[folds == f] = base_mediana(tr_t, te_t, por_anio=False)
+    out['estimar_tasacion'] = {'linea_base_mediana_distrito': metricas(tas['usd_m2'].values, base),
+                               'modelo': metricas(tas['usd_m2'].values, pred)}
+    return out
+
+
+def efecto_ubicacion(tas, reco):
+    """Peso de estar en avenida o esquina, comparando dentro del mismo distrito y año
+    (efectos fijos) y controlando el área: así no se confunde con 'distrito caro'."""
+    def fe(df, flag, ctrl):
+        df = df.dropna(subset=[flag]).copy()
+        df['g'] = df['key'] + '|' + df['anio'].astype(str)
+        df = df[df.groupby('g')['g'].transform('size') >= MIN_N]
+        if df[flag].sum() < MIN_N or (1 - df[flag]).sum() < MIN_N:
+            return None
+        y = np.log(df['usd_m2']); y = y - y.groupby(df['g']).transform('mean')
+        X = df[[flag] + ctrl].astype(float).fillna(df[ctrl].median() if ctrl else 0)
+        X = X - X.groupby(df['g']).transform('mean')
+        b = np.linalg.lstsq(X.values, y.values, rcond=None)[0]
+        return {'efecto_pct': round(float(np.exp(b[0]) - 1) * 100, 1), 'n': int(len(df)), 'con_marca': int(df[flag].sum())}
+    t2 = tas.assign(larea=np.log(tas['area']))
+    r2 = reco.assign(larea=np.log(reco['area']))
+    return {'tasaciones_depa_avenida': fe(t2, 'avenida', ['esquina', 'larea']),
+            'tasaciones_depa_esquina': fe(t2, 'esquina', ['avenida', 'larea']),
+            'avisos_reco_avenida': fe(r2, 'avenida', ['larea'])}
 
 
 if __name__ == '__main__':

@@ -8,7 +8,7 @@ de cada aviso. Mismas reglas que el resto de las cifras: datos reales y validado
 ## Fase 0 (hecha): datos y prueba del modelo
 
 1. **Tabla de entrenamiento**:
-   `node scripts/valorizador/tabla.js --bcrp <bd-desagregada-venta.xlsx> --hist <historicos.json> --out <fuera-del-repo>/tabla.csv`
+   `node scripts/valorizador/tabla.js --bcrp <bd-desagregada-venta.xlsx> --hist <historicos.json> --tas <tasaciones.xlsx> --out <fuera-del-repo>/tabla.csv`
    - BCRP: base desagregada oficial de avisos (área, dormitorios, baños, cocheras, piso,
      vista, antigüedad). Precio de oferta.
    - ReCo: avisos de venta de la plataforma. Precio de oferta.
@@ -34,6 +34,24 @@ de cada aviso. Mismas reglas que el resto de las cifras: datos reales y validado
   hay que calibrarlos en la Fase 1 antes de mostrarlos.
 - Falta ubicación fina (zona/manzana): la base del BCRP no trae coordenadas y las
   tasaciones no tienen dirección geocodificada. Es la mejora más grande pendiente.
+
+### Tasaciones y ubicación (prueba del 24/12/2026)
+
+- **Tasaciones de departamentos (4,551, Lima Metropolitana, 2017–2023)**: el valor unitario
+  de tasación sale **+17% sobre la oferta** del mismo distrito, año y área (no más bajo).
+  Probablemente por cómo se mide el área (el valor unitario de la tasación no incluye
+  cocheras ni depósitos, que se valoran aparte); hay que confirmarlo con Vanet antes de
+  usarlo como referencia "conservadora".
+  - Agregarlas al modelo de **oferta** no lo mejora (10,5% → 10,9%): no se usan para eso.
+  - Sirven para un **valor de tasación estimado** aparte: error 14,8% (mediana del
+    distrito: 20,0%).
+- **Ubicación leída de la dirección tasada** (mismo distrito y año):
+  - Departamento en avenida: **+12%** (controlando el área).
+  - Casa en avenida: **+54%**; terreno en avenida: **+31%**; terreno en esquina: **+33%**.
+  - Varía mucho por distrito (casas y terrenos en avenida: La Victoria +93%, Miraflores
+    +55%, Surco +38%, San Isidro +31%).
+  - En los avisos de ReCo la etiqueta "Avenida" no distingue (está en casi la mitad de los
+    avisos): hay que pedir el dato en el formulario o calcularlo con el mapa.
 
 ## Fase 1 (siguiente)
 Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
