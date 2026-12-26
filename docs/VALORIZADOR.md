@@ -53,6 +53,26 @@ de cada aviso. Mismas reglas que el resto de las cifras: datos reales y validado
   - En los avisos de ReCo la etiqueta "Avenida" no distingue (está en casi la mitad de los
     avisos): hay que pedir el dato en el formulario o calcularlo con el mapa.
 
+### Ubicar las tasaciones en el mapa (geocodificación)
+
+Las tasaciones solo traen la dirección escrita. Para usarlas en el mapa (capa de
+tasaciones, avenida, esquina, zona) hay que convertirla en coordenadas con HERE, el
+mismo servicio que usa la plataforma al publicar avisos.
+
+- De 15,934 tasaciones de Lima Metropolitana: 9,848 traen calle y número, 1,868 solo
+  la calle, 2,834 solo la urbanización y 1,384 no traen dirección utilizable.
+- Solo se suben las que quedan ubicadas por número o calle; las demás quedan fuera.
+- Un resultado que cae fuera del distrito de la tasación se descarta.
+
+Pasos (Google Cloud Shell, con el Excel descargado del Drive de ReCo):
+
+1. `export HERE_API_KEY=<clave de servidor de HERE>` (la de `functions/.env`, sin
+   restricción de dominio).
+2. `node scripts/valorizador/geocodificar-tasaciones.js ~/tasaciones.xlsx ~/tas_geo.json`
+   (unas 14,500 consultas, ~1 hora; si se corta, se vuelve a correr y sigue).
+3. `NODE_PATH=functions/node_modules node scripts/valorizador/subir-tasaciones-firestore.js ~/tas_geo.json`
+   → `_marketProtected/tasaciones_geo` (solo administradores).
+
 ## Fase 1 (siguiente)
 Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
 `valorizar`, página pública y "Valor estimado Reco" en los avisos. No mostrar valor si el
