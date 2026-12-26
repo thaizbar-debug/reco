@@ -10,3 +10,8 @@ ui-debug.log
 scripts/serviceAccountKey.json
 test-results/
 functions/test-results/
+
+# Originales con precios (SUNARP, tasaciones, BCRP): no van al repo, la web es pública
+data/*.xlsx
+data/*.xls
+data/*.csv.gz

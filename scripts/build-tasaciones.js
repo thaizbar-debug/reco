@@ -5,7 +5,10 @@
 // y sin valores fuera de rango.
 //
 // Uso:
-//   node scripts/build-tasaciones.js [ruta/al/tasaciones_inmuebles_consolidado.xlsx]
+//   node scripts/build-tasaciones.js <ruta/al/tasaciones_inmuebles_consolidado.xlsx>
+//
+// El Excel original NO va en el repositorio (la web es pública): se guarda en el
+// Drive de ReCo y se pasa su ruta local.
 //
 // Escribe:
 //   data/tasaciones_full.json                 (admin: años con 10+ tasaciones, con cuartiles)
@@ -18,7 +21,8 @@ const XLSX = require('xlsx');
 const M = require('../assets/mercado-reglas.js');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = process.argv[2] || path.join(ROOT, 'data', 'tasaciones_inmuebles_consolidado.xlsx');
+const SRC = process.argv[2];
+if (!SRC) { console.error('Uso: node scripts/build-tasaciones.js <ruta/al/tasaciones_inmuebles_consolidado.xlsx>'); process.exit(1); }
 const TIPOS = ['depa', 'casa', 'terreno', 'comercial'];
 
 function leerFilas(file) {
