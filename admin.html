@@ -2546,11 +2546,13 @@ function _mmNav(tab,dist){
 
 function renderMarket(el){
   const m=_mmCompute();
-  const tabs=[{id:'resumen',label:'Resumen'},{id:'distritos',label:'Distritos'},{id:'tendencias',label:'Tendencias'}];
+  const tabs=[{id:'resumen',label:'Resumen'},{id:'distritos',label:'Distritos'},{id:'tendencias',label:'Tendencias'},{id:'tasaciones',label:'Tasaciones'}];
   let body='';
   if(_mmTab==='distritos')body=_mmDist?_mmRenderFicha(m):_mmRenderDistritos(m);
   else if(_mmTab==='tendencias')body=_mmRenderTendencias(m);
+  else if(_mmTab==='tasaciones')body=_tasRender();
   else body=_mmRenderResumen(m);
+  if(_tasMap){_tasMap.remove();_tasMap=null;_tasCapa=null;}
   el.innerHTML=`
     <div class="main-header">
       <div>
@@ -2565,6 +2567,95 @@ function renderMarket(el){
       <div id="mmContent">${body}</div>
       ${_mmMetodo(m)}
     </div>`;
+  if(_mmTab==='tasaciones')_tasIniciar();
+}
+
+// ── Tasaciones en el mapa (solo admin) ─────────────────────────────
+// Tasaciones de Vanet ubicadas con HERE (scripts/valorizador/geocodificar-tasaciones.js)
+// y guardadas en Firestore protegido: _marketProtected/tasaciones_geo (índice) +
+// tasaciones_geo_<n> (partes). Solo administradores pueden leerlas.
+// Valor de TASACIÓN: no se mezcla con oferta ni con cierres.
+let _tasGeo=null,_tasGeoErr=null,_tasGeoCargando=null,_tasMap=null,_tasCapa=null;
+const _tasF={tipo:'depa',desde:2019,dist:''};
+const TAS_TIPOS={depa:'Departamentos',casa:'Casas',terreno:'Terrenos',comercial:'Comercial'};
+function _tasCargar(){
+  if(_tasGeo||_tasGeoCargando)return _tasGeoCargando||Promise.resolve(_tasGeo);
+  const col=db.collection('_marketProtected');
+  _tasGeoCargando=col.doc('tasaciones_geo').get().then(async snap=>{
+    if(!snap.exists){_tasGeo={filas:[],meta:null};return _tasGeo;}
+    const meta=snap.data(),campos=meta.campos||[];
+    const partes=await Promise.all(Array.from({length:meta.partes||0},(_,i)=>col.doc('tasaciones_geo_'+i).get()));
+    const filas=[];
+    partes.forEach(p=>{if(!p.exists)return;(p.data().filas||[]).forEach(t=>{try{const a=JSON.parse(t);const o={};campos.forEach((c,j)=>o[c]=a[j]);if(o.lat!=null&&o.lng!=null&&o.usd_m2>0)filas.push(o);}catch(e){}});});
+    _tasGeo={filas,meta};return _tasGeo;
+  }).catch(e=>{_tasGeoErr=(e&&(e.code||e.message))||'error';_tasGeo=null;throw e;}).finally(()=>{_tasGeoCargando=null;});
+  return _tasGeoCargando;
+}
+function _tasFiltradas(){
+  if(!_tasGeo)return[];
+  return _tasGeo.filas.filter(t=>t.tipo===_tasF.tipo&&t.anio>=_tasF.desde&&(!_tasF.dist||t.distrito===_tasF.dist));
+}
+function _tasMediana(v){const a=v.slice().sort((x,y)=>x-y),n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):null;}
+function _tasCuartil(a,q){const s=a.slice().sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(q*(s.length-1)))]:null;}
+function _tasColor(v,q){return v<=q[0]?'#2b8a3e':v<=q[1]?'#74b816':v<=q[2]?'#f59f00':v<=q[3]?'#e8590c':'#c92a2a';}
+function _tasRender(){
+  const usd=v=>'US$ '+fmtNum(Math.round(v));
+  if(_tasGeoErr)return`<div class="section-card"><div class="card-body">No se pudieron leer las tasaciones protegidas: ${esc(_tasGeoErr)}</div></div>`;
+  if(!_tasGeo)return`<div class="section-card"><div class="card-body" id="tasEstado">Cargando tasaciones…</div></div>`;
+  if(!_tasGeo.filas.length)return`<div class="section-card"><div class="card-body">Todavía no hay tasaciones ubicadas en Firestore (<code>_marketProtected/tasaciones_geo</code>). Se cargan con <code>scripts/valorizador/geocodificar-tasaciones.js</code> y <code>subir-tasaciones-firestore.js</code> (ver docs/VALORIZADOR.md).</div></div>`;
+  const rows=_tasFiltradas(),vals=rows.map(t=>t.usd_m2);
+  const anios=[...new Set(_tasGeo.filas.map(t=>t.anio))].sort();
+  const dists=[...new Set(_tasGeo.filas.filter(t=>t.tipo===_tasF.tipo).map(t=>t.distrito))].sort((a,b)=>a.localeCompare(b,'es'));
+  const ok=vals.length>=MM_MIN,med=ok?_tasMediana(vals):null;
+  const sel=(id,opts,val)=>`<select id="${id}" class="form-input" style="width:auto;padding:6px 8px" onchange="_tasFiltro()">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  return`<div class="section-card"><div class="card-body" style="padding:14px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+      ${sel('tasTipo',Object.entries(TAS_TIPOS),_tasF.tipo)}
+      ${sel('tasDesde',anios.map(a=>[a,'Desde '+a]),_tasF.desde)}
+      ${sel('tasDist',[['','Todos los distritos'],...dists.map(d=>[d,d])],_tasF.dist)}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
+      ${_mmKpi('Tasaciones en el mapa',fmtNum(rows.length),'Ubicadas por número o calle')}
+      ${_mmKpi('Valor de tasación',ok?usd(med)+' <small>/m²</small>':'—',ok?'Rango: '+usd(_tasCuartil(vals,.25))+' – '+usd(_tasCuartil(vals,.75)):`Pocos datos (${vals.length}); se necesitan ${MM_MIN}.`)}
+    </div>
+    <div id="tasMapa" style="height:520px;border-radius:10px;overflow:hidden;background:#eef1f4"></div>
+    <div style="font-size:.72rem;color:var(--txt-muted);margin-top:8px;line-height:1.5">Valor de <strong>tasación</strong> por m² (incluye estacionamiento y depósito): no se compara con precios de oferta ni de cierre. Color por quintil de lo filtrado, de verde (más bajo) a rojo (más alto). Datos protegidos: solo administradores.</div>
+  </div></div>`;
+}
+function _tasFiltro(){
+  _tasF.tipo=document.getElementById('tasTipo').value;
+  _tasF.desde=+document.getElementById('tasDesde').value;
+  const d=document.getElementById('tasDist').value;
+  _tasF.dist=_tasGeo.filas.some(t=>t.tipo===_tasF.tipo&&t.distrito===d)?d:'';
+  renderMarket(document.getElementById('mainContent'));
+}
+function _tasLeaflet(){
+  if(window.L)return Promise.resolve();
+  return new Promise((ok,ko)=>{
+    const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(css);
+    const js=document.createElement('script');js.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';js.onload=ok;js.onerror=ko;document.head.appendChild(js);
+  });
+}
+async function _tasIniciar(){
+  if(!_tasGeo&&!_tasGeoErr){
+    try{await _tasCargar();}catch(e){console.error('tasaciones_geo:',e);}
+    if(_mmTab==='tasaciones')renderMarket(document.getElementById('mainContent'));
+    return;
+  }
+  const el=document.getElementById('tasMapa');if(!el)return;
+  try{await _tasLeaflet();}catch(e){el.textContent='No se pudo cargar el mapa.';return;}
+  if(!document.getElementById('tasMapa'))return;
+  const rows=_tasFiltradas();
+  _tasMap=L.map(el,{preferCanvas:true}).setView([-12.08,-77.03],11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(_tasMap);
+  const vals=rows.map(t=>t.usd_m2),q=[.2,.4,.6,.8].map(p=>_tasCuartil(vals,p));
+  _tasCapa=L.layerGroup().addTo(_tasMap);
+  rows.forEach(t=>{
+    L.circleMarker([t.lat,t.lng],{radius:6,weight:1,color:'#fff',fillColor:_tasColor(t.usd_m2,q),fillOpacity:.85})
+      .bindPopup(`<strong>${esc(TAS_TIPOS[t.tipo]||t.tipo)} · ${esc(String(t.anio))}</strong><br>US$ ${fmtNum(Math.round(t.usd_m2))} /m²${t.area?` · ${fmtNum(Math.round(t.area))} m²`:''}<br>${esc(t.distrito)}<br><span style="color:#666;font-size:.85em">${esc(t.direccion||'')}</span><br><span style="color:#999;font-size:.8em">Ubicación por ${t.precision==='numero'?'número de puerta':'calle'}</span>`)
+      .addTo(_tasCapa);
+  });
+  if(rows.length)_tasMap.fitBounds(L.latLngBounds(rows.map(t=>[t.lat,t.lng])),{padding:[20,20],maxZoom:16});
 }
 
 function _mmKpi(label,val,sub,color){

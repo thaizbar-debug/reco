@@ -72,6 +72,8 @@ Pasos (Google Cloud Shell, con el Excel descargado del Drive de ReCo):
    (unas 14,500 consultas, ~1 hora; si se corta, se vuelve a correr y sigue).
 3. `NODE_PATH=functions/node_modules node scripts/valorizador/subir-tasaciones-firestore.js ~/tas_geo.json`
    → `_marketProtected/tasaciones_geo` (solo administradores).
+4. Se ven en admin → Mercado → **Tasaciones**: mapa con filtros por tipo, año y distrito,
+   color por quintil y el valor típico solo con 10 o más tasaciones.
 
 ## Fase 1 (siguiente)
 Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function

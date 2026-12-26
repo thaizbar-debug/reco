@@ -248,3 +248,41 @@ test('consolidado real: Lima Metropolitana con BCRP y ReCo, sin "por verificar" 
   await expect(page.locator('#mainContent')).not.toContainText('por verificar');
   await expect(page.locator('#mainContent')).not.toContainText('Lima Moderna');
 });
+
+test('mercado → tasaciones: mapa solo admin, filtro por tipo y mínimo de datos', async ({ page }) => {
+  await abrirPanel(page);
+  await page.evaluate(() => {
+    const campos = ['id', 'anio', 'tipo', 'distrito', 'usd_m2', 'area', 'lat', 'lng', 'precision', 'direccion'];
+    const filas = [];
+    for (let i = 0; i < 12; i++) filas.push(JSON.stringify(['d' + i, 2021, 'depa', 'Miraflores', 2000 + i * 10, 80, -12.12 + i * 0.001, -77.03, 'numero', 'Av. Larco ' + (100 + i)]));
+    for (let i = 0; i < 3; i++) filas.push(JSON.stringify(['c' + i, 2021, 'casa', 'Surco', 1500, 200, -12.14, -76.99, 'calle', 'Calle X']));
+    const docs = { tasaciones_geo: { partes: 1, campos }, tasaciones_geo_0: { filas } };
+    const prev = db.collection;
+    window.__leidos = [];
+    db.collection = (n) => {
+      const c = prev(n);
+      if (n !== '_marketProtected') return c;
+      return { ...c, doc: (id) => ({ get: async () => { window.__leidos.push(id); return docs[id] ? { exists: true, data: () => docs[id] } : c.doc(id).get(); } }) };
+    };
+    // Leaflet de mentira: solo cuenta los puntos que se dibujan
+    window.__puntos = [];
+    const cadena = { addTo() { return cadena; }, bindPopup(h) { window.__puntos[window.__puntos.length - 1].popup = h; return cadena; } };
+    window.L = {
+      map: () => ({ setView() { return this; }, fitBounds() {}, remove() {} }),
+      tileLayer: () => cadena, layerGroup: () => cadena, latLngBounds: (x) => x,
+      circleMarker: (ll) => { window.__puntos.push({ ll }); return cadena; },
+    };
+    _mmNav('tasaciones', '');
+  });
+  await page.waitForFunction(() => window.__puntos.length > 0);
+  const txt = await page.locator('#mmContent').innerText();
+  expect(txt).toMatch(/tasaciones en el mapa/i);
+  expect(txt).toMatch(/US\$ 2[.,]0\d\d/);
+  expect(await page.evaluate(() => window.__leidos)).toContain('tasaciones_geo_0');
+  expect(await page.evaluate(() => window.__puntos.length)).toBe(12);
+  expect(await page.evaluate(() => window.__puntos[0].popup)).toContain('Av. Larco');
+  // casas: solo 3 → no se muestra el valor típico
+  await page.selectOption('#tasTipo', 'casa');
+  await expect(page.locator('#mmContent')).toContainText('Pocos datos (3)');
+  expect(await page.evaluate(() => window.__puntos.length)).toBe(15);
+});
