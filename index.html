@@ -3998,11 +3998,24 @@ let _baseLayer=null;
 
 function _createTileLayer(){
   if(HERE_API_KEY){
-    return L.tileLayer('https://maps.hereapi.com/v3/base/mc/{z}/{x}/{y}/png8?style=explore.day&size=256&apiKey='+HERE_API_KEY,{
+    const here=L.tileLayer('https://maps.hereapi.com/v3/base/mc/{z}/{x}/{y}/png8?style=explore.day&size=256&apiKey='+HERE_API_KEY,{
       attribution:'© <a href="https://www.here.com">HERE</a>',
       maxZoom:20
     });
+    // Si HERE rechaza la clave (dominio no autorizado, cupo agotado), el mapa no se
+    // queda en blanco: tras varios errores se cambia al fondo de OpenStreetMap.
+    let fallos=0;
+    here.on('tileerror',()=>{
+      if(++fallos!==4)return;
+      const m=here._map;if(!m)return;
+      const osm=_osmTileLayer();m.removeLayer(here);osm.addTo(m);
+      if(_baseLayer===here)_baseLayer=osm;
+    });
+    return here;
   }
+  return _osmTileLayer();
+}
+function _osmTileLayer(){
   return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
     attribution:'© <a href="https://www.openstreetmap.org/">OpenStreetMap</a>',
     maxZoom:19
@@ -7201,7 +7214,7 @@ function openFullReport(id){
         dragging: true, scrollWheelZoom: false,
         doubleClickZoom: false, touchZoom: true,
       });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(frMap);
+      _createTileLayer().addTo(frMap);
       L.marker(coords).addTo(frMap);
       setTimeout(()=>frMap.invalidateSize(), 100);
     }catch(e){ console.warn('[reco] fr map init failed:', e); }

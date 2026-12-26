@@ -266,10 +266,10 @@ test('mercado → tasaciones: mapa solo admin, filtro por tipo y mínimo de dato
     };
     // Leaflet de mentira: solo cuenta los puntos que se dibujan
     window.__puntos = [];
-    const cadena = { addTo() { return cadena; }, bindPopup(h) { window.__puntos[window.__puntos.length - 1].popup = h; return cadena; } };
+    const cadena = { addTo() { return cadena; }, on() { return cadena; }, bindPopup(h) { window.__puntos[window.__puntos.length - 1].popup = h; return cadena; } };
     window.L = {
       map: () => ({ setView() { return this; }, fitBounds() {}, remove() {} }),
-      tileLayer: () => cadena, layerGroup: () => cadena, latLngBounds: (x) => x,
+      tileLayer: (u) => { window.__fondo = u; return cadena; }, layerGroup: () => cadena, latLngBounds: (x) => x,
       circleMarker: (ll) => { window.__puntos.push({ ll }); return cadena; },
     };
     _mmNav('tasaciones', '');
@@ -281,6 +281,8 @@ test('mercado → tasaciones: mapa solo admin, filtro por tipo y mínimo de dato
   expect(await page.evaluate(() => window.__leidos)).toContain('tasaciones_geo_0');
   expect(await page.evaluate(() => window.__puntos.length)).toBe(12);
   expect(await page.evaluate(() => window.__puntos[0].popup)).toContain('Av. Larco');
+  // fondo del mapa: HERE, igual que la plataforma
+  expect(await page.evaluate(() => window.__fondo)).toContain('maps.hereapi.com');
   // casas: solo 3 → no se muestra el valor típico
   await page.selectOption('#tasTipo', 'casa');
   await expect(page.locator('#mmContent')).toContainText('Pocos datos (3)');

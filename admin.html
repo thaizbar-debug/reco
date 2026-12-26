@@ -2629,6 +2629,18 @@ function _tasFiltro(){
   _tasF.dist=_tasGeo.filas.some(t=>t.tipo===_tasF.tipo&&t.distrito===d)?d:'';
   renderMarket(document.getElementById('mainContent'));
 }
+// Fondo del mapa: HERE, igual que la plataforma (misma clave de navegador que
+// index.html, restringida por dominio en platform.here.com; si se cambia, cambiarla
+// en los dos archivos). Si HERE falla, pasa a OpenStreetMap para no quedar en blanco.
+const HERE_MAP_KEY='dInOXAAJVAKb3WAEZO1-gajllipt9cmi0MvXSje89no';
+function _tasFondo(){
+  const osm=()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+  if(!HERE_MAP_KEY)return osm();
+  const here=L.tileLayer('https://maps.hereapi.com/v3/base/mc/{z}/{x}/{y}/png8?style=explore.day&size=256&apiKey='+HERE_MAP_KEY,{maxZoom:20,attribution:'© HERE'});
+  let fallos=0;
+  here.on('tileerror',()=>{if(++fallos!==4)return;const m=here._map;if(!m)return;m.removeLayer(here);osm().addTo(m);});
+  return here;
+}
 function _tasLeaflet(){
   if(window.L)return Promise.resolve();
   return new Promise((ok,ko)=>{
@@ -2647,7 +2659,7 @@ async function _tasIniciar(){
   if(!document.getElementById('tasMapa'))return;
   const rows=_tasFiltradas();
   _tasMap=L.map(el,{preferCanvas:true}).setView([-12.08,-77.03],11);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(_tasMap);
+  _tasFondo().addTo(_tasMap);
   const vals=rows.map(t=>t.usd_m2),q=[.2,.4,.6,.8].map(p=>_tasCuartil(vals,p));
   _tasCapa=L.layerGroup().addTo(_tasMap);
   rows.forEach(t=>{
