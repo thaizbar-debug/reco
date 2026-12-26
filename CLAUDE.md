@@ -48,6 +48,9 @@ navegador o del celular.
   que corresponda. Nunca "Lima Moderna". Las demás regiones van aparte, sin mezclarse.
 - Fuentes externas (BCRP, MEF, IMP…): solo con el archivo oficial descargado de la entidad;
   mientras no esté verificado se marca "por verificar" y no se usa en material público.
+- **Nunca subir al repositorio los Excel o archivos originales con precios** (SUNARP, tasaciones,
+  bases del BCRP): GitHub Pages publica todo el repo en recosac.com. Los originales viven en el
+  Drive de ReCo; `.gitignore` bloquea `data/*.xlsx`.
 - Tasaciones: al recibir un Excel nuevo, `node scripts/build-tasaciones.js <ruta.xlsx>`
   regenera `data/tasaciones_full.json`, `data/serie_precios_tasaciones_compact.json` y la
   línea `TASACIONES_HIST` de `index.html`.
