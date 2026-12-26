@@ -1,0 +1,81 @@
+# Valorizador de Reco
+
+Valor referencial de un inmueble (primero departamentos de Lima Metropolitana) con un
+modelo propio, para la consulta "¿Cuánto vale mi inmueble?" y el "Valor estimado Reco"
+de cada aviso. Mismas reglas que el resto de las cifras: datos reales y validados,
+`assets/mercado-reglas.js`, sin mezclar oferta, cierre y tasación.
+
+## Fase 0 (hecha): datos y prueba del modelo
+
+1. **Tabla de entrenamiento**:
+   `node scripts/valorizador/tabla.js --bcrp <bd-desagregada-venta.xlsx> --hist <historicos.json> --tas <tasaciones.xlsx> --out <fuera-del-repo>/tabla.csv`
+   - BCRP: base desagregada oficial de avisos (área, dormitorios, baños, cocheras, piso,
+     vista, antigüedad). Precio de oferta.
+   - ReCo: avisos de venta de la plataforma. Precio de oferta.
+   - SUNARP: cierres. Solo para medir y ajustar oferta → cierre; no entran al
+     entrenamiento de oferta.
+   - La tabla trae precios protegidos: el script se niega a escribirla dentro del repo.
+2. **Prueba**: `pip install -r scripts/valorizador/requirements.txt` y
+   `python3 scripts/valorizador/entrenar.py <tabla.csv> <carpeta-salida>`.
+   LightGBM por cuantiles (p10, p25, p50, p75, p90) sobre el log del precio por m².
+   Escribe `metricas.json` (fuera del repo).
+
+### Resultado (oferta, departamentos, Lima Metropolitana, dic. 2026)
+
+| Prueba | Mediana del distrito (hoy) | Modelo |
+|---|---|---|
+| Inmuebles de 2026 que el modelo no vio (1,687) | error 15,3% · 61% dentro de ±20% | **error 10,5% · 78% dentro de ±20%** |
+| Solo avisos de ReCo (163) | 16,4% | **12,5%** |
+| Sin reentrenar (entrenado hasta 2025, valoriza 2026) | 17,3% | **11,1%** |
+| Formulario corto (distrito, área, dorm., baños, cochera) | — | 12,6% |
+
+- Lo que más pesa: distrito (50%), antigüedad (15%), área (11%), cochera y fecha (9% c/u).
+- Rangos: el p25–p75 cubre 43% de los casos (debería 50%) y el p10–p90, 76% (debería 80%):
+  hay que calibrarlos en la Fase 1 antes de mostrarlos.
+- Falta ubicación fina (zona/manzana): la base del BCRP no trae coordenadas y las
+  tasaciones no tienen dirección geocodificada. Es la mejora más grande pendiente.
+
+### Tasaciones y ubicación (prueba del 24/12/2026)
+
+- **Tasaciones de departamentos (4,551, Lima Metropolitana, 2017–2023)**: el valor unitario
+  de tasación sale **+17% sobre la oferta** del mismo distrito, año y área (no más bajo).
+  Probablemente por cómo se mide el área (el valor unitario de la tasación no incluye
+  cocheras ni depósitos, que se valoran aparte); hay que confirmarlo con Vanet antes de
+  usarlo como referencia "conservadora".
+  - Agregarlas al modelo de **oferta** no lo mejora (10,5% → 10,9%): no se usan para eso.
+  - Sirven para un **valor de tasación estimado** aparte: error 14,8% (mediana del
+    distrito: 20,0%).
+- **Ubicación leída de la dirección tasada** (mismo distrito y año):
+  - Departamento en avenida: **+12%** (controlando el área).
+  - Casa en avenida: **+54%**; terreno en avenida: **+31%**; terreno en esquina: **+33%**.
+  - Varía mucho por distrito (casas y terrenos en avenida: La Victoria +93%, Miraflores
+    +55%, Surco +38%, San Isidro +31%).
+  - En los avisos de ReCo la etiqueta "Avenida" no distingue (está en casi la mitad de los
+    avisos): hay que pedir el dato en el formulario o calcularlo con el mapa.
+
+### Ubicar las tasaciones en el mapa (geocodificación)
+
+Las tasaciones solo traen la dirección escrita. Para usarlas en el mapa (capa de
+tasaciones, avenida, esquina, zona) hay que convertirla en coordenadas con HERE, el
+mismo servicio que usa la plataforma al publicar avisos.
+
+- De 15,934 tasaciones de Lima Metropolitana: 9,848 traen calle y número, 1,868 solo
+  la calle, 2,834 solo la urbanización y 1,384 no traen dirección utilizable.
+- Solo se suben las que quedan ubicadas por número o calle; las demás quedan fuera.
+- Un resultado que cae fuera del distrito de la tasación se descarta.
+
+Pasos (Google Cloud Shell, con el Excel descargado del Drive de ReCo):
+
+1. `export HERE_API_KEY=<clave de servidor de HERE>` (la de `functions/.env`, sin
+   restricción de dominio).
+2. `node scripts/valorizador/geocodificar-tasaciones.js ~/tasaciones.xlsx ~/tas_geo.json`
+   (unas 14,500 consultas, ~1 hora; si se corta, se vuelve a correr y sigue).
+3. `NODE_PATH=functions/node_modules node scripts/valorizador/subir-tasaciones-firestore.js ~/tas_geo.json`
+   → `_marketProtected/tasaciones_geo` (solo administradores).
+4. Se ven en admin → Mercado → **Tasaciones**: mapa con filtros por tipo, año y distrito,
+   color por quintil y el valor típico solo con 10 o más tasaciones.
+
+## Fase 1 (siguiente)
+Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
+`valorizar`, página pública y "Valor estimado Reco" en los avisos. No mostrar valor si el
+rango p10–p90 es demasiado ancho o el distrito no tiene datos suficientes.
