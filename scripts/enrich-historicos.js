@@ -9,7 +9,10 @@
 //
 // Usage:
 //   pip install openpyxl   (if not installed)
-//   node scripts/enrich-historicos.js
+//   node scripts/enrich-historicos.js <ruta/al/Data_Consolidada.xlsx>
+//
+// El Excel original NO va en el repositorio (la web es pública): se guarda en el
+// Drive de ReCo y se pasa su ruta local.
 
 const { execSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -45,7 +48,7 @@ const tmpJson = path.join(__dirname, '_historicos_raw.json');
 fs.writeFileSync(pyFile, `
 import openpyxl, json
 
-wb = openpyxl.load_workbook('data/Data_Consolidada.xlsx', read_only=True, data_only=True)
+wb = openpyxl.load_workbook(${JSON.stringify(process.argv[2] || '')}, read_only=True, data_only=True)
 ws = wb['histórico']
 
 rows = []
