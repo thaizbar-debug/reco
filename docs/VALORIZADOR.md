@@ -100,6 +100,21 @@ ubicadas por número de puerta mide:
   (celdas de unos 400 m) y no con el distrito entero, controlando el área y el año.
   "Esquina" = la dirección dice esquina o nombra dos vías con número unidas por "y".
 
+### Modelo de tasación con ubicación
+
+```
+python3 -m venv ~/venv && ~/venv/bin/pip install -r scripts/valorizador/requirements.txt
+~/venv/bin/python scripts/valorizador/modelo-tasaciones.py ~/tas_geo.json ~/modelo_ubicacion.json
+```
+
+Validación cruzada en 5 partes: línea base (mediana del distrito, tipo y año) frente al modelo
+básico (tipo, distrito, año y área) y sus tres versiones con más datos: + avenida y esquina,
++ coordenadas, + comparables cercanos (tasaciones a 300 m, a 500 m y del mismo edificio,
+calculadas solo con las de entrenamiento). Se mide en dos escenarios: "inmueble cualquiera"
+y "edificio nuevo", que deja fuera del entrenamiento el edificio entero. Las tasaciones
+repetidas (mismo tipo, año, valor y punto) cuentan una sola vez. Solo imprime cifras
+agregadas.
+
 ## Fase 1 (siguiente)
 Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
 `valorizar`, página pública y "Valor estimado Reco" en los avisos. No mostrar valor si el
