@@ -30,7 +30,9 @@ const M = require('../../assets/mercado-reglas.js');
 const ROOT = path.join(__dirname, '..', '..');
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : ''; };
 const BCRP = arg('bcrp'), HIST = arg('hist'), TAS = arg('tas'), OUT = arg('out');
-if (!BCRP || !OUT) { console.error('Uso: tabla.js --bcrp <venta.xlsx> [--hist <historicos.json>] --out <tabla.csv>'); process.exit(1); }
+// --bcrp es opcional: sin él la tabla solo trae los avisos de ReCo (y lo demás que se pase),
+// útil en Cloud Shell para indice-zona.py, que solo necesita los avisos con coordenadas.
+if (!OUT) { console.error('Uso: tabla.js [--bcrp <venta.xlsx>] [--hist <historicos.json>] [--tas <tasaciones.xlsx>] --out <tabla.csv>'); process.exit(1); }
 if (path.resolve(OUT).startsWith(path.resolve(ROOT) + path.sep)) {
   console.error('La tabla tiene precios protegidos: escríbela fuera del repositorio.'); process.exit(1);
 }
@@ -49,6 +51,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 
 // ── BCRP ──────────────────────────────────────────────────────────────
 function bcrp(file) {
+  if (!file) return { out: [], excl: {} };
   const wb = XLSX.readFile(file);
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
   const head = rows[0].map(h => M.norm(h || ''));

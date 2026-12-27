@@ -115,6 +115,18 @@ y "edificio nuevo", que deja fuera del entrenamiento el edificio entero. Las tas
 repetidas (mismo tipo, año, valor y punto) cuentan una sola vez. Solo imprime cifras
 agregadas.
 
+### Tasaciones como índice de zona para el precio de oferta
+
+```
+node scripts/valorizador/tabla.js --out ~/avisos.csv
+~/venv/bin/python scripts/valorizador/indice-zona.py ~/tas_geo.json ~/avisos.csv ~/indice_zona.json
+```
+
+Las tasaciones no se mezclan con la oferta. Solo aportan, para cada aviso, cuánto se alejan
+las tasaciones a 300 m y a 500 m de la media de su distrito y año. Eso indica qué tan cara es
+la cuadra frente al resto del distrito. Se mide con los avisos de venta de departamentos de
+ReCo, que tienen coordenadas, usando validación cruzada repetida (5 × 5 partes).
+
 ## Fase 1 (siguiente)
 Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
 `valorizar`, página pública y "Valor estimado Reco" en los avisos. No mostrar valor si el
