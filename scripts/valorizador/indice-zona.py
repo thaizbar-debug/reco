@@ -17,6 +17,12 @@ con validación cruzada repetida (5 × 5 partes):
   3. + índice de zona.
   4. + coordenadas e índice de zona.
 
+Dos escenarios:
+  · "al_azar": partes al azar. Varios avisos del mismo proyecto pueden quedar en
+    entrenamiento y prueba, y las coordenadas "recuerdan" el proyecto.
+  · "cuadra_nueva": todos los avisos a unos 100 m (misma cuadra o proyecto) quedan juntos
+    fuera del entrenamiento: es lo que pasa al valorizar un inmueble donde ReCo no tiene avisos.
+
 Solo imprime cifras agregadas.
 
 Uso (Cloud Shell):
@@ -122,12 +128,28 @@ def main():
     av = pd.read_csv(sys.argv[2])
     av = av[(av['fuente'] == 'ReCo') & (av['precio_tipo'] == 'oferta')].dropna(subset=['lat', 'lng', 'usd_m2']).reset_index(drop=True)
     av = indice_zona(av, t)
+    cubiertos = np.isfinite(av['zona500'].values)
+    res = {'avisos': int(len(av)), 'tasaciones_depa_para_el_indice': int(len(t)),
+           'avisos_con_indice_zona_500m_pct': round(float(cubiertos.mean()) * 100, 1)}
+    cuadra = (av['lat'].round(3).astype(str) + ',' + av['lng'].round(3).astype(str)).values
+    for esc, grupos in (('al_azar', np.arange(len(av))), ('cuadra_nueva', cuadra)):
+        res[esc] = evaluar(av, grupos, cubiertos)
+    txt = json.dumps(res, ensure_ascii=False, indent=1)
+    if len(sys.argv) > 3:
+        open(sys.argv[3], 'w', encoding='utf-8').write(txt)
+        print('Resumen guardado en', sys.argv[3])
+    print(txt)
+
+
+def evaluar(av, grupos, cubiertos):
     cats = sorted(av['key'].unique())
     real = av['usd_m2'].values
     preds = defaultdict(list)
     rng = np.random.default_rng(SEMILLA)
+    ug = pd.unique(grupos)
     for rep in range(5):
-        fold = rng.integers(0, 5, len(av))
+        asign = dict(zip(ug, rng.integers(0, 5, len(ug))))
+        fold = np.array([asign[g] for g in grupos])
         P = {m: np.full(len(av), np.nan) for m in ['0_linea_base', '0z_linea_base_x_indice_zona', *MODELOS]}
         for f in range(5):
             tr, te = av[fold != f], av[fold == f]
@@ -147,11 +169,7 @@ def main():
                 P[nom][fold == f] = np.exp(m.predict(Xt))
         for k, v in P.items():
             preds[k].append(v)
-    cubiertos = np.isfinite(av['zona500'].values)
-    res = {'avisos': int(len(av)), 'tasaciones_depa_para_el_indice': int(len(t)),
-           'avisos_con_indice_zona_500m_pct': round(float(cubiertos.mean()) * 100, 1),
-           'coeficiente_indice_zona': round(float(np.median(preds['beta'])), 2),
-           'todos': {}, 'solo_avisos_con_indice': {}}
+    res = {'coeficiente_indice_zona': round(float(np.median(preds['beta'])), 2), 'todos': {}, 'solo_avisos_con_indice': {}}
     for k in ['0_linea_base', '0z_linea_base_x_indice_zona', *MODELOS]:
         # promedio de las 5 repeticiones de cada métrica
         for grupo, i in (('todos', np.ones(len(av), bool)), ('solo_avisos_con_indice', cubiertos)):
@@ -159,11 +177,7 @@ def main():
             ms = [m for m in ms if m]
             if ms:
                 res[grupo][k] = {c: (round(float(np.mean([m[c] for m in ms])), 1) if c != 'n' else int(np.mean([m[c] for m in ms]))) for c in ms[0]}
-    txt = json.dumps(res, ensure_ascii=False, indent=1)
-    if len(sys.argv) > 3:
-        open(sys.argv[3], 'w', encoding='utf-8').write(txt)
-        print('Resumen guardado en', sys.argv[3])
-    print(txt)
+    return res
 
 
 if __name__ == '__main__':
