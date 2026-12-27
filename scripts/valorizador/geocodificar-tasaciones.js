@@ -12,6 +12,12 @@
 //
 //   --todas   también fuera de Lima Metropolitana (por defecto, solo Lima Metropolitana)
 //   --dry     no llama a HERE: muestra cómo se limpia cada dirección
+//   --reintentar [--max-consultas N]
+//             segunda pasada solo para las que quedaron sin ubicar, por distrito o por
+//             urbanización: prueba la calle sin la urbanización, la calle sin número y
+//             las otras calles de la dirección (p. ej. "Jr. A N° 1 y Av. B N° 2").
+//             Máximo 2 consultas por tasación y N en total (por defecto 9000), para
+//             no pasar el cupo gratuito de HERE (30,000 al mes).
 //
 // Se puede cortar y volver a correr: las direcciones ya ubicadas no se repiten.
 // Precisión de cada punto: numero (puerta), calle, urbanizacion (zona) o sin ubicar.
@@ -24,8 +30,10 @@ const XLSX = require('xlsx');
 const M = require('../../assets/mercado-reglas.js');
 
 const ROOT = path.join(__dirname, '..', '..');
-const [SRC, OUT] = process.argv.slice(2).filter(a => !a.startsWith('--'));
-const TODAS = process.argv.includes('--todas'), DRY = process.argv.includes('--dry');
+const [SRC, OUT] = process.argv.slice(2).filter((a, i, arr) => !a.startsWith('--') && arr[i - 1] !== '--max-consultas');
+const TODAS = process.argv.includes('--todas'), DRY = process.argv.includes('--dry'), REINTENTAR = process.argv.includes('--reintentar');
+const iMax = process.argv.indexOf('--max-consultas');
+const MAX_CONSULTAS = iMax > 0 ? +process.argv[iMax + 1] || 9000 : 9000;
 const KEY = process.env.HERE_API_KEY || '';
 if (!SRC || !OUT) { console.error('Uso: geocodificar-tasaciones.js <tasaciones.xlsx> <salida.json> [--todas] [--dry]'); process.exit(1); }
 if (path.resolve(OUT).startsWith(path.resolve(ROOT) + path.sep)) { console.error('La salida tiene datos protegidos: escríbela fuera del repositorio.'); process.exit(1); }
@@ -62,6 +70,30 @@ function consulta(ubic, distrito) {
   }
   if (urb) return { q: `${urb}, ${dist}`, nivel: 'urbanizacion' };
   return null;
+}
+
+// Consultas alternativas para la segunda pasada (de la más precisa a la menos).
+const RE_CALLES = new RegExp(`\\b(${VIA})\\.?\\s+([^,;()]+?)\\s*(?:,|\\s)\\s*(?:n(?:[°ºo.]|ro\\.?|[uú]mero)\\s*)?(\\d{1,5})\\b`, 'gi');
+function alternativas(ubic, distrito, original) {
+  const u = String(ubic || '').replace(/\s+/g, ' ');
+  if (!u || /^no se cont/i.test(u)) return [];
+  const dist = `${distrito}, Lima, Perú`, out = [];
+  for (const c of u.matchAll(RE_CALLES)) {
+    if (/\b(mz|manzana|lote|lt|sub lote)\b/i.test(c[2])) continue;
+    const via = VIAS[M.norm(c[1]).replace(/\./g, '')] || c[1];
+    const nombre = limpiar(c[2]).replace(/\s+(n|nro|numero|número)$/i, '');
+    if (nombre.length < 3) continue;
+    out.push({ q: `${via} ${nombre} ${c[3]}, ${dist}`, nivel: 'numero' });
+    out.push({ q: `${via} ${nombre}, ${dist}`, nivel: 'calle' });
+  }
+  const s = u.match(RE_CALLE_SN);
+  if (s) {
+    const via = VIAS[M.norm(s[1]).replace(/\./g, '')] || s[1];
+    const nombre = limpiar(s[2]).replace(/\s+(mz|manzana|lote|lt)\b.*$/i, '').replace(/\s+(n|nro|numero|número|s\/n)$/i, '').trim();
+    if (nombre.length >= 3) out.push({ q: `${via} ${nombre}, ${dist}`, nivel: 'calle' });
+  }
+  const vistos = new Set([original]);
+  return out.filter(c => !vistos.has(c.q) && vistos.add(c.q)).slice(0, 2);
 }
 
 // ── Lectura del Excel ──────────────────────────────────────────────────
@@ -111,6 +143,7 @@ async function geocodificar(q, key) {
   const hechos = new Map(previo.registros.map(r => [r.id, r]));
   const pendientes = filas.filter(f => !hechos.has(f.id));
   console.log(`${filas.length} tasaciones · ${hechos.size} ya procesadas · ${pendientes.length} pendientes`);
+  if (REINTENTAR) return reintentar(filas, hechos, OUT);
   if (DRY) {
     const cnt = {};
     pendientes.forEach(f => { const c = consulta(f.ubic, f.distrito); cnt[c ? c.nivel : 'sin dirección'] = (cnt[c ? c.nivel : 'sin dirección'] || 0) + 1; });
@@ -145,3 +178,42 @@ async function geocodificar(q, key) {
   await Promise.all([trabajar(), trabajar()]);
   console.log('Listo:', JSON.stringify(guardar()));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
+
+function guardarEn(hechos, out) {
+  const registros = [...hechos.values()];
+  const resumen = {}; registros.forEach(r => { resumen[r.nivel] = (resumen[r.nivel] || 0) + 1; });
+  fs.writeFileSync(out, JSON.stringify({ metadata: { fuente: 'Vanet Data — tasaciones (datos protegidos)', geocodificador: 'HERE Geocoding & Search v7', generado: new Date().toISOString().slice(0, 10), resumen }, registros }));
+  return resumen;
+}
+
+async function reintentar(filas, hechos, out) {
+  const IMPRECISOS = new Set(['sin ubicar', 'distrito', 'urbanizacion']);
+  const porId = new Map(filas.map(f => [f.id, f]));
+  const cola = [...hechos.values()].filter(r => IMPRECISOS.has(r.nivel) && !r.reintento && porId.has(r.id))
+    .map(r => ({ r, alts: alternativas(r.ubic, r.distrito, r.q) })).filter(x => x.alts.length);
+  const total = cola.reduce((a, x) => a + x.alts.length, 0);
+  console.log(`Segunda pasada: ${cola.length} tasaciones con otra forma de buscarlas (hasta ${Math.min(total, MAX_CONSULTAS)} consultas).`);
+  if (DRY) { cola.slice(0, 30).forEach(x => console.log('·', x.r.ubic.slice(0, 90), '\n   →', x.alts.map(a => `[${a.nivel}] ${a.q}`).join('\n   → '))); return; }
+  const orden = ['numero', 'calle', 'urbanizacion', 'distrito'];
+  let usadas = 0, mejoradas = 0, n = 0, i = 0;
+  const trabajar = async () => {
+    while (i < cola.length && usadas < MAX_CONSULTAS) {
+      const { r, alts } = cola[i++];
+      let nuevo = null;
+      for (const c of alts) {
+        if (usadas >= MAX_CONSULTAS) break;
+        usadas++;
+        const g = await geocodificar(c.q, r.key);
+        await new Promise(s => setTimeout(s, 220));
+        if (g.lat == null) continue;
+        if (orden.indexOf(g.nivel) < orden.indexOf(c.nivel)) g.nivel = c.nivel;
+        if (g.nivel === 'numero' || g.nivel === 'calle') { nuevo = { ...g, q2: c.q }; break; }
+      }
+      hechos.set(r.id, nuevo ? { ...r, ...nuevo, reintento: true } : { ...r, reintento: true });
+      if (nuevo) mejoradas++;
+      if (++n % 200 === 0) console.log(n, 'revisadas ·', mejoradas, 'ubicadas ·', usadas, 'consultas', JSON.stringify(guardarEn(hechos, out)));
+    }
+  };
+  await Promise.all([trabajar(), trabajar()]);
+  console.log(`Listo (segunda pasada): ${mejoradas} ubicadas de ${n} revisadas · ${usadas} consultas ·`, JSON.stringify(guardarEn(hechos, out)));
+}
