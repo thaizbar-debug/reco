@@ -7,7 +7,8 @@
 //   node scripts/valorizador/analizar-ubicacion.js ~/tas_geo.json [resumen.json]
 //
 // Mide dos cosas, solo con tasaciones de Lima Metropolitana ubicadas por número
-// de puerta (las ubicadas solo por calle pueden caer a varias cuadras):
+// de puerta (las ubicadas solo por calle pueden caer a varias cuadras), contando una
+// sola vez las tasaciones repetidas:
 //
 // 1. Comparables cercanos: para cada tasación, la mediana del US$/m² de las
 //    tasaciones del mismo tipo a 300 m / 500 m y de ±1 año. ¿Qué tan cerca queda
@@ -81,9 +82,23 @@ function efecto(rows, marca, otra, grupo) {
 }
 
 const { registros = [] } = JSON.parse(fs.readFileSync(src, 'utf8'));
-const base = registros.filter(r => r.region === M.LIMA_METRO && r.lat != null && r.vu > 0 && TIPOS.includes(r.tipo));
+// Qué se deja fuera y por qué (para que los totales cuadren con la geocodificación)
+const excluidas = {};
+const fuera = m => { excluidas[m] = (excluidas[m] || 0) + 1; };
+const vistos = new Set();
+const base = registros.filter(r => {
+  if (r.region !== M.LIMA_METRO) return fuera('fuera de Lima Metropolitana'), false;
+  if (r.lat == null || !['numero', 'calle'].includes(r.nivel)) return fuera('sin ubicación precisa'), false;
+  if (!TIPOS.includes(r.tipo)) return fuera('tipo sin clasificar (edificio entero, lote matriz, solo estacionamiento)'), false;
+  if (!(r.vu > 0)) return fuera('sin valor'), false;
+  // una sola vez las repetidas: lotes de una habilitación tasados juntos o el mismo
+  // inmueble tasado varias veces (mismo tipo, año, valor por m² y punto)
+  const firma = [r.tipo, r.anio, Math.round(r.vu), r.lat.toFixed(4), r.lng.toFixed(4)].join('|');
+  if (vistos.has(firma)) return fuera('repetida (mismo tipo, año, valor y punto)'), false;
+  vistos.add(firma); return true;
+});
 const exactos = base.filter(r => r.nivel === 'numero').map(r => ({ ...r, ...marcas(r.ubic) }));
-const res = { generado: new Date().toISOString().slice(0, 10), total_ubicadas: base.length, por_numero: exactos.length, comparables: {}, ubicacion: {} };
+const res = { generado: new Date().toISOString().slice(0, 10), total_ubicadas: base.length, por_numero: exactos.length, excluidas, comparables: {}, ubicacion: {} };
 
 // ── 1. Comparables cercanos ──
 const CELDA = 0.005;   // ~550 m: índice espacial
