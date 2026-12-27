@@ -75,6 +75,31 @@ Pasos (Google Cloud Shell, con el Excel descargado del Drive de ReCo):
 4. Se ven en admin → Mercado → **Tasaciones**: mapa con filtros por tipo, año y distrito,
    color por quintil y el valor típico solo con 10 o más tasaciones.
 
+### Resultado de la primera pasada (26/12/2026)
+
+15,912 tasaciones: 8,191 ubicadas por número de puerta, 2,216 solo por calle (las 10,407
+que se subieron), 1,215 por urbanización, 1,871 solo por distrito y 2,419 sin ubicar.
+
+### Segunda pasada (las que no quedaron ubicadas)
+
+`node scripts/valorizador/geocodificar-tasaciones.js <tasaciones.xlsx> ~/tas_geo.json --reintentar [--dry] [--max-consultas N]`
+
+Prueba la calle sin la urbanización, la calle sin número y las otras calles de la
+dirección. Máximo 2 consultas por tasación y 9,000 en total por defecto (cupo gratuito
+de HERE: 30,000 al mes). Luego se vuelve a correr `subir-tasaciones-firestore.js`.
+
+### Ubicación y comparables cercanos
+
+`node scripts/valorizador/analizar-ubicacion.js ~/tas_geo.json`
+
+Solo imprime cifras agregadas, sin ninguna tasación individual. Con las tasaciones
+ubicadas por número de puerta mide:
+- **Comparables cercanos:** la mediana de las tasaciones del mismo tipo a 300 m y a 500 m
+  (±1 año), con y sin las del mismo edificio, frente a la mediana del distrito y año.
+- **Avenida y esquina por zona:** el premio comparando con vecinos de la misma zona
+  (celdas de unos 400 m) y no con el distrito entero, controlando el área y el año.
+  "Esquina" = la dirección dice esquina o nombra dos vías con número unidas por "y".
+
 ## Fase 1 (siguiente)
 Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
 `valorizar`, página pública y "Valor estimado Reco" en los avisos. No mostrar valor si el
