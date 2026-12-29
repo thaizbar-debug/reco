@@ -288,3 +288,58 @@ test('mercado → tasaciones: mapa solo admin, filtro por tipo y mínimo de dato
   await expect(page.locator('#mmContent')).toContainText('Pocos datos (3)');
   expect(await page.evaluate(() => window.__puntos.length)).toBe(15);
 });
+
+test('mercado → valorizador: oferta y tasación por separado, con el modelo protegido', async ({ page }) => {
+  // modelo de prueba: scripts/valorizador/exportar-modelo.py con datos sintéticos (sin precios reales)
+  const modelo = JSON.stringify(require('./fixtures/valorizador-modelo-sintetico.json'));
+  await abrirPanel(page);
+  await page.evaluate((texto) => {
+    const mitad = Math.ceil(texto.length / 2);
+    const campos = ['id', 'anio', 'tipo', 'distrito', 'usd_m2', 'area', 'lat', 'lng', 'precision', 'direccion'];
+    const filas = [];
+    for (let i = 0; i < 6; i++) filas.push(JSON.stringify(['d' + i, 2021, 'depa', 'Miraflores', 2400 + i * 10, 80, -12.12 + i * 0.0005, -77.03, 'numero', 'Calle ' + i]));
+    for (let i = 0; i < 6; i++) filas.push(JSON.stringify(['e' + i, 2021, 'depa', 'Miraflores', 1600 + i * 10, 80, -12.13 + i * 0.0005, -77.04, 'numero', 'Calle ' + i]));
+    const docs = {
+      valorizador_modelo: { partes: 2, version: 'prueba' },
+      valorizador_modelo_0: { texto: texto.slice(0, mitad) }, valorizador_modelo_1: { texto: texto.slice(mitad) },
+      tasaciones_geo: { partes: 1, campos }, tasaciones_geo_0: { filas },
+    };
+    const prev = db.collection;
+    window.__leidos = [];
+    db.collection = (n) => {
+      const c = prev(n);
+      if (n !== '_marketProtected') return c;
+      return { ...c, doc: (id) => ({ get: async () => { window.__leidos.push(id); return docs[id] ? { exists: true, data: () => docs[id] } : c.doc(id).get(); } }) };
+    };
+    const cadena = { addTo() { return cadena; }, on() { return cadena; }, setLatLng() { return cadena; } };
+    window.L = { map: () => ({ setView() { return this; }, on() { return this; }, remove() {} }), tileLayer: () => cadena, marker: () => cadena };
+    _mmNav('valorizador', '');
+  }, modelo);
+  await expect(page.locator('#valKey')).toBeVisible();
+  expect(await page.evaluate(() => window.__leidos)).toContain('valorizador_modelo_1');
+  // sin punto en el mapa: solo el precio de oferta
+  await page.selectOption('#valKey', 'miraflores|lima');
+  await page.fill('#valArea', '90');
+  await page.click('text=Valorizar');
+  const res = page.locator('#valResultado');
+  await expect(res).toContainText(/precio de oferta estimado/i);
+  await expect(res).toContainText('Sin ajuste de zona');
+  await expect(res).toContainText('Marca el inmueble en el mapa');
+  const sinZona = await page.evaluate(() => _valRes.oferta.p50);
+  // punto junto a las tasaciones más caras: ajuste de zona positivo y valor de tasación
+  await page.evaluate(() => { _valPonerPunto(-12.1188, -77.03); });
+  await page.click('text=Valorizar');
+  await expect(res).toContainText(/valor de tasación estimado/i);
+  await expect(res).toContainText('Ajuste de zona +');
+  const r = await page.evaluate(() => _valRes);
+  expect(r.oferta.zona.n).toBe(6);
+  expect(r.oferta.p50).toBeGreaterThan(sinZona);
+  expect(r.oferta.p25).toBeLessThan(r.oferta.p50);
+  expect(r.oferta.p75).toBeGreaterThan(r.oferta.p50);
+  expect(r.tasacion.p50).toBeGreaterThan(0);
+  // otro tipo: no hay precio de oferta (solo departamentos)
+  await page.selectOption('#valTipo', 'casa');
+  await page.click('text=Valorizar');
+  await expect(res).toContainText('solo está disponible para departamentos');
+  await expect(page.locator('#mainContent')).not.toContainText('Lima Moderna');
+});

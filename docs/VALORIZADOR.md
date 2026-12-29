@@ -127,7 +127,44 @@ las tasaciones a 300 m y a 500 m de la media de su distrito y año. Eso indica q
 la cuadra frente al resto del distrito. Se mide con los avisos de venta de departamentos de
 ReCo, que tienen coordenadas, usando validación cruzada repetida (5 × 5 partes).
 
-## Fase 1 (siguiente)
-Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
-`valorizar`, página pública y "Valor estimado Reco" en los avisos. No mostrar valor si el
-rango p10–p90 es demasiado ancho o el distrito no tiene datos suficientes.
+Resultado (diciembre 2026, 392 avisos, 3 223 tasaciones de departamentos): con partes al
+azar, coordenadas e índice bajan el error de 13,4% a 10,2%, pero casi todo es efecto del mismo
+proyecto. Con la cuadra fuera del entrenamiento ("cuadra nueva", el caso real de una dirección
+sin avisos), ningún modelo entrenado solo con los avisos de ReCo le gana a la mediana del distrito
+(16,3%); el índice como ajuste simple la baja a 15,5% (coeficiente 0,27). Se usa así: un ajuste
+pequeño sobre el modelo de oferta de la Fase 0.
+
+## Fase 1 (en curso): valorizador en el admin
+
+Admin → Mercado → **Valorizador** (solo administradores). Da dos cifras que nunca se mezclan:
+
+- **Precio de oferta estimado** (departamentos): modelo de la Fase 0 (BCRP + avisos de ReCo)
+  × `exp(0,27 × índice de zona)`, con el índice de las tasaciones de departamentos a 500 m
+  (3 o más; si no, sin ajuste).
+- **Valor de tasación estimado** (departamento, casa, terreno, comercial): tipo, distrito, año,
+  área, avenida, esquina y coordenadas; necesita el punto en el mapa.
+
+Los rangos (p25–p75) se calibran con datos que el modelo no vio para que contengan el valor
+real la mitad de las veces (sin calibrar quedaban en 38%).
+
+Pasos en Cloud Shell, con la tabla de la Fase 0 (`~/tabla.csv`) y las tasaciones ubicadas
+(`~/tas_geo.json`):
+
+```
+cd ~/reco && git checkout main && git pull
+~/venv/bin/python scripts/valorizador/exportar-modelo.py --tabla ~/tabla.csv --tas ~/tas_geo.json --out ~/valorizador_modelo.json
+NODE_PATH=functions/node_modules node scripts/valorizador/subir-modelo-firestore.js ~/valorizador_modelo.json
+```
+
+- `exportar-modelo.py` entrena con todos los datos, mide el error con datos no vistos, calibra
+  el rango y guarda los árboles, las métricas y 12 casos de control por modelo. Se niega a
+  escribir dentro del repositorio.
+- `subir-modelo-firestore.js` comprueba que `assets/valorizador-modelo.js` (el evaluador del
+  navegador) da lo mismo que Python en los casos de control, y lo sube a
+  `_marketProtected/valorizador_modelo` (índice) + `valorizador_modelo_<n>` (partes).
+- Las pruebas usan `tests/fixtures/valorizador-modelo-sintetico.json`, hecho con datos
+  sintéticos (sin precios reales).
+
+Siguiente: revisar casos reales en el admin, luego Cloud Function `valorizar`, página pública
+y "Valor estimado Reco" en los avisos. No mostrar valor si el rango es demasiado ancho o el
+distrito no tiene datos suficientes.
