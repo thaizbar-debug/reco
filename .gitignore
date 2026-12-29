@@ -15,3 +15,4 @@ functions/test-results/
 data/*.xlsx
 data/*.xls
 data/*.csv.gz
+__pycache__/

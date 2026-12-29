@@ -22,6 +22,7 @@ gtag('js',new Date());gtag('config',GA4_MEASUREMENT_ID);})();
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check-compat.js"></script>
 <script src="assets/mercado-reglas.js"></script>
+<script src="assets/valorizador-modelo.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -2546,13 +2547,15 @@ function _mmNav(tab,dist){
 
 function renderMarket(el){
   const m=_mmCompute();
-  const tabs=[{id:'resumen',label:'Resumen'},{id:'distritos',label:'Distritos'},{id:'tendencias',label:'Tendencias'},{id:'tasaciones',label:'Tasaciones'}];
+  const tabs=[{id:'resumen',label:'Resumen'},{id:'distritos',label:'Distritos'},{id:'tendencias',label:'Tendencias'},{id:'tasaciones',label:'Tasaciones'},{id:'valorizador',label:'Valorizador'}];
   let body='';
   if(_mmTab==='distritos')body=_mmDist?_mmRenderFicha(m):_mmRenderDistritos(m);
   else if(_mmTab==='tendencias')body=_mmRenderTendencias(m);
   else if(_mmTab==='tasaciones')body=_tasRender();
+  else if(_mmTab==='valorizador')body=_valRender();
   else body=_mmRenderResumen(m);
   if(_tasMap){_tasMap.remove();_tasMap=null;_tasCapa=null;}
+  if(_valMap){_valMap.remove();_valMap=null;_valPin=null;}
   el.innerHTML=`
     <div class="main-header">
       <div>
@@ -2568,6 +2571,162 @@ function renderMarket(el){
       ${_mmMetodo(m)}
     </div>`;
   if(_mmTab==='tasaciones')_tasIniciar();
+  if(_mmTab==='valorizador')_valIniciar();
+}
+
+// ── Valorizador (Fase 1, solo admin) ───────────────────────────────
+// Modelos de scripts/valorizador/exportar-modelo.py, guardados en Firestore protegido
+// (_marketProtected/valorizador_modelo + valorizador_modelo_<n>) y evaluados aquí con
+// assets/valorizador-modelo.js. Dos cifras que nunca se mezclan:
+//   · precio de OFERTA estimado (departamentos): modelo de oferta × ajuste de zona con
+//     las tasaciones de departamentos a 500 m;
+//   · valor de TASACIÓN estimado (depa, casa, terreno, comercial): modelo con ubicación.
+// Rangos calibrados: contienen el valor real la mitad de las veces.
+let _valModelo=null,_valErr=null,_valCargando=null,_valMap=null,_valPin=null,_valRes=null;
+const _valF={tipo:'depa',key:'',area:80,dorm:2,banos:2,cochera:1,piso:'',vista:false,antig:'',avenida:false,esquina:false,lat:null,lng:null,dir:''};
+function _valCargar(){
+  if(_valModelo||_valCargando)return _valCargando||Promise.resolve(_valModelo);
+  const col=db.collection('_marketProtected');
+  _valCargando=col.doc('valorizador_modelo').get().then(async snap=>{
+    if(!snap.exists){_valModelo={vacio:true};return _valModelo;}
+    const meta=snap.data();
+    const partes=await Promise.all(Array.from({length:meta.partes||0},(_,i)=>col.doc('valorizador_modelo_'+i).get()));
+    const m=JSON.parse(partes.map(p=>p.exists?p.data().texto:'').join(''));
+    for(const k of['oferta','tasacion']){const v=RecoValorizador.verificar(m[k]);if(!v.ok)throw new Error('el modelo de '+k+' no pasa la verificación');}
+    _valModelo=m;return m;
+  }).catch(e=>{_valErr=(e&&(e.code||e.message))||'error';throw e;}).finally(()=>{_valCargando=null;});
+  return _valCargando;
+}
+function _valNombre(k){return String(k||'').split('|')[0].replace(/\b\w/g,c=>c.toUpperCase());}
+function _valKeys(){
+  const m=_valModelo,cat=(mod,n)=>(mod.features.find(f=>f.nombre===n)||{}).categorias||[];
+  const ks=_valF.tipo==='depa'?cat(m.oferta,'key'):cat(m.tasacion,'key');
+  return ks.slice().sort((a,b)=>_valNombre(a).localeCompare(_valNombre(b),'es'));
+}
+function _valRender(){
+  if(_valErr)return`<div class="section-card"><div class="card-body">No se pudo leer el modelo del valorizador: ${esc(_valErr)}</div></div>`;
+  if(!_valModelo)return`<div class="section-card"><div class="card-body">Cargando el modelo…</div></div>`;
+  if(_valModelo.vacio)return`<div class="section-card"><div class="card-body">Todavía no hay un modelo en Firestore (<code>_marketProtected/valorizador_modelo</code>). Se genera con <code>scripts/valorizador/exportar-modelo.py</code> y se sube con <code>subir-modelo-firestore.js</code> (ver docs/VALORIZADOR.md).</div></div>`;
+  const F=_valF,keys=_valKeys();
+  if(!F.key||keys.indexOf(F.key)<0)F.key=keys.indexOf('miraflores|lima')>=0?'miraflores|lima':keys[0];
+  const inp=(id,val,extra)=>`<input id="${id}" class="form-input" style="width:90px;padding:6px 8px" value="${esc(String(val))}" ${extra||'type="number" min="0"'}>`;
+  const chk=(id,val,txt)=>`<label style="display:flex;gap:6px;align-items:center;font-size:.8rem"><input type="checkbox" id="${id}"${val?' checked':''}> ${txt}</label>`;
+  const lab=(t,h)=>`<label style="display:flex;flex-direction:column;gap:3px;font-size:.72rem;color:var(--txt-muted)">${t}${h}</label>`;
+  const depa=F.tipo==='depa';
+  return`<div class="section-card"><div class="card-body" style="padding:14px">
+    <div style="font-size:.78rem;color:var(--txt-muted);margin-bottom:10px">Prueba interna del valorizador (modelo ${esc(_valModelo.version||'')}). Lima Metropolitana. Marca el inmueble en el mapa o busca la dirección.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px">
+      ${lab('Tipo',`<select id="valTipo" class="form-input" style="width:auto;padding:6px 8px">${Object.entries(TAS_TIPOS).map(([v,l])=>`<option value="${v}"${v===F.tipo?' selected':''}>${esc(l.replace(/s$/,''))}</option>`).join('')}</select>`)}
+      ${lab('Distrito',`<select id="valKey" class="form-input" style="width:auto;padding:6px 8px">${keys.map(k=>`<option value="${esc(k)}"${k===F.key?' selected':''}>${esc(_valNombre(k))}</option>`).join('')}</select>`)}
+      ${lab(F.tipo==='terreno'?'Área del terreno (m²)':'Área (m²)',inp('valArea',F.area))}
+      ${depa?lab('Dormitorios',inp('valDorm',F.dorm))+lab('Baños',inp('valBanos',F.banos))+lab('Cocheras',inp('valCochera',F.cochera))+lab('Piso',inp('valPiso',F.piso))+lab('Antigüedad (años)',inp('valAntig',F.antig)):''}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px">
+      ${depa?chk('valVista',F.vista,'Vista (al mar, parque…)'):''}
+      ${chk('valAvenida',F.avenida,'Frente a avenida')}
+      ${chk('valEsquina',F.esquina,'En esquina')}
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input id="valDir" class="form-input" placeholder="Dirección (ej.: Av. Larco 345, Miraflores)" value="${esc(F.dir)}" style="flex:1">
+      <button class="btn btn-outline btn-sm" onclick="_valBuscar()">Buscar</button>
+      <button class="btn btn-primary btn-sm" onclick="_valCalcular()">Valorizar</button>
+    </div>
+    <div id="valMapa" style="height:320px;border-radius:10px;overflow:hidden;background:#eef1f4;margin-bottom:12px"></div>
+    <div id="valResultado">${_valResultadoHtml()}</div>
+  </div></div>`;
+}
+function _valLeer(){
+  const g=id=>document.getElementById(id),n=id=>{const e=g(id);if(!e||e.value==='')return null;const v=+String(e.value).replace(',','.');return Number.isFinite(v)?v:null;};
+  const F=_valF;
+  if(g('valTipo'))F.tipo=g('valTipo').value;
+  if(g('valKey'))F.key=g('valKey').value;
+  F.area=n('valArea');
+  if(g('valDorm')){F.dorm=n('valDorm');F.banos=n('valBanos');F.cochera=n('valCochera');F.piso=n('valPiso');F.antig=n('valAntig');}
+  if(g('valVista'))F.vista=g('valVista').checked;
+  F.avenida=!!(g('valAvenida')&&g('valAvenida').checked);F.esquina=!!(g('valEsquina')&&g('valEsquina').checked);
+  if(g('valDir'))F.dir=g('valDir').value;
+}
+function _valT(){const d=new Date();return d.getFullYear()+Math.floor(d.getMonth()/3)/4;}
+function _valCalcular(){
+  _valLeer();
+  const F=_valF,M=_valModelo,V=RecoValorizador,res={};
+  if(!(F.area>=15&&F.area<=20000)){_valRes={error:'Ingresa un área entre 15 y 20 000 m².'};_valPintar();return;}
+  const tas=(_tasGeo&&_tasGeo.filas)||[];
+  if(F.tipo==='depa'){
+    const p=V.predecir(M.oferta,{key:F.key,t:Math.min(_valT(),(M.oferta.t_ultimo||_valT())),area:F.area,dorm:F.dorm,banos:F.banos,cochera:F.cochera,piso:F.piso,vista:F.vista?1:null,antig:F.antig});
+    const az=M.ajuste_zona||{},z=V.indiceZona(tas,F.lat,F.lng,az);
+    const f=z.indice!=null?Math.exp((az.beta||0)*z.indice):1;
+    res.oferta={p25:p.p25*f,p50:p.p50*f,p75:p.p75*f,zona:z,factor:f};
+  }
+  if(F.lat!=null){
+    const t=V.predecir(M.tasacion,{tipo:F.tipo,key:F.key,anio:M.tasacion.anio_referencia,area:F.area,avenida:F.avenida?1:0,esquina:F.esquina?1:0,lat:F.lat,lng:F.lng,es_calle:0});
+    const cerca=V.cercanas(tas,F.tipo,F.lat,F.lng,500);
+    res.tasacion=Object.assign(t,{n500:cerca.length,anio:M.tasacion.anio_referencia});
+  }
+  res.area=F.area;
+  _valRes=res;_valPintar();
+}
+function _valPintar(){const el=document.getElementById('valResultado');if(el)el.innerHTML=_valResultadoHtml();}
+function _valResultadoHtml(){
+  const r=_valRes;if(!r)return'';
+  if(r.error)return`<div style="color:var(--red);font-size:.82rem">${esc(r.error)}</div>`;
+  const usd=v=>'US$ '+fmtNum(Math.round(v)),tot=v=>'US$ '+fmtNum(Math.round(v*r.area/1000)*1000);
+  const M=_valModelo,mo=M.oferta.metricas||{},mt=M.tasacion.metricas||{};
+  const card=(tit,o,nota,color)=>`<div class="section-card"><div class="card-body" style="padding:14px">
+    <div style="font-size:.7rem;color:var(--txt-muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em">${tit}</div>
+    <div style="font-size:1.45rem;font-weight:800;color:${color};margin:4px 0">${usd(o.p50)} <small>/m²</small></div>
+    <div style="font-size:.8rem">Total: <strong>${tot(o.p50)}</strong></div>
+    <div style="font-size:.74rem;color:var(--txt-muted);margin-top:4px">Rango: ${usd(o.p25)} – ${usd(o.p75)} /m² · ${tot(o.p25)} – ${tot(o.p75)}</div>
+    <div style="font-size:.7rem;color:var(--txt-muted);margin-top:8px;line-height:1.45">${nota}</div></div></div>`;
+  const err=(m,k)=>m&&m[k]&&m[k].error_mediano_pct!=null?m[k].error_mediano_pct.toString().replace('.',','):'—';
+  let h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">';
+  if(r.oferta){
+    const z=r.oferta.zona;
+    h+=card('Precio de oferta estimado',r.oferta,`Departamentos, con avisos del BCRP y de ReCo. ${z.indice!=null?`Ajuste de zona ${(r.oferta.factor>=1?'+':'')}${((r.oferta.factor-1)*100).toFixed(1).replace('.',',')}% por ${z.n} tasaciones a 500 m.`:'Sin ajuste de zona (menos de 3 tasaciones a 500 m o sin ubicación).'} Error típico en prueba: ${err(mo,'prueba_avisos_reco')}% en avisos de ReCo.`,'var(--blue)');
+  }else if(_valF.tipo!=='depa'){
+    h+=`<div class="section-card"><div class="card-body" style="padding:14px;font-size:.78rem;color:var(--txt-muted)">El precio de oferta estimado solo está disponible para departamentos.</div></div>`;
+  }
+  if(r.tasacion){
+    h+=card('Valor de tasación estimado',r.tasacion,`${esc(TAS_TIPOS[_valF.tipo]||'')} · referencia ${r.tasacion.anio}. Incluye estacionamiento y depósito. ${r.tasacion.n500} tasaciones del mismo tipo a 500 m. Error típico en edificios sin tasaciones previas: ${err(mt,'edificio_nuevo')}%.`,'var(--purple)');
+  }else{
+    h+=`<div class="section-card"><div class="card-body" style="padding:14px;font-size:.78rem;color:var(--txt-muted)">Marca el inmueble en el mapa para estimar el valor de tasación.</div></div>`;
+  }
+  return h+`</div><div style="font-size:.72rem;color:var(--txt-muted);margin-top:8px;line-height:1.5">Oferta y tasación son precios distintos: no se comparan entre sí ni con precios de cierre. Cifras referenciales; el rango contiene el valor real la mitad de las veces. Solo administradores.</div>`;
+}
+async function _valBuscar(){
+  _valLeer();
+  const q=_valF.dir.trim();if(!q)return;
+  try{
+    const r=await fetch(`https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(q+', Lima, Perú')}&in=countryCode:PER&limit=1&lang=es&apiKey=${HERE_MAP_KEY}`);
+    const j=await r.json(),it=j.items&&j.items[0];
+    if(!it||!it.position){toast('No se encontró la dirección','error');return;}
+    _valPonerPunto(it.position.lat,it.position.lng,true);
+    const d=(it.address&&it.address.district||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const k=_valKeys().find(x=>x.split('|')[0]===d);
+    if(k){_valF.key=k;const s=document.getElementById('valKey');if(s)s.value=k;}
+  }catch(e){toast('No se pudo buscar la dirección','error');}
+}
+function _valPonerPunto(lat,lng,centrar){
+  _valF.lat=lat;_valF.lng=lng;
+  if(!_valMap||!window.L)return;
+  if(_valPin)_valPin.setLatLng([lat,lng]);else _valPin=L.marker([lat,lng]).addTo(_valMap);
+  if(centrar)_valMap.setView([lat,lng],16);
+}
+async function _valIniciar(){
+  if(!_valModelo&&!_valErr){
+    try{await Promise.all([_valCargar(),_tasCargar().catch(()=>null)]);}catch(e){console.error('valorizador_modelo:',e);}
+    if(_mmTab==='valorizador')renderMarket(document.getElementById('mainContent'));
+    return;
+  }
+  const tipo=document.getElementById('valTipo');
+  if(tipo)tipo.onchange=()=>{_valLeer();_valRes=null;renderMarket(document.getElementById('mainContent'));};
+  const el=document.getElementById('valMapa');if(!el)return;
+  try{await _tasLeaflet();}catch(e){el.textContent='No se pudo cargar el mapa.';return;}
+  if(!document.getElementById('valMapa'))return;
+  _valMap=L.map(el).setView(_valF.lat!=null?[_valF.lat,_valF.lng]:[-12.1,-77.03],_valF.lat!=null?16:12);
+  _tasFondo().addTo(_valMap);
+  _valMap.on('click',e=>_valPonerPunto(e.latlng.lat,e.latlng.lng,false));
+  if(_valF.lat!=null)_valPonerPunto(_valF.lat,_valF.lng,false);
 }
 
 // ── Tasaciones en el mapa (solo admin) ─────────────────────────────
