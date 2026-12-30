@@ -131,3 +131,20 @@ ReCo, que tienen coordenadas, usando validación cruzada repetida (5 × 5 partes
 Calibrar rangos, guardar el modelo en almacenamiento privado, Cloud Function
 `valorizar`, página pública y "Valor estimado Reco" en los avisos. No mostrar valor si el
 rango p10–p90 es demasiado ancho o el distrito no tiene datos suficientes.
+
+### Características extra (terraza, piscina, servicio, conserje…)
+
+El BCRP solo trae área, dormitorios, baños, cocheras, piso, vista y antigüedad. Las demás
+características solo están en los avisos de ReCo (columnas `c_*`, `pisos_edif` y `estreno` de
+`tabla.js`). `caracteristicas.py` mide si suman:
+
+```
+~/venv/bin/python scripts/valorizador/caracteristicas.py ~/tabla.csv ~/caracteristicas.json
+```
+
+Resultado (diciembre 2026, 392 avisos de ReCo): no mejoran el error en "cuadra nueva"
+(13,5% con base + sesgo; 13,8–15,3% con características), y varios efectos no tienen sentido
+(lavandería −6%, parrilla −4%): reflejan el proyecto, no la característica. Hasta que haya
+más avisos se preguntan y se guardan, pero no cambian el valor. Una característica entra al
+valorizador solo si su efecto tiene intervalo que no cruza 0, tiene sentido y mejora el error
+en "cuadra nueva".

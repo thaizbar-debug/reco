@@ -37,7 +37,16 @@ if (path.resolve(OUT).startsWith(path.resolve(ROOT) + path.sep)) {
   console.error('La tabla tiene precios protegidos: escríbela fuera del repositorio.'); process.exit(1);
 }
 
-const COLS = ['fuente', 'precio_tipo', 'key', 'distrito', 'anio', 'trim', 't', 'area', 'dorm', 'banos', 'cochera', 'piso', 'vista', 'antig', 'avenida', 'esquina', 'lat', 'lng', 'usd_m2'];
+// Características extra: solo las traen los avisos de ReCo (el BCRP no las tiene). Se usan para
+// medir, con precios reales, cuánto suma cada una sobre el modelo base (caracteristicas.py).
+const CARACT = {
+  c_terraza: /^terraza$/, c_balcon: /^balcon$/, c_jardin: /^jardin$/, c_piscina: /^piscina$/, c_gimnasio: /^gimnasio$/,
+  c_servicio: /^(cuarto|bano) de servicio$/, c_deposito: /^deposito$/, c_vista_mar: /^vista al mar$/, c_vista_parque: /^vista a parque$/,
+  c_conserje: /^(conserje|recepcion)$/, c_parrilla: /^zona de parrilla/, c_aire: /^aire acondicionado$/, c_walkin: /^walk-in closet$/,
+  c_lavanderia: /^area de lavanderia$/, c_ascensor: /^ascensor$/
+};
+const COLS = ['fuente', 'precio_tipo', 'key', 'distrito', 'anio', 'trim', 't', 'area', 'dorm', 'banos', 'cochera', 'piso', 'vista', 'antig', 'avenida', 'esquina', 'lat', 'lng',
+  'pisos_edif', 'estreno', ...Object.keys(CARACT), 'usd_m2'];
 const num = v => (v === '' || v == null || !isFinite(+v) ? null : +v);
 const t = (y, q) => +(y + (q - 1) / 4).toFixed(2);
 const limaMetro = (dist, dep) => M.region(dep, dist) === M.LIMA_METRO;
@@ -108,7 +117,10 @@ async function reco() {
       fuente: 'ReCo', precio_tipo: 'oferta', key: o.key, distrito: M.distNombre(p.district, p.department), anio: y, trim: q, t: t(y, q),
       area: +p.area, dorm: p.beds > 0 ? +p.beds : null, banos: p.baths > 0 ? +p.baths : null, cochera: p.park != null ? +p.park : null,
       piso: p.floor > 0 ? +p.floor : null, vista: feats.some(x => /^vista a /.test(x)) ? 1 : null,
-      antig: p.age != null && p.age >= 0 && p.age <= 100 ? +p.age : null, ...ub, lat: num(p.lat), lng: num(p.lng), usd_m2: +o.m2.toFixed(2)
+      antig: p.age != null && p.age >= 0 && p.age <= 100 ? +p.age : null, ...ub, lat: num(p.lat), lng: num(p.lng),
+      pisos_edif: p.floors > 0 ? +p.floors : null, estreno: p.isNew ? 1 : 0,
+      ...Object.fromEntries(Object.entries(CARACT).map(([k, re]) => [k, feats.some(x => re.test(x)) ? 1 : 0])),
+      usd_m2: +o.m2.toFixed(2)
     });
   });
   return { out, excl };
